@@ -4,7 +4,7 @@
 // right opens with what it controls for you, then its ruled groups. Under
 // 900px of sheet the list becomes one line that scrolls sideways.
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useSettingsStore } from '../stores/settings'
 import { useSystemStore } from '../stores/system'
 import { useThemeStore } from '../stores/theme'
@@ -12,15 +12,13 @@ import PEmpty from '../ui/PEmpty.vue'
 import PPage from '../ui/PPage.vue'
 import PSkeleton from '../ui/PSkeleton.vue'
 import AppearancePanel from './AppearancePanel.vue'
+import ConnectionsPanel from './ConnectionsPanel.vue'
 import DocumentsPanel from './DocumentsPanel.vue'
-import EndpointsPanel from './EndpointsPanel.vue'
 import LineupPanel from './LineupPanel.vue'
 import ReadinessSection from './ReadinessSection.vue'
 import SettingsHead from './SettingsHead.vue'
 import StoragePanel from './StoragePanel.vue'
-import SubscriptionsPanel from './SubscriptionsPanel.vue'
-import { signInsWanted } from './adapters'
-import { LEGACY_TABS, SECTIONS, sectionPath, type SettingsSectionId } from './sections'
+import { SECTIONS, sectionPath, type SettingsSectionId } from './sections'
 
 export type { SettingsSectionId } from './sections'
 
@@ -32,13 +30,10 @@ const settings = useSettingsStore()
 const system = useSystemStore()
 const theme = useThemeStore()
 const route = useRoute()
-const router = useRouter()
 
 const section = computed<SettingsSectionId>(() => {
   const param = typeof route.params.section === 'string' ? route.params.section : ''
-  if (VALID.has(param)) return param as SettingsSectionId
-  const legacy = typeof route.query.tab === 'string' ? LEGACY_TABS[route.query.tab] : undefined
-  return legacy ?? 'readiness'
+  return VALID.has(param) ? (param as SettingsSectionId) : 'readiness'
 })
 
 // On a narrow sheet the list scrolls sideways; the current section is brought into view.
@@ -53,55 +48,27 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-// Normalize legacy ?tab= links onto /settings/:section.
-watch(
-  () => route.query.tab,
-  (legacy) => {
-    if (typeof legacy === 'string' && LEGACY_TABS[legacy]) {
-      void router.replace({ name: 'settings', params: { section: LEGACY_TABS[legacy] } })
-    }
-  },
-  { immediate: true },
-)
-
 const ready = computed(() => settings.status === 'ready' && system.status === 'ready')
-const known = computed(() => system.status === 'ready' || !!system.health)
 const failure = computed(() => settings.error ?? system.error)
 
 // One short line of state under each section's name, so the list doubles as a summary.
 const hints = computed<Record<SettingsSectionId, { text: string; tone: Tone }>>(() => {
-  const g = system.health?.gateway.state ?? 'unknown'
-  const subs = system.subscriptions.filter((s) => !s.legacy)
-  const signedIn = subs.filter((s) => s.loggedIn).length
-  const eps = [...settings.endpoints().localhost, ...settings.endpoints().lan]
-  const on = eps.filter((e) => e.enabled).length
-  const pdf = settings.pdfOptions()
-  const lineup = system.lineup
-  const wanted = signInsWanted(lineup?.roles.map((r) => r.route) ?? [], system.subscriptions)
-  const waits = wanted.reduce((n, w) => n + w.seats, 0)
-  const [firstWanted] = wanted
+  const read = system.status === 'ready'
+  const { lineup, trouble } = system
+  const n = system.ready.length
   // A list not read yet, or not readable, claims nothing: "None" would be a guess.
   const unread = { text: failure.value ? 'Unread' : 'Reading', tone: 'muted' } as const
-  const sysRead = system.status === 'ready'
-  const setRead = settings.status === 'ready'
   return {
-    readiness: !known.value
-      ? { text: failure.value ? 'Unread' : 'Not checked yet', tone: 'muted' }
-      : g === 'unreachable'
-        ? { text: 'Gateway not answering', tone: 'bad' }
-        : g === 'degraded'
-          ? { text: 'Gateway degraded', tone: 'warn' }
-          : !lineup
-            ? { text: 'No lineup in use', tone: 'warn' }
-            : waits
-              ? { text: `${waits} ${waits === 1 ? 'seat waits' : 'seats wait'} on a sign-in`, tone: 'warn' }
-              : { text: 'Everything answers', tone: 'ok' },
-    models: lineup ? { text: `${lineup.name} · ${lineup.roles.length} seats`, tone: 'muted' } : known.value ? { text: 'No lineup', tone: 'warn' } : unread,
-    endpoints: !setRead ? unread : { text: eps.length ? `${eps.length} ${eps.length === 1 ? 'server' : 'servers'} · ${on} on` : 'None yet', tone: 'muted' },
-    subscriptions: firstWanted
-      ? { text: wanted.length === 1 ? `${firstWanted.name.replace(/\s+subscription\b/i, '')} needed` : `${wanted.length} sign-ins needed`, tone: 'warn' }
-      : !sysRead && !signedIn ? unread : { text: signedIn ? `${signedIn} signed in` : 'None signed in', tone: 'muted' },
-    documents: !setRead ? unread : { text: pdf.do_ocr ? 'Text recognition on' : 'Text recognition off', tone: 'muted' },
+    readiness: !read
+      ? unread
+      : !lineup
+        ? { text: 'No model chosen', tone: 'warn' }
+        : trouble
+          ? { text: trouble.title, tone: 'bad' }
+          : { text: 'Every seat has its model', tone: 'ok' },
+    models: !read ? unread : lineup ? { text: `${lineup.name} · ${lineup.roles.length} seats`, tone: 'muted' } : { text: 'None chosen', tone: 'warn' },
+    connections: !read ? unread : n ? { text: `${n} ready`, tone: 'muted' } : { text: 'None ready', tone: 'warn' },
+    documents: !settings.values ? unread : { text: settings.values.literature.enabled ? 'Related work on' : 'Related work off', tone: 'muted' },
     appearance: {
       text: `${theme.choice === 'system' ? 'System' : theme.choice === 'dark' ? 'Dark' : 'Light'} · ${theme.density === 'compact' ? 'Dense' : 'Roomy'}${theme.size === 'default' ? '' : theme.size === 'large' ? ' · Large' : ' · Small'}`,
       tone: 'muted',
@@ -117,7 +84,7 @@ function reload(): void {
 
 onMounted(() => {
   if (settings.status === 'idle') void settings.load()
-  if (system.status === 'idle' || !system.checkedAt) void system.load()
+  void system.load()
 })
 </script>
 
@@ -146,14 +113,13 @@ onMounted(() => {
             {{ failure?.detail ?? failure?.message }}
           </PEmpty>
         </template>
-        <template v-else-if="!ready && !settings.lineups.length && !system.health">
+        <template v-else-if="!ready && !system.health">
           <SettingsHead :section="section" />
           <PSkeleton :lines="8" />
         </template>
         <ReadinessSection v-else-if="section === 'readiness'" />
         <LineupPanel v-else-if="section === 'models'" />
-        <EndpointsPanel v-else-if="section === 'endpoints'" />
-        <SubscriptionsPanel v-else-if="section === 'subscriptions'" />
+        <ConnectionsPanel v-else-if="section === 'connections'" />
         <DocumentsPanel v-else-if="section === 'documents'" />
         <StoragePanel v-else-if="section === 'storage'" />
       </div>

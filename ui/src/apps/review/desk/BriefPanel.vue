@@ -53,7 +53,7 @@ const titled = computed(() => !props.submitted || source.value.status === 'ready
 const ready = computed(() => (!!props.analysis || !!props.analysisError) && problem.settled.value && titled.value)
 
 const system = useSystemStore()
-void system.loadSummary()
+void system.ensure()
 const prov = computed(() => {
   const a = props.analysis
   if (a?.status !== 'done') return null

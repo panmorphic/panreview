@@ -5,8 +5,7 @@
 export type SettingsSectionId =
   | 'readiness'
   | 'models'
-  | 'endpoints'
-  | 'subscriptions'
+  | 'connections'
   | 'documents'
   | 'appearance'
   | 'storage'
@@ -23,7 +22,7 @@ export const SECTIONS: readonly SettingsSection[] = [
     id: 'readiness',
     label: 'Readiness',
     title: 'Readiness',
-    lede: 'Whether the machines you drive can answer. The model gateway is asked each time you check; the nodes behind it, your sign-ins and figure reading follow from what it reports.',
+    lede: 'Whether every seat can reach its model. The page repeats what each server and agent said last; check again to ask them now.',
   },
   {
     id: 'models',
@@ -32,22 +31,16 @@ export const SECTIONS: readonly SettingsSection[] = [
     lede: 'Which model fills each seat, where it runs and whether it is ready. Change any seat here; the lineup file keeps the choice.',
   },
   {
-    id: 'endpoints',
-    label: 'Endpoints',
-    title: 'Endpoints',
-    lede: 'Model servers on this machine or your local network that PanReview may ask for models. Nothing reaches the cloud through them.',
-  },
-  {
-    id: 'subscriptions',
-    label: 'Subscriptions',
-    title: 'Subscriptions',
-    lede: 'Cloud sign-ins that let seats use a provider’s models on your own plan. Optional: local models work without them.',
+    id: 'connections',
+    label: 'Connections',
+    title: 'Connections',
+    lede: 'Where models come from: coding agents you are signed in to, and model servers on this machine, your network or at a provider.',
   },
   {
     id: 'documents',
     label: 'Documents',
     title: 'Documents',
-    lede: 'How a source is read when you add it: text recognition, formulas, and descriptions of its figures.',
+    lede: 'How a source is read when you add it, and whether a review may look up related work.',
   },
   {
     id: 'appearance',
@@ -66,15 +59,6 @@ export const SECTIONS: readonly SettingsSection[] = [
 export const SECTION_BY_ID: Readonly<Record<SettingsSectionId, SettingsSection>> = Object.fromEntries(
   SECTIONS.map((s) => [s.id, s]),
 ) as Record<SettingsSectionId, SettingsSection>
-
-/** The legacy `?tab=` names, mapped onto sections. */
-export const LEGACY_TABS: Readonly<Record<string, SettingsSectionId>> = {
-  models: 'models',
-  accounts: 'subscriptions',
-  servers: 'endpoints',
-  documents: 'documents',
-  privacy: 'storage',
-}
 
 export function sectionPath(id: SettingsSectionId): string {
   return id === 'readiness' ? '/settings' : `/settings/${id}`

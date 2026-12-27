@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// An answer that did not come: what stopped it in one sentence, the one thing to
-// do before asking again, and the server's own words folded away for whoever
-// needs them. Asking again is always on the card.
+// An answer that did not come: what stopped it in one sentence, and the server's own words
+// folded away for whoever needs them. Asking again is always on the card.
 import { computed } from 'vue'
 import PButton from '../ui/PButton.vue'
 import PExchange from '../ui/PExchange.vue'
@@ -15,27 +14,20 @@ const failure = computed(() => answerFailure(props.error))
 
 <template>
   <PExchange kind="Answer" state="error" who="Reader" :model="model" :where="where" :when="when" :error="failure.says">
-    <template v-if="failure.next || failure.detail" #note>
-      <p v-if="failure.next" class="next">{{ failure.next }}</p>
-      <details v-if="failure.detail" class="raw">
+    <template v-if="failure.detail" #note>
+      <details class="raw">
         <summary>What the server said</summary>
         <pre class="pn-mono">{{ failure.detail }}</pre>
       </details>
     </template>
     <template #actions>
-      <PButton v-if="failure.next" size="sm" variant="ghost" icon="settings" to="/settings">Check the models</PButton>
+      <PButton v-if="failure.detail" size="sm" variant="ghost" icon="settings" to="/settings">Check the models</PButton>
       <PButton size="sm" icon="refresh" @click="emit('again')">Ask again</PButton>
     </template>
   </PExchange>
 </template>
 
 <style scoped>
-.next {
-  margin: 0;
-  color: var(--pn-text-muted);
-  font-size: var(--pn-text-sm);
-}
-
 .raw {
   margin-top: var(--pn-space-1);
   color: var(--pn-text-faint);

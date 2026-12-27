@@ -5,7 +5,8 @@
 // its live token stream shows instead.
 import { computed, nextTick, ref, watch } from 'vue'
 import type { CitationSelection, LedgerEntry } from './adapters'
-import { clockTime, formatMs, groupViolations, modelWhere, streamProse, tokenCount, turnFailure, turnTitle, type Roster } from './display'
+import { clockTime, formatMs, groupViolations, streamProse, tokenCount, turnFailure, turnTitle, type Roster } from './display'
+import { modelWhere } from './places'
 import EventItem from './EventItem.vue'
 import type { TurnView } from './feed'
 import PExchange, { type ExchangeState } from '../ui/PExchange.vue'

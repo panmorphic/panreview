@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// Settings › Models › Change seats: any model the gateway serves, or a
-// subscription model, on any role, with thinking on or off. Saving writes the
+// Settings › Models › Change seats: any model a server or agent offers, on any
+// role, with thinking on or off. Saving writes the
 // lineup file (the server keeps a dated .bak of the one it replaces); "Save and
 // use" also makes it the lineup new reviews start on, without a restart.
 // Reviews already running keep the lineup they started with.
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { ApiError } from '../api/problem'
 import { useSettingsStore } from '../stores/settings'
-import { useSystemStore } from '../stores/system'
 import PButton from '../ui/PButton.vue'
 import PSelect from '../ui/PSelect.vue'
 import { roleLabel, type Lineup } from './adapters'
@@ -16,10 +15,9 @@ import { changedRoles, choiceOptions, draftOf, LINEUP_NAME, type ModelChoice, ty
 const props = defineProps<{ lineup: Lineup }>()
 const emit = defineEmits<{ done: [] }>()
 const settings = useSettingsStore()
-const system = useSystemStore()
 
 const models = shallowRef<ModelChoice[]>([])
-const gatewayError = ref<string | null>(null)
+const errors = shallowRef<string[]>([])
 const loading = ref(true)
 const draft = ref<RoleDraft[]>(draftOf(props.lineup.roles))
 const name = ref(props.lineup.name)
@@ -39,10 +37,10 @@ onMounted(async () => {
   try {
     const found = await settings.lineupChoices()
     models.value = found.models
-    gatewayError.value = found.gateway_error ?? null
+    errors.value = found.errors ?? []
   } catch (cause) {
     if (!(cause instanceof ApiError)) throw cause
-    gatewayError.value = cause.detail ?? cause.message
+    errors.value = [cause.detail ?? cause.message]
   } finally {
     loading.value = false
   }
@@ -57,7 +55,6 @@ async function submit(activate: boolean): Promise<void> {
     const target = name.value.trim()
     await settings.saveLineup(target, { roles: changes.value, base: props.lineup.name, activate })
     emit('done')
-    if (activate) await system.load()
   } catch (cause) {
     if (!(cause instanceof ApiError)) throw cause
     problem.value = cause.detail ?? cause.message
@@ -71,8 +68,8 @@ async function submit(activate: boolean): Promise<void> {
 
 <template>
   <form class="editor" aria-label="Change seats" @submit.prevent="submit(false)">
-    <p v-if="loading" class="pn-muted">Asking the gateway which models it serves…</p>
-    <p v-else-if="gatewayError" class="pn-pencil">The gateway did not list its models ({{ gatewayError }}). You can still pick subscription models.</p>
+    <p v-if="loading" class="pn-muted">Reading which models there are…</p>
+    <p v-for="e in errors" v-else :key="e" class="pn-pencil">{{ e }}</p>
 
     <ul v-if="!loading" class="pn-rows roles">
       <li v-for="d in draft" :key="d.role" class="role">
@@ -84,7 +81,7 @@ async function submit(activate: boolean): Promise<void> {
         <label class="think">
           <input v-model="d.thinking" class="pn-switch" type="checkbox" />
           <span>Thinks first</span>
-          <span v-if="d.thinking && !thinks.has(d.route)" class="pn-faint">(the gateway reports no reasoning mode)</span>
+          <span v-if="d.thinking && !thinks.has(d.route)" class="pn-faint">(no reasoning mode reported)</span>
         </label>
       </li>
     </ul>

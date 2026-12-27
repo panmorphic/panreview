@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Settings › Models: the lineup in use, made concrete. First from the
-// machines' side (each node, where it runs, whether it is ready, the models on
-// it and the seats each model fills), then from the seats' side.
+// Settings › Models: the lineup in use, made concrete. First from where its models
+// come from (each server or agent, where it runs, how it stands and the seats its models
+// fill), then from the seats' side. With no lineup yet, one model for every seat.
 import { computed, ref } from 'vue'
 import { ApiError } from '../api/problem'
 import { useSettingsStore } from '../stores/settings'
@@ -9,9 +9,9 @@ import { useSystemStore } from '../stores/system'
 import PButton from '../ui/PButton.vue'
 import PIcon from '../ui/PIcon.vue'
 import PStatus from '../ui/PStatus.vue'
-import { groupLineupRoles, lineupNodes, roleLabel, seatDiversityNotice, subscriptionFor, WHERE_LABEL, type LineupNode } from './adapters'
+import { groupLineupRoles, lineupSources, roleLabel, seatDiversityNotice, STANDING, WHERE_LABEL } from './adapters'
+import ChooseModel from './ChooseModel.vue'
 import LineupEditor from './LineupEditor.vue'
-import LineupHowTo from './LineupHowTo.vue'
 import LineupOthers from './LineupOthers.vue'
 import LineupSeats from './LineupSeats.vue'
 import SettingsGroup from './SettingsGroup.vue'
@@ -20,12 +20,11 @@ import SettingsHead from './SettingsHead.vue'
 const settings = useSettingsStore()
 const system = useSystemStore()
 const active = computed(() => system.lineup)
-const nodes = computed(() => lineupNodes(active.value))
+const sources = computed(() => lineupSources(active.value, system.sources))
 const seats = computed(() => (active.value ? (groupLineupRoles(active.value.roles).find((g) => g.id === 'seats')?.roles ?? []) : []))
 const diversity = computed(() => seatDiversityNotice(seats.value))
-const gateway = computed(() => system.health?.gateway.state ?? 'unknown')
 const editing = ref(false)
-const warnings = computed(() => settings.lineups.find((l) => l.active)?.warnings ?? [])
+const warnings = computed(() => system.lineups.find((l) => l.active)?.warnings ?? [])
 const switching = ref<string | null>(null)
 const switchError = ref<string | null>(null)
 
@@ -34,7 +33,6 @@ async function use(name: string): Promise<void> {
   switchError.value = null
   try {
     await settings.activateLineup(name)
-    await system.load()
   } catch (cause) {
     if (!(cause instanceof ApiError)) throw cause
     const errors = Array.isArray(cause.problem.errors) ? `: ${cause.problem.errors.join('; ')}` : ''
@@ -42,30 +40,6 @@ async function use(name: string): Promise<void> {
   } finally {
     switching.value = null
   }
-}
-
-// Cloud seats run on their subscription, not through the gateway, so only the others stop when it fails.
-function readiness(n: LineupNode): { status: string; label: string } {
-  if (n.where === 'cloud') {
-    const subs = n.models.map((m) => subscriptionFor(m.route, system.subscriptions))
-    const missing = subs.filter((s) => s && !s.loggedIn).map((s) => s!.name)
-    if (missing.length) return { status: 'awaiting_human', label: 'Waits on your sign-in' }
-    return { status: 'ready', label: 'Ready: signed in' }
-  }
-  if (gateway.value === 'unreachable') return { status: 'failed', label: 'Unreachable through the gateway' }
-  if (gateway.value === 'degraded') return { status: 'paused', label: 'Degraded: some routes fail' }
-  if (gateway.value === 'ok') return { status: 'ready', label: 'Ready: the gateway answers' }
-  return { status: 'pending', label: 'Not checked yet' }
-}
-
-function checkAgain(): void {
-  void system.load()
-  void settings.load()
-}
-
-function through(route: string): string | null {
-  const sub = subscriptionFor(route, system.subscriptions)
-  return sub ? `through ${sub.name}${sub.loggedIn ? '' : ', not signed in'}` : null
 }
 
 function seatNames(roles: readonly { role: string }[]): string {
@@ -79,33 +53,29 @@ function seatNames(roles: readonly { role: string }[]): string {
     <SettingsHead section="models">
       <template v-if="active" #meta>
         <span>Lineup <span class="pn-mono lineup">{{ active.name }}</span></span>
-        <span class="pn-num">{{ active.roles.length }} seats on {{ nodes.length }} {{ nodes.length === 1 ? 'node' : 'nodes' }}</span>
-      </template>
-      <template v-if="!active" #actions>
-        <PButton icon="refresh" :loading="system.status === 'loading'" @click="checkAgain">Check again</PButton>
+        <span class="pn-num">{{ active.roles.length }} seats from {{ sources.length }} {{ sources.length === 1 ? 'source' : 'sources' }}</span>
       </template>
     </SettingsHead>
 
-    <SettingsGroup v-if="!active" title="No lineup is in use yet" lede="A lineup file names the model in each seat and where it runs. Until one is in use, no seat has a model.">
-      <LineupHowTo :lineups="settings.lineups" :switching="switching" @use="use" />
-      <p v-if="switchError" class="err" role="alert">{{ switchError }}</p>
+    <SettingsGroup v-if="!active" title="Choose a model" lede="One model can fill every seat. You can give single seats another one afterwards.">
+      <ChooseModel />
     </SettingsGroup>
     <template v-else>
-      <SettingsGroup title="Where your models run" :count="nodes.length" lede="Each node, where it is, whether it is ready, and the seats each of its models fills.">
+      <SettingsGroup title="Where your models come from" :count="sources.length" lede="Each server or agent, where it is, how it stands, and the seats each of its models fills.">
         <ul class="pn-rows nodes">
-          <li v-for="n in nodes" :key="n.node" :class="['node', `w-${n.where}`]">
+          <li v-for="n in sources" :key="n.source?.id ?? 'none'" :class="['node', `w-${n.where}`]">
             <div class="n-head">
               <span class="where">
                 <PIcon :name="n.where === 'cloud' ? 'cloud' : 'server'" :size="14" />
                 {{ WHERE_LABEL[n.where] }}
               </span>
-              <b class="pn-mono name">{{ n.node }}</b>
-              <PStatus class="ready" :status="readiness(n).status" :label="readiness(n).label" />
+              <b class="name">{{ n.source?.name ?? 'Not in Settings' }}</b>
+              <PStatus v-if="n.source" class="ready" :status="STANDING[n.source.state].status" :label="STANDING[n.source.state].label" />
+              <PStatus v-else class="ready" status="failed" label="No server or agent has these" />
             </div>
             <ul class="models">
               <li v-for="m in n.models" :key="m.route" class="model">
                 <span class="pn-mono m-name">{{ m.name }}</span>
-                <span v-if="n.where === 'cloud' && through(m.route)" class="via">{{ through(m.route) }}</span>
                 <span class="used">
                   Fills <b class="pn-num">{{ m.roles.length }}</b> {{ m.roles.length === 1 ? 'seat' : 'seats' }}: {{ seatNames(m.roles) }}
                 </span>
@@ -122,7 +92,7 @@ function seatNames(roles: readonly { role: string }[]): string {
       <SettingsGroup
         title="Seats"
         :count="active.roles.length"
-        :lede="editing ? 'Pick the model for each seat. Any model the gateway serves, or a subscription model.' : 'Every seat in the lineup, the model in it and where that model runs.'"
+        :lede="editing ? 'Pick the model for each seat.' : 'Every seat in the lineup, the model in it and where that model runs.'"
       >
         <template v-if="!editing" #actions>
           <PButton icon="edit" @click="editing = true">Change seats</PButton>

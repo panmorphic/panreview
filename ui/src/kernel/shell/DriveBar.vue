@@ -5,7 +5,6 @@
 // store's, the same one Home leads with.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { signInsWanted } from '../settings/adapters'
 import { useAppsStore } from '../stores/apps'
 import { useConnectionStore } from '../stores/connection'
 import { useRunsStore } from '../stores/runs'
@@ -39,20 +38,10 @@ const known = computed(() => waiting.status === 'ready')
 const connection = useConnectionStore()
 const unread = computed(() => connection.lost || waiting.unread)
 const system = useSystemStore()
-// With nothing waiting from the machines, a server with no seated models, or
-// seats on a sign-in nobody holds, still waits on you: nothing runs whole until
-// setup is done. Read from the summary the side nav already loads.
-const signIn = computed(() => signInsWanted(system.lineup?.roles.map((r) => r.route) ?? [], system.subscriptions)[0] ?? null)
-const setupWaits = computed(() => {
-  const read = system.status === 'ready' || system.summaryStatus === 'ready'
-  return read && !count.value && (!system.lineup || system.health?.gateway.state === 'unreachable' || !!signIn.value)
-})
-const setupLine = computed(() => {
-  if (!system.lineup) return 'nothing can run yet: no models are seated.'
-  if (system.health?.gateway.state === 'unreachable') return 'nothing can run yet: the model gateway does not answer.'
-  const n = signIn.value?.seats ?? 0
-  return `${n} ${n === 1 ? 'seat waits' : 'seats wait'} on your ${signIn.value?.name} sign-in, and a panel short of seats stops.`
-})
+// With nothing waiting from the machines, a server with no model chosen, or seats whose
+// model cannot answer, still waits on you. Read from what the side nav already loads.
+const setupWaits = computed(() => system.status === 'ready' && !count.value && (!system.lineup || !!system.trouble))
+const setupLine = computed(() => system.trouble?.why ?? 'nothing can run yet: no model is chosen.')
 const youState = computed(() =>
   !known.value && !count.value ? 'pending' : unread.value && !count.value ? 'unread' : setupWaits.value ? 'setup' : count.value ? 'has' : 'empty',
 )

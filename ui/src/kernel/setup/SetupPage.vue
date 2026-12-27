@@ -8,7 +8,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useKernelServices } from '../services'
 import { useRunsStore } from '../stores/runs'
-import { useSettingsStore } from '../stores/settings'
 import { useSourcesStore } from '../stores/sources'
 import { useSystemStore } from '../stores/system'
 import PButton from '../ui/PButton.vue'
@@ -19,9 +18,8 @@ import PPage from '../ui/PPage.vue'
 import PSkeleton from '../ui/PSkeleton.vue'
 import PStepHead from '../ui/PStepHead.vue'
 import CopyCommand from '../settings/CopyCommand.vue'
-import { GATEWAY_LABEL } from '../settings/gateway'
-import LineupHowTo from '../settings/LineupHowTo.vue'
-import { fixedOutside, guideFor, STEP_GUIDE } from './guide'
+import ChooseModel from '../settings/ChooseModel.vue'
+import { guideFor, STEP_GUIDE } from './guide'
 import HowItWorks from './HowItWorks.vue'
 import { deriveSetupSteps, markSetupVisited, readCompletedSteps, sourceTally, writeCompletedSteps, type SetupStep, type SetupStepId } from './setup'
 
@@ -29,7 +27,6 @@ const { apps } = useKernelServices()
 const system = useSystemStore()
 const sources = useSourcesStore()
 const runs = useRunsStore()
-const settings = useSettingsStore()
 
 const completed = ref<Set<SetupStepId>>(readCompletedSteps())
 const opened = ref<Set<SetupStepId>>(new Set())
@@ -39,8 +36,7 @@ const steps = computed(() =>
   deriveSetupSteps({
     health: system.health,
     lineup: system.lineup,
-    subscriptions: system.subscriptions,
-    catalogCount: system.catalog.length,
+    connections: system.sources,
     ...tally.value,
     runCount: runs.items.length,
     completedSteps: completed.value,
@@ -50,16 +46,10 @@ const steps = computed(() =>
 
 const doneCount = computed(() => steps.value.filter((s) => s.state === 'done').length)
 const nextStep = computed<SetupStep | null>(() => steps.value.find((s) => s.state !== 'done') ?? null)
-const lead = computed(() =>
-  nextStep.value ? guideFor(nextStep.value, system.health?.gateway) : null,
-)
-// Only a gateway fault is fixed outside the app and then checked again; a seat
-// waiting on a sign-in keeps its step's own action (Open subscriptions).
-const gatewayLead = computed(() => !!nextStep.value && fixedOutside(nextStep.value, system.health?.gateway))
-// No lineup yet: the steps happen in a terminal, so the lead shows them and then asks to check again.
-const howTo = computed(() => nextStep.value?.id === 'seats' && !system.lineup)
-const checkLead = computed(() => gatewayLead.value || howTo.value)
-const checking = computed(() => system.status === 'loading')
+const lead = computed(() => (nextStep.value ? guideFor(nextStep.value) : null))
+// The model is chosen right here in the lead, so the step has no page to send you to.
+const choosing = computed(() => nextStep.value?.id === 'seats' && !system.lineup)
+const checking = computed(() => system.checking)
 const loaded = computed(() => system.status === 'ready' || !!system.health)
 
 // Program and documents can be marked done by hand; models and seats are checked live.
@@ -102,37 +92,27 @@ function headOf(s: SetupStep) {
   }
 }
 
-// The lineup's distinct models, then any your own servers offer besides.
-const models = computed(() => {
-  const lineup = new Set(system.lineup?.roles.map((r) => r.modelKey) ?? []).size
-  const found = system.catalog.length
-  const parts = [system.lineup ? `${lineup} in the lineup` : null, found ? `${found} on your servers` : null].filter(Boolean)
-  return parts.join(', ') || 'None yet'
-})
+const stand = computed(() => [
+  { k: 'Connections', v: system.ready.map((s) => s.name).join(', ') || 'None ready' },
+  { k: 'Lineup', v: system.lineup ? `${system.lineup.name}, ${system.lineup.roles.length} seats` : 'No model chosen' },
+  { k: 'Sources', v: `${sources.items.length}${tally.value.sourceFailed ? `, ${tally.value.sourceFailed} could not be read` : ''}` },
+  { k: 'Runs', v: `${runs.items.length}` },
+])
 
-const stand = computed(() => {
-  const live = system.subscriptions.filter((s) => !s.legacy)
-  return [
-    { k: 'Gateway', v: GATEWAY_LABEL[system.health?.gateway.state ?? 'unknown'] },
-    { k: 'Lineup', v: system.lineup ? `${system.lineup.name}, ${system.lineup.roles.length} seats` : 'None in use' },
-    { k: 'Cloud sign-ins', v: `${live.filter((s) => s.loggedIn).length} of ${live.length}` },
-    { k: 'Models', v: models.value },
-    { k: 'Sources', v: `${sources.items.length}${tally.value.sourceFailed ? `, ${tally.value.sourceFailed} could not be read` : ''}` },
-    { k: 'Runs', v: `${runs.items.length}` },
-  ]
-})
-
-function reload(): void {
-  void system.load()
-  void settings.load()
+/** Asks the servers and the installed agents again, then reads the rest. */
+async function reload(): Promise<void> {
   void sources.load()
   void runs.load({})
+  try {
+    await system.check(true)
+  } catch {
+    await system.load()
+  }
 }
 
 onMounted(() => {
   markSetupVisited()
   if (system.status === 'idle') void system.load()
-  if (settings.status === 'idle') void settings.load()
   if (sources.status === 'idle') void sources.load()
   if (runs.status === 'idle') void runs.load({})
 })
@@ -146,7 +126,7 @@ onMounted(() => {
       They check what they can here and say so. Set up already? Open any step below, or <RouterLink to="/">go home</RouterLink>.
     </template>
     <template #actions>
-      <PButton v-if="!checkLead" icon="refresh" :loading="checking" @click="reload">Check again</PButton>
+      <PButton icon="refresh" :loading="checking" @click="reload">Check again</PButton>
     </template>
 
     <PEmpty v-if="system.status === 'error'" title="Could not ask the machines how they stand" tone="bad" :retry="reload">
@@ -158,7 +138,6 @@ onMounted(() => {
         <PDecision
           v-if="nextStep && lead"
           id="setup-lead"
-          :class="{ 'lead-howto': howTo }"
           :title="lead.instruction"
           state="waiting"
           :step="`Step ${nextStep.number} of ${steps.length}`"
@@ -167,16 +146,12 @@ onMounted(() => {
           <p v-if="STEP_GUIDE[nextStep.id].checked" :class="['seen', { warn: nextStep.state === 'attention' }]">
             <span class="pn-sign pn-sign--pencil" aria-hidden="true" />{{ nextStep.summary }}
           </p>
-          <LineupHowTo v-if="howTo" class="howto" :lineups="settings.lineups" />
+          <ChooseModel v-if="choosing" class="howto" />
           <template #secondary>
             <PButton v-if="manual(nextStep.id)" variant="ghost" @click="toggleManual(nextStep.id)">I did this already</PButton>
-            <PButton v-else-if="gatewayLead" variant="ghost" to="/settings">See every check</PButton>
           </template>
           <template #primary>
-            <PButton v-if="checkLead" variant="primary" icon="refresh" :loading="checking" @click="reload">
-              Check again
-            </PButton>
-            <PButton v-else variant="primary" :to="nextStep.actionTo">{{ nextStep.actionLabel }}</PButton>
+            <PButton v-if="!choosing" variant="primary" :to="nextStep.actionTo">{{ nextStep.actionLabel }}</PButton>
           </template>
         </PDecision>
         <PDecision v-else title="You are set up" state="done" eyebrow="Ready" :step="`${steps.length} of ${steps.length} steps done`">
@@ -233,7 +208,7 @@ onMounted(() => {
             </template>
           </dl>
           <p class="pn-faint note">
-            Your work is kept in your data folder on this machine. Cloud seats send what they read to their provider. To see where the folder is:
+            Your work is kept in your data folder on this machine. A seat on a cloud model sends what it reads to its provider. To see where the folder is:
           </p>
           <CopyCommand command="panreview data" />
           <RouterLink to="/settings" class="more">All readiness checks</RouterLink>
@@ -293,11 +268,6 @@ onMounted(() => {
 /* The lead's own steps sit in the decision, a little apart from its why. */
 .howto {
   margin-top: var(--pn-space-3);
-}
-
-/* With steps to follow, Check again waits at the bottom, beside the last one. */
-.pn-decision.lead-howto {
-  align-items: flex-end;
 }
 
 .detail {

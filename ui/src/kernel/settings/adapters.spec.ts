@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  lineupChanges,
   groupLineupRoles,
-  lineupNodes,
+  lineupChanges,
+  lineupSources,
+  lineupTrouble,
   roleLabel,
   seatDiversityNotice,
-  signInsWanted,
-  subscriptionFor,
+  sourceFor,
+  sourcesOf,
   type LineupRole,
-  type Subscription,
+  type Source,
 } from './adapters'
 
 function role(name: string, route: string, thinking = false): LineupRole {
@@ -63,42 +64,41 @@ describe('lineup role grouping and diversity', () => {
   })
 })
 
-describe('where a model runs', () => {
-  const sub = (provider: string, routePrefix: string | null, legacy = false): Subscription => ({
-    provider, name: provider, loggedIn: false, account: null, plan: null, expiresAt: null, legacy,
-    enabled: true, experimental: false, hint: null, loginCommand: null, routePrefix,
+const source = (id: string, part: Partial<Source> = {}): Source => ({ id, name: id, kind: 'server', where: 'network', state: 'ready', detail: null, models: 1, signIn: null, ...part })
+const agent = (id: string, part: Partial<Source> = {}) => source(id, { kind: 'agent', where: 'cloud', signIn: `${id} login`, ...part })
+
+describe('where a seat gets its model', () => {
+  it('reads a route by its prefix, and a bare one as the environment server', () => {
+    const all = [source('desk'), agent('claude'), source('environment')]
+    expect(sourceFor('claude/sonnet', all)?.id).toBe('claude')
+    expect(sourceFor('gpu/qwen', all)?.id).toBe('environment')
+    expect(sourceFor('gpu/qwen', all.slice(0, 2))).toBeNull()
   })
 
-  it('tells this machine, the local network and the cloud apart, machine first', () => {
-    const nodes = lineupNodes({
-      name: 'mix',
-      roles: [
-        { ...role('panel.a', 'claude/sonnet'), locality: 'cloud' },
-        role('panel.b', 'edge/qwen'),
-        role('panel.c', 'edge/qwen'),
-        role('vision', 'localhost/llava'),
-      ],
+  it('groups the lineup by source, this machine first', () => {
+    const seats = [role('panel.a', 'claude/sonnet'), role('panel.b', 'desk/qwen'), role('reader', 'desk/qwen')]
+    const groups = lineupSources({ name: 'mix', roles: seats }, [agent('claude'), source('desk', { where: 'machine' })])
+    expect(groups.map((g) => [g.source?.id, g.where, g.models.map((m) => m.roles.length)])).toEqual([['desk', 'machine', [2]], ['claude', 'cloud', [1]]])
+  })
+
+  it('names the one thing most seats wait on, and says nothing when every seat can run', () => {
+    const lineup = { name: 'mix', roles: [role('panel.a', 'codex/gpt'), role('panel.b', 'codex/gpt'), role('reader', 'desk/qwen')] }
+    const desk = source('desk', { state: 'failed', detail: 'refused' })
+    expect(lineupTrouble(lineup, [agent('codex', { name: 'Codex', state: 'signed_out' }), desk], null)).toMatchObject({
+      title: 'Sign in to Codex', seats: 2, to: '/settings/connections',
+      why: '2 seats run on Codex, and it is not signed in. Run codex login in a terminal, then check again.',
     })
-    expect(nodes.map((n) => [n.node, n.where])).toEqual([
-      ['localhost', 'machine'],
-      ['edge', 'network'],
-      ['claude', 'cloud'],
-    ])
-    expect(nodes[1]?.models[0]?.roles.map((r) => r.role)).toEqual(['panel.b', 'panel.c'])
+    expect(lineupTrouble(lineup, [agent('codex'), desk], null)?.title).toBe('Start desk')
+    expect(lineupTrouble(lineup, [agent('codex')], null)?.title).toBe('Choose another model')
+    expect(lineupTrouble(lineup, [agent('codex'), source('desk', { state: 'unchecked' })], null)).toBeNull()
+    const health = { state: 'degraded' as const, detail: null, errors: ["reader: desk does not serve 'desk/qwen'"] }
+    expect(lineupTrouble(lineup, [agent('codex'), source('desk')], health)?.why).toBe("reader: desk does not serve 'desk/qwen'.")
   })
 
-  it('finds the subscription a cloud route signs in through', () => {
-    const subs = [sub('openai', null, true), sub('openai_codex', null), sub('claude_code', 'claude/')]
-    expect(subscriptionFor('claude/sonnet', subs)?.provider).toBe('claude_code')
-    expect(subscriptionFor('codex/gpt', subs)?.provider).toBe('openai_codex')
-    expect(subscriptionFor('edge/qwen', subs)).toBeNull()
-  })
-
-  it('counts the seats that wait on a sign-in nobody holds', () => {
-    const subs = [sub('openai_codex', null), { ...sub('claude_code', 'claude/'), loggedIn: true }]
-    expect(signInsWanted(['codex/gpt', 'edge/qwen', 'codex/gpt', 'claude/sonnet'], subs)).toEqual([
-      { provider: 'openai_codex', name: 'openai_codex', seats: 2 },
-    ])
+  it('says where each source runs in the page\'s words', () => {
+    const view = { id: 'x', name: 'X', state: 'ready' as const, editable: true, has_key: false, api_key_env: '', enabled: true, url: '', models: 0 }
+    const servers = (['local', 'lan', 'cloud'] as const).map((locality) => ({ ...view, locality }))
+    expect(sourcesOf({ servers, agents: [] }).map((s) => s.where)).toEqual(['machine', 'network', 'cloud'])
   })
 })
 

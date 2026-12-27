@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // One edit in a writing session: what you asked, in ink, then the writer's
-// edit, drawn in pencil until you keep it or set it aside. Your verdict is
-// saved with the turn on the server.
+// edit, drawn in pencil until you keep it. Keeping puts it in the file, taking it back
+// takes it out again, and until then the file is as you left it.
 import { computed, nextTick, ref } from 'vue'
-import { clockTime } from '../../kernel/run/display'
 import PButton from '../../kernel/ui/PButton.vue'
 import PExchange, { type ExchangeState } from '../../kernel/ui/PExchange.vue'
 import type { Where } from '../../kernel/ui/PProvenance.vue'
@@ -52,8 +51,8 @@ const stopped = computed(() =>
   props.turn.status === 'cancelled' ? 'You stopped this turn before it changed anything.' : `The writer stopped without an edit. ${trouble.value.say || 'It gave no reason.'}`,
 )
 
-const WHERE = new Set<string>(['local', 'network', 'cloud'])
-const where = computed<Where | null>(() => (WHERE.has(props.turn.model_locality) ? (props.turn.model_locality as Where) : null))
+const WHERE: Readonly<Record<string, Where>> = { local: 'local', lan: 'network', cloud: 'cloud' }
+const where = computed<Where | null>(() => WHERE[props.turn.model_locality] ?? null)
 
 const cost = computed<string | null>(() => {
   const t = props.turn
@@ -86,11 +85,6 @@ async function decide(verdict: Verdict | null): Promise<void> {
   root.value?.querySelector<HTMLElement>('[data-verdict]')?.focus()
 }
 
-function undoAsk(): string {
-  const t = props.turn
-  const when = clockTime(t.completed_at ?? t.created_at)
-  return `Undo the edit you made${when ? ` at ${when}` : ''} to ${t.changed_files.join(', ')}: put those lines back exactly as they were.`
-}
 </script>
 
 <template>
@@ -105,7 +99,7 @@ function undoAsk(): string {
     </div>
 
     <PExchange
-      kind="Edit" who="The writer" :model="turn.agent_model_id || null" :where="where" :cost="cost"
+      kind="Edit" :who="turn.agent" :model="turn.route" :where="where" :cost="cost"
       :when="live ? null : formatWhen(turn.completed_at ?? turn.created_at)"
       :state="state" :error="state === 'error' ? stopped : null" :lines="0"
     >
@@ -118,7 +112,7 @@ function undoAsk(): string {
       <PWorking v-if="live" inline :label="turn.status === 'pending' ? 'Waiting to start' : `Working in ${session.active_file}`" :phase="phase" :since="turn.created_at" />
       <template v-else-if="edits">
         <p v-if="turn.status !== 'completed'" class="partial">
-          {{ turn.status === 'cancelled' ? 'You stopped this turn; these changes were already written.' : `The writer stopped partway; these changes were already written. ${trouble.say || 'It gave no reason.'}` }}
+          {{ turn.status === 'cancelled' ? 'You stopped this turn; this is what the writer had by then.' : `The writer stopped partway; this is what it had by then. ${trouble.say || 'It gave no reason.'}` }}
         </p>
         <DiffViewer :diff-text="turn.diff_text" :changed-files="turn.changed_files" />
       </template>
@@ -127,7 +121,7 @@ function undoAsk(): string {
       <template v-if="open || checking || turn.verdict === 'set_aside' || unsaved || (!live && trouble.full)" #note>
         <p v-if="unsaved" class="unsaved" role="alert"><b>Your word on this edit did not save; try again.</b> {{ unsaved }}</p>
         <p v-if="turn.verdict === 'set_aside'" class="quiet">
-          Setting it aside does not change the file; the edit is still in {{ turn.changed_files.join(', ') }}. Ask the writer to undo it, or undo it yourself.
+          Set aside: {{ turn.changed_files.join(', ') }} stays as it was. You can still keep it.
         </p>
         <details v-if="!live && trouble.full" class="printed">
           <summary>What the writer printed</summary>
@@ -142,13 +136,12 @@ function undoAsk(): string {
 
       <template v-if="!live" #actions>
         <template v-if="edits && !turn.verdict">
-          <span data-first-act><PButton size="sm" icon="check" :loading="deciding" data-verdict @click="decide('kept')">Keep this edit</PButton></span>
+          <span data-first-act><PButton size="sm" icon="check" :loading="deciding" data-verdict @click="decide('kept')">Keep it: put it in the file</PButton></span>
           <PButton size="sm" variant="ghost" icon="close" :disabled="deciding" @click="decide('set_aside')">Set aside</PButton>
           <PButton size="sm" variant="ghost" icon="chat" @click="emit('ask', turn.task_prompt)">Ask again</PButton>
         </template>
         <template v-else-if="turn.verdict">
-          <PButton v-if="turn.verdict === 'set_aside'" size="sm" variant="ghost" icon="chat" @click="emit('ask', undoAsk())">Ask the writer to undo it</PButton>
-          <PButton size="sm" variant="ghost" icon="refresh" :loading="deciding" data-verdict @click="decide(null)">Take back</PButton>
+          <PButton size="sm" variant="ghost" icon="refresh" :loading="deciding" data-verdict @click="decide(null)">{{ turn.verdict === 'kept' ? 'Take it out of the file again' : 'Take back' }}</PButton>
         </template>
         <PButton v-else size="sm" variant="ghost" icon="chat" @click="emit('ask', turn.task_prompt)">Ask again</PButton>
         <PButton v-if="canCheck && !checking" size="sm" variant="ghost" icon="search" @click="emit('check')">Check it with a review</PButton>

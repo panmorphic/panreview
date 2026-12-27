@@ -5,7 +5,6 @@
 // says whether this machine is ready. As a rail it shows icons, names in tooltips.
 import { computed, onMounted, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { nodesOf } from '../settings/adapters'
 import { useConnectionStore, useOnReconnect } from '../stores/connection'
 import { useSystemStore } from '../stores/system'
 import PIcon from '../ui/PIcon.vue'
@@ -44,19 +43,16 @@ useOnReconnect(() => loadBadges(true))
 
 const ready = computed(() => {
   if (connection.lost) return { tone: 'warn', text: 'Server not answering', to: '/settings' }
-  const s = system.status === 'ready' ? 'ready' : system.summaryStatus
-  if (s === 'idle' || s === 'loading') return { tone: 'idle', text: 'Checking setup', to: '/settings' }
-  if (s === 'error' || system.status === 'error') return { tone: 'bad', text: 'Setup not readable', to: '/settings' }
-  const gateway = system.health?.gateway.state
+  if (system.status === 'error') return { tone: 'bad', text: 'Setup not readable', to: '/settings' }
+  if (system.status !== 'ready') return { tone: 'idle', text: 'Checking setup', to: '/settings' }
   // Name what is wrong and go where it is fixed, not "needs attention".
-  if (!system.lineup) return { tone: 'bad', text: 'No models seated', to: '/setup' }
-  if (gateway === 'unreachable') return { tone: 'bad', text: 'Model gateway down', to: '/settings/endpoints' }
-  const n = nodesOf(system.lineup).length
-  return { tone: gateway === 'degraded' ? 'warn' : 'ok', text: `Ready · ${n} ${n === 1 ? 'node' : 'nodes'}`, to: '/settings' }
+  if (!system.lineup) return { tone: 'bad', text: 'No model chosen', to: '/setup' }
+  if (system.trouble) return { tone: 'bad', text: system.trouble.title, to: system.trouble.to }
+  return { tone: 'ok', text: `Ready · ${system.lineup.roles.length} seats`, to: '/settings' }
 })
 
 onMounted(() => {
-  if (system.status === 'idle' && system.summaryStatus === 'idle') void system.loadSummary()
+  if (system.status === 'idle') void system.load()
   if (props.apps.length) void loadBadges(true)
 })
 

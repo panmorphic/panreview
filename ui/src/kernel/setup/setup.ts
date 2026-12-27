@@ -1,6 +1,6 @@
 // Pure state derivation and persistence for first-run setup (/setup) and the
 // embeddable SetupChecklist card. Contains zero domain vocabulary.
-import { groupLineupRoles, modelName, seatDiversityNotice, signInsWanted, type Lineup, type Subscription, type SystemHealth } from '../settings/adapters'
+import { groupLineupRoles, lineupTrouble, modelName, readySources, seatDiversityNotice, type Lineup, type SeatTrouble, type Source, type SystemHealth } from '../settings/adapters'
 import type { AppRegistry } from '../shell/registry'
 
 export type SetupStepId = 'models' | 'seats' | 'program' | 'documents'
@@ -18,14 +18,14 @@ export interface SetupStep {
   secondaryLabel?: string
   secondaryTo?: string
   /** What the step needs from you when it is not the usual thing, as a title and why. */
-  fix?: { title: string; why: string }
+  fix?: SeatTrouble
 }
 
 export interface SetupInputs {
   health: SystemHealth | null
   lineup: Lineup | null
-  subscriptions: readonly Subscription[]
-  catalogCount: number
+  /** Model servers and coding agents. */
+  connections: readonly Source[]
   /** Sources parsed into spans; one that failed to parse cannot be cited. */
   sourceCount: number
   /** Sources that could not be parsed, said beside the count. */
@@ -82,18 +82,6 @@ function safeStorage(): Storage | null {
   }
 }
 
-/** True only when readiness shows no active lineup, no working gateway, no signed-in subscription and no discovered models. */
-export function isNothingConfigured(state: {
-  health: SystemHealth | null
-  lineup: Lineup | null
-  subscriptions: readonly Subscription[]
-  catalogCount: number
-}): boolean {
-  const gatewayOk = state.health?.gateway.state === 'ok'
-  const signedIn = state.subscriptions.some((s) => s.loggedIn && !s.legacy)
-  return !gatewayOk && !state.lineup && !signedIn && state.catalogCount === 0
-}
-
 /** Discovers program and document routes from the injected app registry without importing any app module. */
 export function discoverAppRoutes(apps: AppRegistry): {
   programsTo: string | null
@@ -130,56 +118,31 @@ function contextRangeText(lineup: Lineup | null): string | null {
 
 export function deriveSetupSteps(input: SetupInputs): SetupStep[] {
   const routes = discoverAppRoutes(input.apps)
-  const gwState = input.health?.gateway.state ?? 'unknown'
-  const signedSubs = input.subscriptions.filter((s) => s.loggedIn && !s.legacy)
-  const modelsReady = gwState === 'ok' || signedSubs.length > 0
-  const ctxText = contextRangeText(input.lineup)
-
-  const cloudNames = signedSubs.map((s) => s.name.replace(/\s+subscription$/i, ''))
-  const gatewayPart: Partial<Record<typeof gwState, string>> = {
-    ok: 'Gateway answers',
-    degraded: 'Gateway degraded',
-    unreachable: 'Gateway not answering',
-    unset: 'No gateway yet',
-  }
+  const ready = readySources(input.connections)
+  const trouble = lineupTrouble(input.lineup, input.connections, input.health?.models) ?? undefined
+  const silent = input.connections.filter((c) => c.kind === 'server' && c.state === 'failed')
   const modelsStep: SetupStep = {
     id: 'models',
     number: 1,
     title: 'Models',
-    state: modelsReady ? 'done' : gwState === 'unreachable' || gwState === 'degraded' ? 'attention' : 'pending',
-    summary: [
-      gatewayPart[gwState] ?? null,
-      cloudNames.length ? `Cloud: ${cloudNames.join(', ')} signed in` : null,
-      modelsReady ? ctxText : null,
-    ]
-      .filter(Boolean)
-      .join(' · ') || 'Connect a model gateway or sign in to a cloud subscription.',
-    detail:
-      cloudNames.length && gwState !== 'ok'
-        ? 'Cloud models read what a seat sends them on their provider’s servers. To keep documents on your own machines, add a gateway: a lineup names one.'
-        : 'Every reply is checked against the model you chose; a reply from any other model is rejected.',
-    actionLabel: modelsReady ? 'Inspect readiness' : 'Configure models',
-    actionTo: '/settings',
-    secondaryLabel: 'Subscriptions',
-    secondaryTo: '/settings/subscriptions',
+    state: ready.length || (input.lineup && !trouble) ? 'done' : silent.length ? 'attention' : 'pending',
+    summary: ready.length
+      ? [ready.map((c) => c.name).join(', ') + (ready.length === 1 ? ' is ready' : ' are ready'), contextRangeText(input.lineup)].filter(Boolean).join(' · ')
+      : silent.length
+        ? `${silent.map((c) => c.name).join(', ')} ${silent.length === 1 ? 'does' : 'do'} not answer.`
+        : input.lineup && !trouble
+          ? `${input.lineup.name} is in use.`
+          : 'No server or agent has offered a model yet.',
+    detail: 'A cloud model reads what a seat sends it on its provider’s servers. A server on this machine or your network keeps your documents there.',
+    actionLabel: ready.length ? 'See the connections' : 'Connect a model',
+    actionTo: '/settings/connections',
   }
 
   const groups = input.lineup ? groupLineupRoles(input.lineup.roles) : []
   const seats = groups.find((g) => g.id === 'seats')?.roles ?? []
   const writers = groups.find((g) => g.id === 'writers')?.roles ?? []
   const reading = groups.find((g) => g.id === 'reading')?.roles ?? []
-  // Cloud seats run on their subscription; only the others need the gateway to answer.
-  const gatewaySeats = (input.lineup?.roles ?? []).filter((r) => r.locality !== 'cloud').length
-  const gatewayStops = gwState === 'unreachable' && gatewaySeats > 0
-  // Seats on a cloud sign-in nobody holds fail their turns, and a panel short of its quorum stops.
-  const [signIn] = signInsWanted((input.lineup?.roles ?? []).map((r) => r.route), input.subscriptions)
-  const signInFix = !gatewayStops && signIn
-    ? {
-        title: `Sign in to ${signIn.name}`,
-        why: `${signIn.seats} ${signIn.seats === 1 ? 'seat runs' : 'seats run'} on its models. Without the sign-in ${signIn.seats === 1 ? 'that seat fails' : 'they fail'}, and a panel short of seats stops.`,
-      }
-    : undefined
-  const seatsReady = !!input.lineup && input.lineup.roles.length > 0 && !gatewayStops && !signIn
+  const seatsReady = !!input.lineup?.roles.length && !trouble
   const diversity = seatDiversityNotice(seats)
 
   const seatsStep: SetupStep = {
@@ -188,16 +151,14 @@ export function deriveSetupSteps(input: SetupInputs): SetupStep[] {
     title: 'Seats',
     state: seatsReady ? 'done' : input.lineup ? 'attention' : 'pending',
     summary: input.lineup
-      ? `${input.lineup.name}: ${seats.length} panel ${seats.length === 1 ? 'seat' : 'seats'}, ${writers.length} ${writers.length === 1 ? 'writer' : 'writers'}, ${reading.length} reading` +
-        (gatewayStops ? `. ${gatewaySeats} ${gatewaySeats === 1 ? 'seat needs' : 'seats need'} the gateway, and it does not answer.` : '') +
-        (signInFix && signIn ? `. ${signIn.seats} ${signIn.seats === 1 ? 'seat waits' : 'seats wait'} on your ${signIn.name} sign-in.` : '')
-      : 'No lineup in use yet.',
+      ? `${input.lineup.name}: ${seats.length} panel ${seats.length === 1 ? 'seat' : 'seats'}, ${writers.length} ${writers.length === 1 ? 'writer' : 'writers'}, ${reading.length} reading` + (trouble ? `. ${trouble.why}` : '')
+      : 'No model is chosen yet.',
     detail: input.lineup
       ? (diversity ?? (seats.length ? `Panel models: ${[...new Set(seats.map((s) => modelName(s.route)))].join(', ')}.` : null))
-      : 'The server reads a lineup file from your data folder when it starts.',
-    actionLabel: seatsReady ? 'Inspect seats' : signInFix ? 'Open subscriptions' : input.lineup ? 'Open models' : 'Put a lineup in use',
-    actionTo: signInFix ? '/settings/subscriptions' : '/settings/models',
-    fix: signInFix,
+      : 'One model can fill every seat. Single seats can get another one later.',
+    actionLabel: seatsReady ? 'See the seats' : (trouble?.action ?? 'Choose a model'),
+    actionTo: trouble?.to ?? '/settings/models',
+    fix: trouble,
   }
 
   const programDone = input.completedSteps.has('program') || input.runCount > 0

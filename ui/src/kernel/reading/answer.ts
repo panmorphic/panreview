@@ -2,7 +2,6 @@
 // card shows. Every figure comes from the exchange; what it does not carry is
 // said as not recorded, never guessed. Only Ask reads these; where the model ran
 // is in ./locality, which a desk reads at first paint.
-import { gatewayAddress, gatewayTrouble } from '../settings/gateway'
 import { formatDuration, formatTokens, formatWhen } from '../ui/status'
 import type { Anchor, Citation, Passage, ReaderAnswer, ReaderExchange } from './types'
 
@@ -48,21 +47,15 @@ export const answerWhen = (x: ReaderExchange | null | undefined): string | null 
 export interface AnswerFailure {
   /** What stopped the answer, in one sentence. */
   says: string
-  /** The one thing to do before asking again, when it is known. */
-  next: string | null
   /** The server's own words, when they say more than `says`. */
   detail: string | null
 }
 
-/** Why an answer failed, in plain words: a gateway that refused or did not answer is named with what to do. */
-export function answerFailure(error: string | null | undefined, lead = 'The reader could not answer'): AnswerFailure {
+/** Why an answer failed, in plain words: short ones as the server said them, long ones folded. */
+export function answerFailure(error: string | null | undefined): AnswerFailure {
   const detail = error?.trim() || null
-  const at = gatewayAddress(detail)
-  if (at && gatewayTrouble(detail) === 'refused')
-    return { says: `${lead}: the gateway at ${at.label} refused the server's key.`, next: 'Restart the server with the key the gateway expects.', detail }
-  if (at) return { says: `${lead}: the gateway at ${at.label} does not answer.`, next: 'Start the gateway, or check its address.', detail }
-  if (detail && detail.length <= 120 && !/https?:\/\//.test(detail)) return { says: `${lead}: ${detail.replace(/^the reader\b/i, 'it').replace(/\.$/, '')}.`, next: null, detail: null }
-  return { says: `${lead}.`, next: null, detail }
+  if (detail && detail.length <= 120 && !/https?:\/\//.test(detail)) return { says: `The reader could not answer: ${detail.replace(/^the reader\b/i, 'it').replace(/\.$/, '')}.`, detail: null }
+  return { says: 'The reader could not answer.', detail }
 }
 
 /** The passage a note on this answer hangs on: what was asked about, else its first cited span. */

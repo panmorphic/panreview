@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One writing session: a manuscript in a workspace, your instructions, and the
-// writer's edits. The writer edits the file in place and every edit waits for
-// you: keep it or set it aside (EditTurn draws each one). One decision leads the page and says whose
+// writer's edits. The writer works on a copy, and an edit reaches the file only when you
+// keep it (EditTurn draws each one). One decision leads the page and says whose
 // move it is; the edits follow, oldest first, each in pencil with what it
 // changed; your instruction box sits at the foot.
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
@@ -52,7 +52,7 @@ const move = computed<Move<Go>>(() => {
     return {
       state: 'waiting',
       title: `Review ${plural(n, 'proposed edit')}`,
-      why: `The writer changed ${file} in place. Keep each edit or set it aside; until you do, it stays unreviewed.${p.drafting ? ' The writer is drafting another meanwhile.' : ''}`,
+      why: `The writer worked on a copy. ${file} changes only when you keep an edit.${p.drafting ? ' The writer is drafting another meanwhile.' : ''}`,
       step: null,
       go: { id: 'review', label: n === 1 ? 'Review the edit' : 'Review the first edit', icon: 'down' },
     }
@@ -84,7 +84,7 @@ const move = computed<Move<Go>>(() => {
     return {
       state: 'waiting',
       title: 'Ask for an edit',
-      why: `Tell the writer what to change in ${file}. Its edits wait for you; nothing is kept until you keep it.`,
+      why: `Tell the writer what to change in ${file}. The writer works on a copy; the file changes only when you keep an edit.`,
       step: null,
       go: { id: 'instruct', label: 'Instruct the writer', icon: 'edit' },
     }
@@ -215,7 +215,6 @@ watch(
     logs.value = {}
     checking.value = []
     await write.loadSession(id)
-    void write.loadWriters(id)
     if (write.verifications.length) void refreshJobs()
     const asked = typeof route.query.turn === 'string' ? turns.value.find((t) => t.turn_id === route.query.turn) : null
     if (asked) {
@@ -304,11 +303,11 @@ onBeforeUnmount(() => {
         <PSteer
           ref="steer" v-model="task" label="Instruct the writer" send-label="Send" :rows="3"
           :placeholder="`Say what to change in ${session.active_file}, for example: cut the abstract to 150 words and keep every number.`"
-          :busy="!!drafting" :disabled="write.busy && !drafting" :quiet="!!move.go"
+          :busy="!!drafting" :disabled="(write.busy || !write.agents.length) && !drafting" :quiet="!!move.go"
           @send="send" @stop="stop"
         />
         <WriterPicker :disabled="!!drafting" />
-        <p class="foot-note">The writer edits the file in this workspace. Each edit waits here for you to keep or set aside.</p>
+        <p class="foot-note">The writer works on a copy of this workspace. Each edit waits here, and the file changes only when you keep it.</p>
       </div>
     </div>
   </PPage>

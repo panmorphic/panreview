@@ -38,7 +38,7 @@ const filter = ref<Support | null>(null)
 const openId = ref<string | null>(null)
 
 const system = useSystemStore()
-void system.loadSummary()
+void system.ensure()
 const prov = computed(() => {
   const a = props.analysis
   if (a?.status !== 'done') return null

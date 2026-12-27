@@ -47,7 +47,7 @@ async function create(): Promise<void> {
       <ol class="guide">
         <li class="step">
           <PStepHead title="Choose the manuscript" :step="1" :of="2" :status="file ? 'Chosen' : null">
-            One text file in a folder on this machine; the writer edits that file in place and nothing else.
+            One text file in a folder on this machine; the writer works on a copy, and the file changes only when you keep an edit.
           </PStepHead>
           <div class="body">
             <WorkspacePicker @select="select" />

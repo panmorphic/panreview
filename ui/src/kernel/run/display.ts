@@ -200,22 +200,14 @@ export interface TurnFailure {
 
 /** The kernel records a failed turn as "ExceptionName: message". */
 const TURN_ERROR = /^([A-Z][a-z]+(?:[A-Z][a-z]*)+):\s*([\s\S]*)$/
-const SIGN_INS: readonly (readonly [RegExp, string])[] = [
-  [/chatgpt|codex/i, 'ChatGPT'],
-  [/claude/i, 'Claude'],
-]
-const SUBSCRIPTIONS = { label: 'Open subscriptions', to: '/settings/subscriptions' }
+const CONNECTIONS = { label: 'Open connections', to: '/settings/connections' }
 
 /** A failed turn's error as a person would say it, with where to fix it. */
 export function turnFailure(error: string): TurnFailure {
   const raw = error.trim()
   const [, kind = '', message = raw] = TURN_ERROR.exec(raw) ?? []
-  if (kind === 'LoginRequired') {
-    const who = SIGN_INS.find(([re]) => re.test(message))?.[1]
-    if (who && /refresh|expired|again/i.test(message)) return { says: `Your ${who} sign-in for this seat's model has expired.`, fix: SUBSCRIPTIONS, detail: raw }
-    return { says: `This seat's model needs ${who ? `your ${who}` : 'a subscription'} sign-in.`, fix: SUBSCRIPTIONS, detail: raw }
-  }
-  if (kind === 'GatewayUnavailable') return { says: 'No model gateway answered for this seat.', fix: { label: 'Check the models', to: '/settings' }, detail: raw }
+  if (kind === 'LoginRequired') return { says: "This seat's agent is not signed in.", fix: CONNECTIONS, detail: raw }
+  if (kind === 'GatewayUnavailable') return { says: "This seat's model did not answer.", fix: CONNECTIONS, detail: raw }
   if (kind === 'ContextBudgetExceeded') return { says: "The paper does not fit this seat's model.", fix: { label: 'Check the models', to: '/settings/models' }, detail: raw }
   const said = message.trim().replace(/\.$/, '')
   if (kind && said && said.length <= 160 && !/Traceback|\n/.test(said)) return { says: `This turn failed: ${said}.`, fix: null, detail: raw }
@@ -250,17 +242,6 @@ export function formatTime(iso: string | null): string {
   if (!iso) return ''
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
-}
-
-// Routes served by a hosted provider; every other node runs on your own hardware.
-const CLOUD_ROUTE = /^(codex|claude)\//
-const LOOPBACK_NODE = /^(localhost|local|127\.0\.0\.1|::1)\//i
-
-/** Where a model route runs, for provenance: this machine ("local"), another on the local network, or the cloud. */
-export function modelWhere(route: string | null | undefined): 'local' | 'network' | 'cloud' | null {
-  if (!route) return null
-  if (CLOUD_ROUTE.test(route)) return 'cloud'
-  return LOOPBACK_NODE.test(route) || !route.includes('/') ? 'local' : 'network'
 }
 
 const HUMAN_TURN_TITLES: Record<string, string> = {

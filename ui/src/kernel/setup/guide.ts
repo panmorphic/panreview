@@ -1,8 +1,6 @@
 // What each setup step means for someone who has never run PanReview: the step
 // as an instruction, why it matters in plain words, and who does it. Kept
 // apart from setup.ts, which derives state, so the words can change freely.
-import type { GatewayHealth } from '../settings/adapters'
-import { gatewayFix } from '../settings/gateway'
 import type { SetupStep, SetupStepId } from './setup'
 
 export interface StepGuide {
@@ -17,12 +15,12 @@ export interface StepGuide {
 export const STEP_GUIDE: Readonly<Record<SetupStepId, StepGuide>> = {
   models: {
     instruction: 'Connect a model',
-    why: 'PanReview thinks with models you choose. A model gateway on this machine or your network keeps your documents at home; a cloud subscription sends what a seat reads to its provider. Either is enough to begin.',
+    why: 'PanReview thinks with models you choose: a coding agent you are signed in to, such as Claude Code or Codex, or a model server such as LM Studio or Ollama. One of them is enough to begin.',
     checked: true,
   },
   seats: {
-    instruction: 'Seat the models',
-    why: 'A lineup file says which model sits in which seat: the panel that weighs the work, the writers that draft, the readers that pull out figures. The server reads it when it starts.',
+    instruction: 'Choose a model for the seats',
+    why: 'The panel that weighs the work, the writers that draft and the readers that pull out figures each need a model. One model can fill every seat.',
     checked: true,
   },
   program: {
@@ -37,20 +35,7 @@ export const STEP_GUIDE: Readonly<Record<SetupStepId, StepGuide>> = {
   },
 }
 
-/**
- * The guide for a step as it stands now: a chosen lineup whose gateway fails
- * needs the gateway fixed, not a new lineup, and one whose seats wait on a
- * sign-in needs the sign-in.
- */
-export function guideFor(step: Pick<SetupStep, 'id' | 'state' | 'fix'>, gateway: GatewayHealth | null | undefined): StepGuide {
-  const fix = step.id === 'seats' && step.state === 'attention' ? ((gateway ? gatewayFix(gateway) : null) ?? step.fix) : null
-  return fix ? { instruction: fix.title, why: fix.why, checked: true } : STEP_GUIDE[step.id]
-}
-
-/**
- * Whether the lead's fix happens outside the app, at the gateway, so its one
- * action is to check again. A seat waiting on a sign-in keeps its own action.
- */
-export function fixedOutside(step: Pick<SetupStep, 'id' | 'state'>, gateway: GatewayHealth | null | undefined): boolean {
-  return step.id === 'seats' && step.state === 'attention' && !!gateway && !!gatewayFix(gateway)
+/** The guide for a step as it stands now: seats whose model cannot answer need that put right, not a new choice. */
+export function guideFor(step: Pick<SetupStep, 'id' | 'fix'>): StepGuide {
+  return step.fix ? { instruction: step.fix.title, why: step.fix.why, checked: true } : STEP_GUIDE[step.id]
 }

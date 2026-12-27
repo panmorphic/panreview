@@ -7,7 +7,7 @@ import PSkeleton from '../../../kernel/ui/PSkeleton.vue'
 import type { Casting, Seat } from '../api'
 import { castSeats, seatPlaces } from './estimate'
 
-const props = defineProps<{ casting: Casting | null; error: string | null; loading: boolean; aiNote?: string | null; signing?: Seat[] }>()
+const props = defineProps<{ casting: Casting | null; error: string | null; loading: boolean; aiNote?: string | null; stopped?: Seat[] }>()
 
 const places = computed(() => seatPlaces(props.casting))
 const order = computed(() => new Map(castSeats(props.casting).map((s, i) => [s.roleId, i])))
@@ -45,7 +45,7 @@ function model(seat: Seat): string {
           <li v-for="s in g.seats" :key="s.roleId" class="seat">
             <span class="role pn-who" :style="{ '--who': who(s) }">{{ s.displayRole }}</span>
             <span class="model pn-mono">{{ model(s) }}</span>
-            <span class="node pn-faint">{{ g.id === 'local' ? s.node : s.family || s.node }}{{ s.thinking ? ' · thinking' : '' }}<template v-if="job(s)"> · {{ job(s) }}</template><b v-if="signing?.includes(s)" class="sign-in"> · waits on your sign-in</b></span>
+            <span class="node pn-faint">{{ g.id === 'local' ? s.node : s.family || s.node }}{{ s.thinking ? ' · thinking' : '' }}<template v-if="job(s)"> · {{ job(s) }}</template><b v-if="stopped?.includes(s)" class="cannot"> · cannot run yet</b></span>
           </li>
         </ul>
       </section>
@@ -140,7 +140,7 @@ function model(seat: Seat): string {
   max-width: var(--pn-measure);
 }
 
-.sign-in {
+.cannot {
   font-weight: 500;
   color: var(--pn-warn);
 }

@@ -5,7 +5,8 @@
 // back from REST and the replayed stream, so a reload lands on the same gate.
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import type { LedgerEntry } from '../../../kernel/run/adapters'
-import { modelWhere, roster } from '../../../kernel/run/display'
+import { roster } from '../../../kernel/run/display'
+import { modelWhere } from '../../../kernel/run/places'
 import { speakingNow } from '../../../kernel/run/speaking'
 import type { RunStore } from '../../../kernel/stores/run'
 import PButton from '../../../kernel/ui/PButton.vue'

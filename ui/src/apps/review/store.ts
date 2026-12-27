@@ -30,6 +30,8 @@ export interface LaunchInput {
   /** Seat the user as chair. An ensemble takes neither this nor gates. */
   chair?: boolean
   gates?: GateId[]
+  /** What to look up before the panel starts; empty looks up nothing. */
+  searchTerms?: string[]
 }
 
 export const useReviewStore = defineStore('app-review', () => {
@@ -84,12 +86,18 @@ export const useReviewStore = defineStore('app-review', () => {
         panels: input.panels ?? 1,
         chair: input.chair ?? false,
         gates: input.gates ?? [],
+        search_terms: input.searchTerms ?? [],
         ...(input.title ? { title: input.title } : {}),
       },
     })
     const job = toJob(body)
     jobs.value = [job, ...jobs.value.filter((j) => j.jobId !== job.jobId)]
     return job
+  }
+
+  /** Terms the lineup's model suggests for a document. Nothing is searched yet. */
+  function searchTerms(sourceIds: string[]): Promise<{ service: string; terms: string[] }> {
+    return api.post('/api/v1/apps/review/jobs/search-terms', { body: { source_ids: sourceIds } })
   }
 
   async function getJob(jobId: string): Promise<Job> {
@@ -120,5 +128,5 @@ export const useReviewStore = defineStore('app-review', () => {
     return api.get('/api/v1/sources/{id}/structure', { path: { id: sourceId } })
   }
 
-  return { programs, jobs, loading, error, loadPrograms, loadJobs, casting, launch, getJob, rebuildReport, analysis, startAnalysis, source, structure }
+  return { programs, jobs, loading, error, loadPrograms, loadJobs, casting, launch, searchTerms, getJob, rebuildReport, analysis, startAnalysis, source, structure }
 })
