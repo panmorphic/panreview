@@ -14,13 +14,13 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.scale import Scale
-from protoneo.core.spec import Criterion, ParticipantSpec, ProtocolSpec, RunSpec
-from protoneo.core.turns import TurnKind, TurnRequest
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent, LedgerEventDraft
-from protoneo.ledger.views import LedgerView, Visibility
-from protoneo.policy import validate_drafts
+from panreview.core.scale import Scale
+from panreview.core.spec import Criterion, ParticipantSpec, ProtocolSpec, RunSpec
+from panreview.core.turns import TurnKind, TurnRequest
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent, LedgerEventDraft
+from panreview.ledger.views import LedgerView, Visibility
+from panreview.policy import validate_drafts
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 

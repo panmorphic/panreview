@@ -1,4 +1,4 @@
-// Settings that have a v0.3 consumer (rule 15): model-server endpoints for
+// Settings that have a v0.3 consumer: model-server endpoints for
 // discovery, lineups, and the
 // subscription login. Secrets come back masked and are echoed back masked;
 // the server restores them.

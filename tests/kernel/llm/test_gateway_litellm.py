@@ -9,12 +9,12 @@ from typing import Any
 import litellm
 import pytest
 
-from protoneo.core.spec import InferenceParams
-from protoneo.llm.gateway import LLMGateway
-from protoneo.llm.gateway_discovery import info_from_model_info, overlay
-from protoneo.llm.gateway_litellm import LiteLLMGateway, ServedModelMismatch
-from protoneo.llm.model_identity import classify_locality, model_family, served_model_matches
-from protoneo.llm.types import (
+from panreview.core.spec import InferenceParams
+from panreview.llm.gateway import LLMGateway
+from panreview.llm.gateway_discovery import info_from_model_info, overlay
+from panreview.llm.gateway_litellm import LiteLLMGateway, ServedModelMismatch
+from panreview.llm.model_identity import classify_locality, model_family, served_model_matches
+from panreview.llm.types import (
     ChatMessage,
     JsonSchemaFormat,
     LLMRequest,
@@ -59,8 +59,13 @@ class _Stream:
             yield chunk
 
 
-def _chunk(model: str = ROUTE, content: str | None = None, calls: list[NS] | None = None,
-           reasoning: str | None = None, finish: str | None = None) -> NS:
+def _chunk(
+    model: str = ROUTE,
+    content: str | None = None,
+    calls: list[NS] | None = None,
+    reasoning: str | None = None,
+    finish: str | None = None,
+) -> NS:
     delta = NS(content=content, tool_calls=calls, reasoning_content=reasoning)
     return NS(model=model, choices=[NS(delta=delta, finish_reason=finish)], usage=None)
 
@@ -116,14 +121,19 @@ async def test_streaming_accumulates_tool_deltas_and_skips_reasoning(
     calls: _Fake,
 ) -> None:
     gw = _gateway(ModelCapability.FUNCTION_CALLING)
-    _queue(calls, _Stream([
-        _chunk(reasoning="thinking..."),
-        _chunk(content="<think>x</think>Hel"),
-        _chunk(content="lo"),
-        _chunk(calls=[_call("lookup", '{"q"')]),
-        _chunk(calls=[_call("", ': "a"}', id_=None)]),
-        _chunk(calls=[_call("other", "{}", "c9", index=1)], finish="tool_calls"),
-    ]))
+    _queue(
+        calls,
+        _Stream(
+            [
+                _chunk(reasoning="thinking..."),
+                _chunk(content="<think>x</think>Hel"),
+                _chunk(content="lo"),
+                _chunk(calls=[_call("lookup", '{"q"')]),
+                _chunk(calls=[_call("", ': "a"}', id_=None)]),
+                _chunk(calls=[_call("other", "{}", "c9", index=1)], finish="tool_calls"),
+            ]
+        ),
+    )
     tokens: list[str] = []
     result = await gw.generate(_req(tools=[TOOL]), on_token=tokens.append)
     assert calls[0]["stream"] is True and "tools" in calls[0]

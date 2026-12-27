@@ -1,13 +1,13 @@
-"""I-6 and I-7: a run killed mid-step resumes without re-executing accepted turns."""
+"""A run killed mid-step resumes without re-executing accepted turns."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-from protoneo.core.canonical import canonical_json
-from protoneo.core.ids import SequentialIds, use_id_generator
-from protoneo.store import EventRow, LedgerRow, Store
+from panreview.core.canonical import canonical_json
+from panreview.core.ids import SequentialIds, use_id_generator
+from panreview.store import EventRow, LedgerRow, Store
 
 PARTICIPANTS = ("p_a", "p_b", "p_c", "p_syn")
 
@@ -43,9 +43,9 @@ async def _reference(kit: Any, db: Path) -> tuple[str, list[LedgerRow]]:
 async def test_killed_run_resumes_without_reexecuting_accepted_turns(
     kit: Any, tmp_path: Path
 ) -> None:
-    ref_id, ref_ledger = await _reference(kit, tmp_path / "ref" / "protoneo.db")
+    ref_id, ref_ledger = await _reference(kit, tmp_path / "ref" / "panreview.db")
 
-    db = tmp_path / "run" / "protoneo.db"
+    db = tmp_path / "run" / "panreview.db"
     llm = kit.scripted()
     with use_id_generator(SequentialIds()):
         h = await kit.open(db, llm)
@@ -77,7 +77,7 @@ async def test_killed_run_resumes_without_reexecuting_accepted_turns(
     await h2.svc.executor.wait(run_id)
     final = await h2.store.runs.get(run_id)
     assert final is not None and final.status == "completed"
-    # Every turn ran exactly once across both processes (I-7).
+    # Every turn ran exactly once across both processes.
     assert [llm.count(participant_id=p) for p in PARTICIPANTS] == [1, 1, 1, 1]
     turns = await h2.store.turns.list_for_run(run_id)
     assert {t.status for t in turns} == {"accepted"} and len(turns) == 4

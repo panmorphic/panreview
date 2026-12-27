@@ -5,9 +5,9 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from apps.review.jobs import LaunchRequest, launch
-from apps.write.verify import _archive_latex_project
-from protoneo.sources.latex import parse_latex
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.write.verify import _archive_latex_project
+from panreview.sources.latex import parse_latex
 
 from .conftest import PREFIX, OpenDesk
 

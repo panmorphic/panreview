@@ -1,4 +1,4 @@
-"""Figure description at intake (D-29): crops, placeholders, and failures that are never silent."""
+"""Figure description at intake: crops, placeholders, and failures that are never silent."""
 
 from __future__ import annotations
 
@@ -8,19 +8,19 @@ from typing import Any
 
 from PIL import Image
 
-from protoneo.core.spec import Locator
-from protoneo.llm.cache import cache_key
-from protoneo.llm.gateway_litellm import ServedModelMismatch, _wire_message
-from protoneo.llm.lineup import Lineup
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import ChatMessage, LLMRequest
-from protoneo.llm.vision import image_describer
-from protoneo.sources.parsers import IngestOptions, ParseOutput, ParseRequest
-from protoneo.sources.segment import Segment, segment_docling
-from protoneo.sources.service import SourceService
-from protoneo.sources.structure import build_structure
-from protoneo.sources.vision import PROMPT_VERSION, vision_options
-from protoneo.store import Store
+from panreview.core.spec import Locator
+from panreview.llm.cache import cache_key
+from panreview.llm.gateway_litellm import ServedModelMismatch, _wire_message
+from panreview.llm.lineup import Lineup
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import ChatMessage, LLMRequest
+from panreview.llm.vision import image_describer
+from panreview.sources.parsers import IngestOptions, ParseOutput, ParseRequest
+from panreview.sources.segment import Segment, segment_docling
+from panreview.sources.service import SourceService
+from panreview.sources.structure import build_structure
+from panreview.sources.vision import PROMPT_VERSION, vision_options
+from panreview.store import Store
 
 ROUTE = "dyn/vision-model"
 VLM = {"route": ROUTE, "prompt_version": PROMPT_VERSION, "inference": {"max_tokens": 64}}

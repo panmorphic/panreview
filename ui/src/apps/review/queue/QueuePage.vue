@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The program queue (D-36): one row per paper with its stage and its one next
+// The program queue: one row per paper with its stage and its one next
 // action, so a reviewer runs a whole program without a launch form.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.core.errors import ContextBudgetExceeded
-from protoneo.core.reading import Anchor, ReaderExchange
-from protoneo.core.spec import InferenceParams, Span
-from protoneo.eval.reading import ReadingCase, ReadingSample, score_answer
-from protoneo.llm.lineup import ModelBinding
-from protoneo.llm.types import ChatMessage
-from protoneo.probes.reader.check import (
+from panreview.core.errors import ContextBudgetExceeded
+from panreview.core.reading import Anchor, ReaderExchange
+from panreview.core.spec import InferenceParams, Span
+from panreview.eval.reading import ReadingCase, ReadingSample, score_answer
+from panreview.llm.lineup import ModelBinding
+from panreview.llm.types import ChatMessage
+from panreview.probes.reader.check import (
     FULL_REFUSAL,
     PACK_REFUSAL,
     REFUSAL_NORMALIZED,
@@ -21,10 +21,10 @@ from protoneo.probes.reader.check import (
     check_answer,
     parse_answer,
 )
-from protoneo.probes.reader.prompt import build_prompt, load_rules, named_spans, question_text
-from protoneo.probes.reader.stream import ParagraphStream
-from protoneo.sources.render import estimate_tokens
-from protoneo.sources.verify import SpanLookup
+from panreview.probes.reader.prompt import build_prompt, load_rules, named_spans, question_text
+from panreview.probes.reader.stream import ParagraphStream
+from panreview.sources.render import estimate_tokens
+from panreview.sources.verify import SpanLookup
 
 SPANS = [
     Span(source_id="src", span_id="src:s0", seq=0, kind="heading", text="# 3 Results"),
@@ -276,19 +276,29 @@ def test_named_spans_prefer_captions_and_headings() -> None:
 
 
 def test_rules_load_from_the_prompt_file_with_a_fallback() -> None:
-    shipped = Path(__file__).resolve().parents[3] / "protoneo" / "prompts" / "reader.md"
+    shipped = Path(__file__).resolve().parents[3] / "panreview" / "prompts" / "reader.md"
     assert load_rules() == shipped.read_text(encoding="utf-8").strip()
     assert "supplied source" in load_rules([Path("/nonexistent/reader.md")])
 
 
 def _prompt(
-    window: int, history: list[ReaderExchange] | None = None, *, spans: list[Span] = SPANS,
-    anchor: Anchor | None = None, max_tokens: int = 512,
+    window: int,
+    history: list[ReaderExchange] | None = None,
+    *,
+    spans: list[Span] = SPANS,
+    anchor: Anchor | None = None,
+    max_tokens: int = 512,
 ) -> list[ChatMessage]:
     binding = ModelBinding(
-        role="reader", model_key="m", route="local/reader", node="local", family="fam",
-        context_window=window, capabilities=frozenset(),
-        inference=InferenceParams(max_tokens=max_tokens), thinking=False,
+        role="reader",
+        model_key="m",
+        route="local/reader",
+        node="local",
+        family="fam",
+        context_window=window,
+        capabilities=frozenset(),
+        inference=InferenceParams(max_tokens=max_tokens),
+        thinking=False,
     )
     return build_prompt(
         rules="Rules.", spans=spans, question="What rose?", anchor=anchor or Anchor(),

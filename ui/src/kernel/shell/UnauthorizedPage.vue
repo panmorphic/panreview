@@ -6,8 +6,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import PButton from '../ui/PButton.vue'
 import PDecision from '../ui/PDecision.vue'
-import ProtoNeoMark from './ProtoNeoMark.vue'
-import ProtoNeoWordmark from './ProtoNeoWordmark.vue'
+import PanReviewMark from './PanReviewMark.vue'
+import PanReviewWordmark from './PanReviewWordmark.vue'
 
 const route = useRoute()
 // Only same-app paths are followed, so the query cannot redirect elsewhere.
@@ -20,12 +20,12 @@ const retryPath = computed(() => {
 <template>
   <main class="door">
     <header class="brand">
-      <ProtoNeoMark />
-      <ProtoNeoWordmark />
+      <PanReviewMark />
+      <PanReviewWordmark />
     </header>
 
     <article class="sheet">
-      <PDecision state="blocked" eyebrow="Locked" title="Open ProtoNeo from the link the terminal printed">
+      <PDecision state="blocked" eyebrow="Locked" title="Open PanReview from the link the terminal printed">
         This server only lets in a browser that brings its startup token. Yours has none, or an old one.
       </PDecision>
 
@@ -33,7 +33,7 @@ const retryPath = computed(() => {
         <li>
           <span class="n" aria-hidden="true">1</span>
           <div>
-            <p class="say">Find the terminal running <code>protoneo serve</code>.</p>
+            <p class="say">Find the terminal running <code>panreview serve</code>.</p>
             <p class="aside">It printed an address when it started.</p>
           </div>
         </li>
@@ -48,7 +48,7 @@ const retryPath = computed(() => {
           <span class="n" aria-hidden="true">3</span>
           <div>
             <p class="say">That is all. This browser remembers you from then on.</p>
-            <p class="aside">Lost the terminal? The token is also in <code>$PROTONEO_HOME/token</code>.</p>
+            <p class="aside">Lost the terminal? The token is also in <code>$PANREVIEW_HOME/token</code>.</p>
           </div>
         </li>
       </ol>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Open disagreements (architecture section 6.3): criteria whose current
+// Open disagreements: criteria whose current
 // stances spread past the threshold, and claims with open challenges or
 // corrections. Below them, the open items each participant still owes a
 // response to.

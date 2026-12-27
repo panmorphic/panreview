@@ -2,7 +2,7 @@
 // The three materials (spec 09): paper is what you bring, pencil is the
 // machines, ink is you. `samples` draws each with the real parts (a source
 // quote, a signed pencil slip, the same slip kept in ink) over a caption, for
-// someone meeting ProtoNeo for the first time. `legend` is the one-line key.
+// someone meeting PanReview for the first time. `legend` is the one-line key.
 import PProvenance, { type Where } from './PProvenance.vue'
 
 withDefaults(

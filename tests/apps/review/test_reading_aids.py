@@ -1,9 +1,9 @@
 """A saved analysis cannot promote unmatched quotes or inferred support into facts."""
 
-from apps.review.analysis.aids import build_claim_map
-from apps.review.analysis.models import AnalysisCitation, AnalysisEdge, AnalysisNode
-from apps.review.analysis.store import empty_analysis
-from protoneo.core.spec import Locator, Span
+from panreview.apps.review.analysis.aids import build_claim_map
+from panreview.apps.review.analysis.models import AnalysisCitation, AnalysisEdge, AnalysisNode
+from panreview.apps.review.analysis.store import empty_analysis
+from panreview.core.spec import Locator, Span
 
 
 def test_claim_map_rechecks_quotes_numbers_and_edge_direction() -> None:

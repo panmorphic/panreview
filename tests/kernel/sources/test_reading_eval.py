@@ -5,9 +5,9 @@ import json
 import httpx
 import pytest
 
-from protoneo.core.reading import Anchor, ReaderAnswer, ReaderExchange, ReaderParagraph
-from protoneo.core.spec import Citation, Locator, Span
-from protoneo.eval.reading import (
+from panreview.core.reading import Anchor, ReaderAnswer, ReaderExchange, ReaderParagraph
+from panreview.core.spec import Citation, Locator, Span
+from panreview.eval.reading import (
     ReadingCase,
     ReadingDataset,
     ReadingSample,

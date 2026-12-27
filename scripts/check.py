@@ -38,8 +38,7 @@ def main() -> None:
             "--locked",
             "ruff",
             "check",
-            "protoneo",
-            "apps",
+            "panreview",
             "tests",
             "scripts",
             "hatch_build.py",
@@ -47,7 +46,7 @@ def main() -> None:
         ["uv", "run", "--locked", "lint-imports"],
         ["uv", "run", "--locked", "mypy"],
         ["uv", "run", "--locked", "scripts/check_sizes.py"],
-        ["uv", "run", "--locked", "pytest", "-q"],
+        ["uv", "run", "--locked", "pytest", "-q", "-n", "auto", "--maxprocesses", "8"],
     ]
     if not args.skip_ui:
         commands += [

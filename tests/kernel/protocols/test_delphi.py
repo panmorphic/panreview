@@ -1,9 +1,9 @@
-"""``delphi`` scheduling and its stop reasons over scripted ledgers (§7.2)."""
+"""``delphi`` scheduling and its stop reasons over scripted ledgers."""
 
 from __future__ import annotations
 
-from protoneo.core.turns import TurnKind
-from protoneo.protocols.base import Step, Stop
+from panreview.core.turns import TurnKind
+from panreview.protocols.base import Step, Stop
 from tests.kernel.protocols.scripted import build, execute, person, speakers, stance
 
 PANEL = [person(p, "assess") for p in ("p_low", "p_high", "p_mid")]

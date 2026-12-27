@@ -45,7 +45,7 @@ describe('desk marks', () => {
     expect(panel[0]!.color).toBe('var(--pn-series-1)')
   })
 
-  it('marks a quote not in the paper on both layers and stays quiet on a matched one (rule 6)', () => {
+  it('marks a quote not in the paper on both layers and stays quiet on a matched one', () => {
     const ledger = [event('e1', 'claim', [cite(1, 'unverified'), cite(2), cite(3, 'not_checked')])]
     const marks = buildMarks(inputs({ ledger }))
     const [failed, verified, unchecked] = by(marks, 'panel')
@@ -162,7 +162,7 @@ describe('open cruxes', () => {
 
 describe('layer defaults', () => {
   const ids = ['panel', 'checks', 'cruxes', 'compliance', 'objects', 'graph']
-  it('follows D-32 and counts marks per layer', () => {
+  it('counts marks per layer', () => {
     const on = (spoken: boolean) => buildLayers(ids, [], spoken).filter((l) => l.on).map((l) => l.id)
     expect(on(true)).toEqual(['panel', 'checks', 'cruxes'])
     expect(on(false)).toEqual(['compliance', 'objects'])

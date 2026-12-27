@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Criteria by panelists: each current score as a diverging cell, the decision
 // the ledger recorded, and the spread. A contested row is marked so the split
-// is visible before anyone reads prose (rule 8).
+// is visible before anyone reads prose.
 import PScoreCell from '../ui/PScoreCell.vue'
 import { useRecord } from './context'
 import { spreadWords } from './spread'

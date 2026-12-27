@@ -1,4 +1,4 @@
-"""§16: the OpenAPI document lists every implemented route."""
+"""The OpenAPI document lists every implemented route."""
 
 from __future__ import annotations
 

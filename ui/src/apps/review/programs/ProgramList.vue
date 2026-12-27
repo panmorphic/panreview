@@ -33,7 +33,7 @@ const groups = computed(() => [
   {
     id: 'built-in',
     title: 'Built in',
-    lede: 'Templates that come with ProtoNeo. They are read-only; clone one to change it.',
+    lede: 'Templates that come with PanReview. They are read-only; clone one to change it.',
     list: builtIn.value,
   },
 ])

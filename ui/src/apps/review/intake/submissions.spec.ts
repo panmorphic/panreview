@@ -21,7 +21,7 @@ describe('intakeState', () => {
     const broken = view(['failed'], false)
     broken.sources[0]!.error = 'PdfReadError: EOF marker not found'
     expect(intakeState(broken)).toEqual({ kind: 'failed', files: [{ title: 'f0', why: 'EOF marker not found.' }] })
-    broken.sources[0]!.error = 'ConversionError: Input document /tmp/protoneo-submission-p__mh1hl/upload0.pdf is not valid.'
+    broken.sources[0]!.error = 'ConversionError: Input document /tmp/panreview-submission-p__mh1hl/upload0.pdf is not valid.'
     expect(intakeState(broken)).toMatchObject({ files: [{ why: 'The file is not a valid document, or it is damaged.' }] })
     broken.sources[0]!.error = 'OSError: cannot open /tmp/x/y/upload0.pdf'
     expect(intakeState(broken)).toMatchObject({ files: [{ why: 'Cannot open upload0.pdf.' }] })

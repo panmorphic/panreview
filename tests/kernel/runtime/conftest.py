@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.scale import Scale
-from protoneo.core.spec import (
+from panreview.core.scale import Scale
+from panreview.core.spec import (
     Budget,
     Criterion,
     ParticipantSpec,
@@ -22,18 +22,18 @@ from protoneo.core.spec import (
     RunSpec,
     Span,
 )
-from protoneo.llm.gateway import LLMGateway, TokenCallback
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest, LLMResult, ModelInfo
-from protoneo.policy.generic import GenericPolicy
-from protoneo.protocols.registry import default_registry
-from protoneo.runtime.events import EventService
-from protoneo.runtime.service import RunService
-from protoneo.runtime.tokens import TokenHub
-from protoneo.sources.parsers import parse
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
-from protoneo.tools.registry import ToolRegistry, default_tool_registry
+from panreview.llm.gateway import LLMGateway, TokenCallback
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest, LLMResult, ModelInfo
+from panreview.policy.generic import GenericPolicy
+from panreview.protocols.registry import default_registry
+from panreview.runtime.events import EventService
+from panreview.runtime.service import RunService
+from panreview.runtime.tokens import TokenHub
+from panreview.sources.parsers import parse
+from panreview.sources.service import SourceService
+from panreview.store import Store
+from panreview.tools.registry import ToolRegistry, default_tool_registry
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_proposal.md"
 ASSESSORS = ("p_a", "p_b", "p_c")

@@ -186,7 +186,7 @@ const stem = (name: string) => name.replace(/\.[^.]+$/, '')
 
 /**
  * How the server groups the picked paths into submissions, as
- * `protoneo review batch` groups a directory: documents directly in the
+ * `panreview review batch` groups a directory: documents directly in the
  * picked folder are one submission each; otherwise each packet folder is
  * one, whose main document is named after it or is its only document.
  */

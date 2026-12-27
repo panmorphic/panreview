@@ -1,4 +1,4 @@
-"""Citation verification (§8.7): the quote table, citation statuses and fixture ground truth."""
+"""Citation verification: the quote table, citation statuses and fixture ground truth."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from protoneo.core.spec import Citation, Span
-from protoneo.sources.segment import assemble, segment_markdown
-from protoneo.sources.verify import (
+from panreview.core.spec import Citation, Span
+from panreview.sources.segment import assemble, segment_markdown
+from panreview.sources.verify import (
     SpanLookup,
     event_verification,
     unsupported_numbers,

@@ -22,7 +22,7 @@ const route = useRoute()
   <div class="gone">
     <PDecision :title="`This ${what} is not here`" eyebrow="Nothing at this address">
       No {{ what }} has the address <code class="addr">{{ route.path }}</code>. It may have been deleted, or the link came
-      from another ProtoNeo home. {{ untouched }}
+      from another PanReview home. {{ untouched }}
       <template v-if="also" #secondary>
         <PButton variant="ghost" :to="also.to">{{ also.label }}</PButton>
       </template>

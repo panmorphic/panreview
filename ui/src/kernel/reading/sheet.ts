@@ -4,7 +4,7 @@
 import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import type { SurfaceLayout } from '../source/surfaceLayout'
 
-const KEY = 'protoneo.reading.sheet'
+const KEY = 'panreview.reading.sheet'
 
 function chosen(): boolean {
   try {

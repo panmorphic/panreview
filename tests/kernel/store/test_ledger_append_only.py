@@ -1,4 +1,4 @@
-"""I-3: the ledger is append-only, at the gateway and at the SQL level."""
+"""The ledger is append-only, at the gateway and at the SQL level."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from dataclasses import replace
 
 import pytest
 
-from protoneo.store import LedgerRow, Store
-from protoneo.store.gateways import LedgerGateway
+from panreview.store import LedgerRow, Store
+from panreview.store.gateways import LedgerGateway
 
 
 def _row(text: str) -> LedgerRow:

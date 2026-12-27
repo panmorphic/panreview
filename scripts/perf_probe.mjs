@@ -133,7 +133,7 @@ async function visit(browser, route, measure) {
   try {
     await context.addInitScript(INIT_SCRIPT);
     await context.addCookies([{
-      name: 'protoneo_session', value: cfg.token,
+      name: 'panreview_session', value: cfg.token,
       url: cfg.baseUrl, httpOnly: true, sameSite: 'Strict',
     }]);
     if (!measure) {

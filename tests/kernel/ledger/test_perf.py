@@ -1,4 +1,4 @@
-"""Ledger performance budgets (architecture §21): reduce 10k events < 50 ms, apply < 0.2 ms.
+"""Ledger performance budgets: reduce 10k events < 50 ms, apply < 0.2 ms.
 
 Runs only when selected with ``-m perf``, so timing noise never breaks the unit suite.
 """
@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from protoneo.ledger.reducer import apply, reduce
-from protoneo.ledger.types import LedgerEvent
+from panreview.ledger.reducer import apply, reduce
+from panreview.ledger.types import LedgerEvent
 
 pytestmark = pytest.mark.perf
 

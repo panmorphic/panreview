@@ -1,13 +1,13 @@
-"""Live (D-43): two seats on two models of one single-resident node, over one paper.
+"""Live: two seats on two models of one single-resident node, over one paper.
 
-The lineup is $PROTONEO_LINEUP plus a gemma model on the node that serves its
+The lineup is $PANREVIEW_LINEUP plus a gemma model on the node that serves its
 panel.technical (and vision) model, written to a temporary home with its own database. Seat one
 runs gemma, seat two and the synthesizer run the technical model, so the node ends
 the test on the model it had. The node gate must load each model once (one swap in
 the step), never overlap them, and record its waits as turn_waiting events. Needs
-PROTONEO_LINEUP naming a lineup under $PROTONEO_HOME/lineups whose technical model
+PANREVIEW_LINEUP naming a lineup under $PANREVIEW_HOME/lineups whose technical model
 sits on a single-resident node that also serves gemma-4-26b-a4b-it. The paper is
-PROTONEO_LIVE_INPUT or the first PDF under $PROTONEO_HOME/inputs.
+PANREVIEW_LIVE_INPUT or the first PDF under $PANREVIEW_HOME/inputs.
 """
 
 from __future__ import annotations
@@ -23,10 +23,10 @@ from typing import Any
 import pytest
 import yaml
 
-from protoneo.api.v1.runner import run_spec
-from protoneo.cli import run_parser
-from protoneo.llm import node_gate
-from protoneo.store import Store
+from panreview.api.v1.runner import run_spec
+from panreview.cli import run_parser
+from panreview.llm import node_gate
+from panreview.store import Store
 
 
 def _lineup(home: Path, source: Path) -> tuple[str, str, str]:
@@ -73,21 +73,21 @@ def _spec(path: Path) -> None:
 async def test_two_models_on_one_node_load_once_each(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, live_inputs: Path
 ) -> None:
-    source = live_inputs.parent / "lineups" / f"{os.environ.get('PROTONEO_LINEUP', '')}.yaml"
+    source = live_inputs.parent / "lineups" / f"{os.environ.get('PANREVIEW_LINEUP', '')}.yaml"
     if not source.is_file():
-        pytest.skip(f"needs PROTONEO_LINEUP naming a lineup at {source}")
-    chosen = os.environ.get("PROTONEO_LIVE_INPUT")
+        pytest.skip(f"needs PANREVIEW_LINEUP naming a lineup at {source}")
+    chosen = os.environ.get("PANREVIEW_LIVE_INPUT")
     pdfs = [Path(chosen).expanduser()] if chosen else sorted(live_inputs.glob("*.pdf"))
     if not pdfs or not pdfs[0].is_file():
-        pytest.skip(f"set PROTONEO_LIVE_INPUT or put a PDF in {live_inputs}")
+        pytest.skip(f"set PANREVIEW_LIVE_INPUT or put a PDF in {live_inputs}")
     paper = pdfs[0]
     home = tmp_path / "home"
     node, technical, gemma = _lineup(home, source)
     shutil.copy(paper, tmp_path / "paper.pdf")
     spec = tmp_path / "gate.yaml"
     _spec(spec)
-    monkeypatch.setenv("PROTONEO_HOME", str(home))
-    monkeypatch.delenv("PROTONEO_DB", raising=False)
+    monkeypatch.setenv("PANREVIEW_HOME", str(home))
+    monkeypatch.delenv("PANREVIEW_DB", raising=False)
     gates: list[node_gate.NodeGate] = []
 
     class Recorded(node_gate.NodeGate):
@@ -95,7 +95,7 @@ async def test_two_models_on_one_node_load_once_each(
             super().__init__(*a, **kw)
             gates.append(self)
 
-    monkeypatch.setattr("protoneo.runtime.context.NodeGate", Recorded)
+    monkeypatch.setattr("panreview.runtime.context.NodeGate", Recorded)
     argv = [str(spec), "--lineup", "gate-live", "--source", str(tmp_path / "paper.pdf")]
     out = io.StringIO()
     started = time.monotonic()
@@ -103,7 +103,7 @@ async def test_two_models_on_one_node_load_once_each(
     took = time.monotonic() - started
     assert code == 0, out.getvalue()[-4000:]
 
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         [run] = await store.runs.list()
         turns = await store.turns.list_for_run(run.run_id)

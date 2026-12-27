@@ -9,7 +9,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import './directions.css'
 import PButton from '../ui/PButton.vue'
 import PDecision from '../ui/PDecision.vue'
-import ProtoNeoMark from './ProtoNeoMark.vue'
+import PanReviewMark from './PanReviewMark.vue'
 
 interface Direction {
   key: 'a' | 'b'
@@ -24,7 +24,7 @@ const DIRECTIONS: Direction[] = [
     key: 'a',
     name: 'Indelible',
     story:
-      'The copying pencil: it writes like graphite and, once wetted, turns to a violet ink that never erases. That is ProtoNeo’s one move, pencil becoming ink when you accept it, so the ink is that violet and the machines write in cool lead on a bone sheet.',
+      'The copying pencil: it writes like graphite and, once wetted, turns to a violet ink that never erases. That is PanReview’s one move, pencil becoming ink when you accept it, so the ink is that violet and the machines write in cool lead on a bone sheet.',
     faces: [
       { role: 'The paper and you', face: 'Literata', sample: 'Sparse attention holds its accuracy past 64k tokens', cls: 'serif' },
       { role: 'The interface and the machines', face: 'Schibsted Grotesk', sample: 'Three seats agree the ablation is missing a baseline.', cls: 'sans' },
@@ -94,7 +94,7 @@ const NAV = ['Home', 'Papers', 'Programs', 'Batches']
           :aria-label="`${d.name} in the ${s} scheme: a Papers sheet with your move, a seat's pencilled note and a quoted passage`"
         >
           <div class="chrome" inert>
-            <span class="brand"><ProtoNeoMark /><span>Proto<b>Neo</b></span></span>
+            <span class="brand"><PanReviewMark /><span>Proto<b>Neo</b></span></span>
             <span class="drive">
               <span class="chip waiting"><b>3</b> waiting on you</span>
               <span class="chip machines"><span class="pn-sign pn-sign--pencil" />2 at work</span>

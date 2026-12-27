@@ -47,7 +47,7 @@ export function toChecks(body: unknown, at: string): Record<string, LiveCheck> {
   return out
 }
 
-const KEY = 'protoneo.system.checks'
+const KEY = 'panreview.system.checks'
 
 function stored(id: string, value: unknown): LiveCheck | null {
   const c = record(value)

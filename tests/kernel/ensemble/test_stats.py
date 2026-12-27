@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from protoneo.ensemble.stats import agreement, iqr, krippendorff_alpha, lower_median
+from panreview.ensemble.stats import agreement, iqr, krippendorff_alpha, lower_median
 
 N = None
 # Krippendorff (2011), "Computing Krippendorff's Alpha-Reliability": 4 observers, 12 units.

@@ -8,10 +8,10 @@
 // goes out again alone; a read the stream never answered does too.
 
 export const BATCH_PATH = '/api/v1/batch'
-export const BATCH_MEDIA = 'application/x-protoneo-batch'
-/** The server's limit on parts in one batch (protoneo/api/v1/batch.py). */
+export const BATCH_MEDIA = 'application/x-panreview-batch'
+/** The server's limit on parts in one batch (panreview/api/v1/batch.py). */
 export const BATCH_PARTS = 32
-// Mirrors protoneo/api/caching.py: replies the browser keeps for a while.
+// Mirrors panreview/api/caching.py: replies the browser keeps for a while.
 const KEPT = /^\/api\/v1\/sources\/[^/?]+\/(?:file|spans|structure|figures\/[^/?]+\/image)(?:\?|$)/
 // A store's reads often start a few awaits apart; this many microtask turns
 // gathers them without waiting on another task.

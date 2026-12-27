@@ -5,12 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from protoneo.core.spec import RunSpec
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.protocols.base import Protocol, Step, Stop
-from protoneo.protocols.registry import default_registry
-from protoneo.protocols.state import RunState, StepSummary, TurnSummary
+from panreview.core.spec import RunSpec
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.protocols.base import Protocol, Step, Stop
+from panreview.protocols.registry import default_registry
+from panreview.protocols.state import RunState, StepSummary, TurnSummary
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 FIVE = {"kind": "numeric", "min": 1, "max": 5, "step": 1}

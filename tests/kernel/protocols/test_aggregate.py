@@ -1,4 +1,4 @@
-"""Kernel decisions by decision rule (architecture §7.3)."""
+"""Kernel decisions by decision rule."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import ValidationFailed
-from protoneo.core.spec import Criterion, ParticipantSpec
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.state import LedgerState
-from protoneo.ledger.types import LedgerEvent
-from protoneo.protocols.aggregate import aggregate_decisions, chair_decisions_from
+from panreview.core.errors import ValidationFailed
+from panreview.core.spec import Criterion, ParticipantSpec
+from panreview.ledger.reducer import reduce
+from panreview.ledger.state import LedgerState
+from panreview.ledger.types import LedgerEvent
+from panreview.protocols.aggregate import aggregate_decisions, chair_decisions_from
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 NUM = {"kind": "ordinal", "min": 1, "max": 5, "step": 1}

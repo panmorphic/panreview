@@ -1,4 +1,4 @@
-"""Stage 1 exit gate: a run started over HTTP survives a server kill and resumes (I-6, I-7)."""
+"""Stage 1 exit gate: a run started over HTTP survives a server kill and resumes."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from typing import Any
 
 import httpx
 
-from protoneo.api.factory import create_app
-from protoneo.llm.gateway import LLMGateway
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import parse
+from panreview.api.factory import create_app
+from panreview.llm.gateway import LLMGateway
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import parse
 
 BASE = "http://127.0.0.1:5002"
 PANEL = ("p_a", "p_b", "p_c", "p_syn")

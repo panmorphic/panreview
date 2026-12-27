@@ -1,8 +1,8 @@
-"""Live tests run real pipelines against the LLM gateway (rule 19).
+"""Live tests run real pipelines against the LLM gateway.
 
 Every test under tests/live/ is marked `live` and may open sockets. Gateway
-tests need PROTONEO_LIVE=1 and LLM_BASE_URL. Write runs PanCode on its own route,
-so its module supplies its separate PROTONEO_LIVE and executable skip gate.
+tests need PANREVIEW_LIVE=1 and LLM_BASE_URL. Write runs PanCode on its own route,
+so its module supplies its separate PANREVIEW_LIVE and executable skip gate.
 """
 
 from __future__ import annotations
@@ -13,15 +13,17 @@ from pathlib import Path
 import httpx
 import pytest
 
+from panreview.store.paths import panreview_home
+
 LIVE_DIR = Path(__file__).resolve().parent
 
 
 def _live_enabled() -> bool:
-    return os.environ.get("PROTONEO_LIVE") == "1" and bool(os.environ.get("LLM_BASE_URL"))
+    return os.environ.get("PANREVIEW_LIVE") == "1" and bool(os.environ.get("LLM_BASE_URL"))
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    skip = pytest.mark.skip(reason="live tests need PROTONEO_LIVE=1 and LLM_BASE_URL")
+    skip = pytest.mark.skip(reason="live tests need PANREVIEW_LIVE=1 and LLM_BASE_URL")
     for item in items:
         if not item.path.is_relative_to(LIVE_DIR):
             continue
@@ -51,8 +53,8 @@ def gateway_models() -> list[str]:
 
 @pytest.fixture(scope="session")
 def live_inputs() -> Path:
-    """Directory of real inputs, which stay outside the repo (rule 22)."""
-    home = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser()
+    """Directory of real inputs, which stay outside the repo."""
+    home = panreview_home()
     inputs = home / "inputs"
     if not inputs.is_dir():
         pytest.skip(f"no live inputs directory at {inputs}")

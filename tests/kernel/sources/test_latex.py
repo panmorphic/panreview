@@ -1,4 +1,4 @@
-"""LaTeX ingest (S2.11): line-precise locators, ground-truth quotes, cycles, no subprocesses."""
+"""LaTeX ingest: line-precise locators, ground-truth quotes, cycles, no subprocesses."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from typing import Any
 import pytest
 import yaml
 
-from protoneo.core.spec import Span
-from protoneo.sources.latex import latex_files
-from protoneo.sources.parsers import ParseRequest, parse
-from protoneo.sources.segment import assemble
-from protoneo.sources.service import SourceService
-from protoneo.sources.verify import SpanLookup, normalize, tokens, verify_quote
-from protoneo.store import Store
+from panreview.core.spec import Span
+from panreview.sources.latex import latex_files
+from panreview.sources.parsers import ParseRequest, parse
+from panreview.sources.segment import assemble
+from panreview.sources.service import SourceService
+from panreview.sources.verify import SpanLookup, normalize, tokens, verify_quote
+from panreview.store import Store
 
 PROJECT = Path(__file__).resolve().parents[2] / "fixtures" / "sources" / "latex_project"
 TRUTH = PROJECT / "latex_project.truth.yaml"

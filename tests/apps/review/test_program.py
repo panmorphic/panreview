@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from apps.review.programs import (
+from panreview.apps.review.programs import (
     Program,
     builtin_program_ids,
     cache,
@@ -16,11 +16,11 @@ from apps.review.programs import (
     loader,
     parse_program,
 )
-from apps.review.programs.cache import ProgramCache
-from apps.review.programs.loader import BUILTINS_DIR
-from protoneo.core.errors import NotFound, ValidationFailed
-from protoneo.core.spec import RunSpec
-from protoneo.protocols.registry import default_registry
+from panreview.apps.review.programs.cache import ProgramCache
+from panreview.apps.review.programs.loader import BUILTINS_DIR
+from panreview.core.errors import NotFound, ValidationFailed
+from panreview.core.spec import RunSpec
+from panreview.protocols.registry import default_registry
 
 
 @pytest.mark.parametrize("program_id", builtin_program_ids())

@@ -1,4 +1,4 @@
-"""Kernel draft validation (§8.6): each rule with a passing and a failing case."""
+"""Kernel draft validation: each rule with a passing and a failing case."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import ContractViolation
-from protoneo.core.spec import Citation
-from protoneo.core.turns import TurnKind
-from protoneo.ledger.types import LedgerEventDraft
-from protoneo.ledger.views import LedgerView
-from protoneo.policy import ALLOWED_KINDS, resolve_drafts
+from panreview.core.errors import ContractViolation
+from panreview.core.spec import Citation
+from panreview.core.turns import TurnKind
+from panreview.ledger.types import LedgerEventDraft
+from panreview.ledger.views import LedgerView
+from panreview.policy import ALLOWED_KINDS, resolve_drafts
 
 Check = Callable[..., list[str]]
 _KINDS = [

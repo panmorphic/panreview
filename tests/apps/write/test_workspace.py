@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from apps.write.workspace import apply_edits, browse, merge, snapshot, validate_workspace
-from protoneo.sdk import Conflict, ValidationFailed
+from panreview.apps.write.workspace import apply_edits, browse, merge, snapshot, validate_workspace
+from panreview.sdk import Conflict, ValidationFailed
 
 
 @pytest.fixture
 def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("PROTONEO_WRITE_ROOTS", str(tmp_path))
+    monkeypatch.setenv("PANREVIEW_WRITE_ROOTS", str(tmp_path))
     made = tmp_path / "paper"
     made.mkdir()
     (made / "paper.md").write_text("Draft.\n")

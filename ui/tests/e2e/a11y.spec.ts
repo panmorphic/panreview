@@ -67,7 +67,7 @@ test('Home, Papers, Settings, Desk, and command palette have zero serious or cri
 
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((t) => {
-      window.localStorage.setItem('protoneo.theme', t)
+      window.localStorage.setItem('panreview.theme', t)
       document.documentElement.setAttribute('data-theme', t)
     }, theme)
 

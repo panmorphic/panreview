@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from protoneo.store import Store
+from panreview.store import Store
 
 
 async def test_revisions_increment_and_latest_wins(store: Store, run_id: str) -> None:

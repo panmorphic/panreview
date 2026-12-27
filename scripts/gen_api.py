@@ -24,7 +24,7 @@ def main() -> None:
     environment = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
     environment["PYTHONHASHSEED"] = "0"
     result = subprocess.run(
-        ["uv", "run", "--locked", "protoneo", "openapi"],
+        ["uv", "run", "--locked", "panreview", "openapi"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -34,7 +34,7 @@ def main() -> None:
     document = json.loads(result.stdout)
     if not document.get("openapi") or not isinstance(document.get("paths"), dict):
         raise RuntimeError("the backend returned an invalid OpenAPI document")
-    with tempfile.TemporaryDirectory(prefix="protoneo-api-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="panreview-api-") as temporary:
         schema = Path(temporary) / "openapi.json"
         types = Path(temporary) / "schema.d.ts"
         schema.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")

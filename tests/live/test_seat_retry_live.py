@@ -5,7 +5,7 @@ first turn is sent with a 64-token output budget, so the real model stops on
 ``length``; the retry step sends the seat's normal budget. The run must
 complete with that seat failed in step 0 and accepted in step 1, and the
 retry prompts must name the token limit. The run writes to a temporary
-database (``PROTONEO_DB``).
+database (``PANREVIEW_DB``).
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.api.v1.runner import run_spec
-from protoneo.cli import run_parser
-from protoneo.llm.gateway import TokenCallback
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.lineup import Lineup
-from protoneo.llm.types import LLMRequest, LLMResult, ModelInfo
-from protoneo.store import Store
+from panreview.api.v1.runner import run_spec
+from panreview.cli import run_parser
+from panreview.llm.gateway import TokenCallback
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.lineup import Lineup
+from panreview.llm.types import LLMRequest, LLMResult, ModelInfo
+from panreview.store import Store
 
 SPEC = Path(__file__).parents[2] / "examples" / "specs" / "generic_debate.yaml"
 SEAT = "p_methods"
@@ -55,16 +55,14 @@ class StarveFirstTurn:
 async def test_cut_off_seat_is_retried_and_the_run_completes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    lineup = os.environ.get("PROTONEO_LINEUP")
+    lineup = os.environ.get("PANREVIEW_LINEUP")
     if not lineup:
-        pytest.skip("needs PROTONEO_LINEUP")
-    db = tmp_path / "protoneo.db"
-    monkeypatch.setenv("PROTONEO_DB", str(db))
+        pytest.skip("needs PANREVIEW_LINEUP")
+    db = tmp_path / "panreview.db"
+    monkeypatch.setenv("PANREVIEW_DB", str(db))
     loaded = Lineup.load(lineup)
     base, key = loaded.endpoint()
-    llm = StarveFirstTurn(
-        LiteLLMGateway(base, key, model_info=loaded.model_infos())
-    )
+    llm = StarveFirstTurn(LiteLLMGateway(base, key, model_info=loaded.model_infos()))
     out = io.StringIO()
     args = run_parser().parse_args([str(SPEC), "--lineup", lineup])
     code = await run_spec(args, llm=llm, out=out)

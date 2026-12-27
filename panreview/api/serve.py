@@ -1,0 +1,192 @@
+"""``panreview serve``: the local server.
+
+Binds loopback by default. A non-loopback address needs ``--allow-remote``.
+One ``KernelContext`` is built on the server's event loop, apps are
+discovered from ``--app``, ``PANREVIEW_APPS`` or the ``panreview.apps``
+entry points, and the access URL with the token is printed once.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import gc
+import importlib
+import ipaddress
+import os
+import socket
+import sys
+from collections.abc import Sequence
+from importlib.metadata import entry_points
+from typing import TYPE_CHECKING, Any
+
+from panreview.core.errors import PanReviewError
+
+if TYPE_CHECKING:
+    import uvicorn
+
+
+__all__ = ["add_serve_arguments", "discover_manifests", "is_loopback", "serve"]
+
+APPS_GROUP = "panreview.apps"
+
+
+def add_serve_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--config", help="TOML config file")
+    parser.add_argument("--data-root", type=str, help="Directory for mutable state")
+    parser.add_argument("--provider-url", help="OpenAI-compatible model endpoint")
+    parser.add_argument(
+        "--show-config", action="store_true", help="Print effective non-secret config"
+    )
+    parser.add_argument("--host", default=None)
+    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument(
+        "--allow-remote",
+        action="store_true",
+        default=None,
+        help="Allow binding a non-loopback address",
+    )
+    parser.add_argument(
+        "--app", action="append", default=None, metavar="MODULE:ATTR",
+        help="App manifest to mount (repeatable); also PANREVIEW_APPS",
+    )  # fmt: skip
+    parser.add_argument("--lineup", default=None, help="Lineup name (default PANREVIEW_LINEUP)")
+
+
+def is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _load_manifest(spec: str) -> Any:
+    module_name, sep, attr = spec.partition(":")
+    if not sep or not module_name or not attr:
+        raise SystemExit(f"invalid app spec {spec!r}; expected module:attribute")
+    manifest = getattr(importlib.import_module(module_name), attr)
+    if not all(hasattr(manifest, a) for a in ("name", "display_name", "version")):
+        raise SystemExit(f"{spec!r} did not resolve to an app manifest")
+    return manifest
+
+
+def discover_manifests(specs: Sequence[str]) -> list[Any]:
+    """Manifests named by ``specs`` and ``PANREVIEW_APPS``, else every ``panreview.apps`` entry."""
+    env = [s.strip() for s in os.getenv("PANREVIEW_APPS", "").split(",") if s.strip()]
+    chosen = list(dict.fromkeys(specs or env))
+    if chosen:
+        return [_load_manifest(spec) for spec in chosen]
+    found = sorted(entry_points(group=APPS_GROUP), key=lambda e: e.name)
+    return [entry.load() for entry in found]
+
+
+def serve(args: argparse.Namespace) -> int:
+    from pydantic import ValidationError
+
+    from panreview.api.settings import load_settings
+
+    try:
+        supplied = vars(args).copy()
+        supplied["apps"] = supplied.pop("app", None)
+        settings = load_settings(supplied)
+    except (ValueError, OSError, ValidationError) as exc:
+        print(f"panreview serve: invalid configuration: {exc}", file=sys.stderr)
+        return 2
+    if getattr(args, "show_config", False):
+        print(settings.model_dump_json(indent=2))
+        return 0
+    args.host, args.port = settings.host, settings.port
+    args.allow_remote, args.app = settings.allow_remote, settings.apps
+    # The lineup Settings last made active wins, so a switch from the UI survives a restart.
+    from panreview.llm.lineup_edit import read_active
+
+    args.lineup = read_active(settings.data_root) or settings.lineup
+    os.environ["PANREVIEW_HOME"] = str(settings.data_root)
+    os.environ["PANREVIEW_APPS"] = ",".join(settings.apps)
+    if settings.provider_url is not None:
+        os.environ["LLM_BASE_URL"] = settings.provider_url
+    if not 1 <= args.port <= 65535:
+        print("panreview serve: --port must be between 1 and 65535", file=sys.stderr)
+        return 2
+    if not is_loopback(args.host):
+        if not args.allow_remote:
+            print(
+                f"panreview serve: refusing to bind non-loopback address {args.host!r}. "
+                "Anyone on the network could reach the server. "
+                "Pass --allow-remote to bind it anyway.",
+                file=sys.stderr,
+            )
+            return 2
+        print(
+            f"warning: binding {args.host}; the API is reachable from the network "
+            "by anyone holding the token",
+            file=sys.stderr,
+        )
+    try:
+        from panreview.store.lock import server_lock
+        from panreview.store.paths import panreview_home
+
+        with server_lock(panreview_home()):
+            asyncio.run(_serve(args))
+    except KeyboardInterrupt:
+        # Uvicorn re-raises the captured Ctrl+C after a graceful shutdown.
+        return 0
+    except PanReviewError as exc:
+        print(f"panreview serve: {exc.detail}", file=sys.stderr)
+        for problem in getattr(exc, "errors", []):
+            print(f"  - {problem}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _freeze_heap() -> None:
+    """Exempt everything alive once the server has started from the cycle collector.
+
+    The kernel, the apps and what they load at startup are some 460,000
+    objects that live as long as the server. Unfrozen, every full collection
+    walks them all: a 300-600 ms stall every twenty or so requests. Frozen, a
+    full collection walks only what came after.
+    """
+    gc.collect()
+    gc.freeze()
+
+
+def _server(config: uvicorn.Config) -> uvicorn.Server:
+    import uvicorn
+
+    class Server(uvicorn.Server):
+        async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+            await super().startup(sockets=sockets)
+            if self.started:
+                _freeze_heap()
+
+    return Server(config)
+
+
+async def _serve(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from panreview.api.auth import load_or_create_token
+    from panreview.api.factory import create_app
+    from panreview.runtime.context import build_context
+    from panreview.store.paths import panreview_home
+
+    home = panreview_home()
+    manifests = discover_manifests(args.app)
+    # Served runs capture their LLM cassette unless PANREVIEW_LLM_CACHE says otherwise.
+    ctx = await build_context(
+        home, None, manifests=manifests, lineup=args.lineup, degraded_ok=True,
+        default_llm_cache="capture",
+    )  # fmt: skip
+    try:
+        token = load_or_create_token(home)
+        app = create_app(ctx, manifests, token=token, ui=True)
+        shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+        shown = f"[{shown}]" if ":" in shown else shown
+        print(f"PanReview: http://{shown}:{args.port}/?token={token}", flush=True)
+        config = uvicorn.Config(app, host=args.host, port=args.port, lifespan="on")
+        await _server(config).serve()
+    finally:
+        await ctx.close()

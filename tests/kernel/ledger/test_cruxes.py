@@ -1,4 +1,4 @@
-"""Crux detection over current stances and open items (architecture §6.3)."""
+"""Crux detection over current stances and open items."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.scale import Scale, ScaleValue
-from protoneo.core.spec import Criterion, DecisionRule
-from protoneo.ledger.cruxes import Crux, find_cruxes
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
+from panreview.core.scale import Scale, ScaleValue
+from panreview.core.spec import Criterion, DecisionRule
+from panreview.ledger.cruxes import Crux, find_cruxes
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 

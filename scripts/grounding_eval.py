@@ -269,7 +269,8 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument("--base", default="http://127.0.0.1:5002")
-    parser.add_argument("--token-file", default=str(Path.home() / ".protoneo" / "token"))
+    home = Path(os.environ.get("PANREVIEW_HOME", Path.home() / ".local/share/panreview"))
+    parser.add_argument("--token-file", default=str(home / "token"))
     parser.add_argument("--source", action="append", default=[], help="Only these source ids")
     parser.add_argument("--ask", type=int, default=0, help="Post N suggested questions per paper")
     parser.add_argument("--ask-base", help="Where --ask posts and reads answers (default --base)")

@@ -28,7 +28,7 @@ describe('live checks', () => {
     const checks = toChecks({ results: { lan: [{ id: 'gpu', online: true, models: [{}] }] } }, AT)
     saveChecks(checks)
     expect(readChecks()).toEqual(checks)
-    window.localStorage.setItem('protoneo.system.checks', '{"gpu":{"online":"yes"}}')
+    window.localStorage.setItem('panreview.system.checks', '{"gpu":{"online":"yes"}}')
     expect(readChecks()).toEqual({})
   })
 })

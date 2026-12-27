@@ -21,20 +21,20 @@ from typing import Any
 
 import pytest
 
-from apps.review.casting import cast_from_lineup
-from apps.review.policy import ReviewPolicy
-from apps.review.programs import load_program
-from protoneo.core.errors import NotFound
-from protoneo.core.spec import Citation, RunSpec, Span
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.lineup import Lineup
-from protoneo.participants.executor import TurnContext, TurnExecutor
-from protoneo.protocols.base import Step
-from protoneo.protocols.moderated_debate import ModeratedDebate, ModeratedDebateParams
-from protoneo.protocols.state import RunState
-from protoneo.tools.registry import ToolRegistry
+from panreview.apps.review.casting import cast_from_lineup
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.apps.review.programs import load_program
+from panreview.core.errors import NotFound
+from panreview.core.spec import Citation, RunSpec, Span
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.lineup import Lineup
+from panreview.participants.executor import TurnContext, TurnExecutor
+from panreview.protocols.base import Step
+from panreview.protocols.moderated_debate import ModeratedDebate, ModeratedDebateParams
+from panreview.protocols.state import RunState
+from panreview.tools.registry import ToolRegistry
 
 REPEATS = 2
 T0 = datetime(2026, 1, 1, tzinfo=UTC)

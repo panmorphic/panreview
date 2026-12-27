@@ -1,10 +1,10 @@
 # A kernel-only run: GenericPolicy, three assessors and one synthesizer, no app installed.
 #
-#   protoneo run examples/specs/generic_debate.yaml --follow
+#   panreview run examples/specs/generic_debate.yaml --follow
 #
-# Two keys are read by `protoneo run` and removed before the RunSpec is validated:
+# Two keys are read by `panreview run` and removed before the RunSpec is validated:
 # - source_files: paths relative to this file, ingested unless --source is given.
-# - participants[].lineup_role: a role of the active lineup (PROTONEO_LINEUP or --lineup),
+# - participants[].lineup_role: a role of the active lineup (PANREVIEW_LINEUP or --lineup),
 #   resolved to the role's route and inference settings. --model ROUTE overrides it.
 app: generic
 policy: generic

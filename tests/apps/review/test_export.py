@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from apps.review.export import export_markdown, export_pdf
-from apps.review.jobs import LaunchRequest, launch
-from apps.review.manifest import ReviewApp
-from apps.review.orchestrate import finish_run
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import build_context
-from protoneo.sources.parsers import IngestOptions, parse
+from panreview.apps.review.export import export_markdown, export_pdf
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.orchestrate import finish_run
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import build_context
+from panreview.sources.parsers import IngestOptions, parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 
@@ -26,7 +26,7 @@ async def test_markdown_and_pdf_exports(
     monkeypatch: pytest.MonkeyPatch,
     review_responder: Callable[[LLMRequest], dict[str, Any]],
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await build_context(
         lineup_home, ScriptedLLM(default=review_responder),
         manifests=[ReviewApp().manifest()], lineup="synthetic", parse_fn=parse,

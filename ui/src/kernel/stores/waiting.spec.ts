@@ -96,7 +96,7 @@ describe('useWaitingStore', () => {
       if (path === '/api/v1/apps') {
         return { items: [{ name: 'review', display_name: 'review', version: '1', description: '', ui: { route_prefix: '/review', nav_label: 'Review', icon: 'app' } }] }
       }
-      if (fail) throw new ApiError({ type: 'urn:protoneo:ui:network-error', title: 'The ProtoNeo server does not answer', status: 0 })
+      if (fail) throw new ApiError({ type: 'urn:panreview:ui:network-error', title: 'The PanReview server does not answer', status: 0 })
       return { waiting: { items: [], next_cursor: null }, running: { items: [], next_cursor: null } }
     })
     const app = createApp(Empty)
@@ -223,7 +223,7 @@ describe('useWaitingStore', () => {
 
   it('reads nothing more when the manifests say you are signed out', async () => {
     const get = vi.fn(async (_path: string) => {
-      throw new ApiError({ type: 'urn:protoneo:auth:unauthorized', title: 'Sign in', status: 401 })
+      throw new ApiError({ type: 'urn:panreview:auth:unauthorized', title: 'Sign in', status: 401 })
     })
     const registry: AppRegistry = [
       { name: 'review', navLabel: 'Review', icon: 'document', routes: [{ path: '/review', component: Empty }], waiting: async () => async () => [] },

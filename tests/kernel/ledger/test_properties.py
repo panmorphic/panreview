@@ -1,4 +1,4 @@
-"""reduce equals a fold of apply, and a prefix never sees later events (§6.3)."""
+"""reduce equals a fold of apply, and a prefix never sees later events."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from typing import Any
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from protoneo.ledger.reducer import apply, reduce
-from protoneo.ledger.state import LedgerState
-from protoneo.ledger.types import LedgerEvent
+from panreview.ledger.reducer import apply, reduce
+from panreview.ledger.state import LedgerState
+from panreview.ledger.types import LedgerEvent
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 SPEAKERS = ("a", "b", "c", "j")
@@ -23,7 +23,7 @@ KINDS = (
 
 
 def _candidates(kind: str, speaker: str, prior: list[LedgerEvent]) -> list[str]:
-    """Targets that the kernel's draft validation (§8.6) would accept."""
+    """Targets that the kernel's draft validation would accept."""
     own = {e.event_id for e in prior if e.speaker == speaker}
     if kind == "retract":
         return sorted(own)

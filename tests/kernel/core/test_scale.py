@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from protoneo.core.scale import Scale
+from panreview.core.scale import Scale
 
 
 def test_numeric_with_step() -> None:

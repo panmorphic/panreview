@@ -1,4 +1,4 @@
-"""Ledger views, anonymization and queries (architecture §6.4, §6.5)."""
+"""Ledger views, anonymization and queries."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from protoneo.core.scale import Scale
-from protoneo.core.spec import Citation, Criterion, ParticipantSpec
-from protoneo.ledger.query import query
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.ledger.views import LedgerView, Visibility, panelist_label
+from panreview.core.scale import Scale
+from panreview.core.spec import Citation, Criterion, ParticipantSpec
+from panreview.ledger.query import query
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.ledger.views import LedgerView, Visibility, panelist_label
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 PANEL = [

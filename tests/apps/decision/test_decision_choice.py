@@ -7,11 +7,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from apps.decision.manifest import manifest
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import build_context
-from protoneo.store.gateways.rows import RunRow
+from panreview.api.factory import create_app
+from panreview.apps.decision.manifest import manifest
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import build_context
+from panreview.store.gateways.rows import RunRow
 
 PREFIX = "/api/v1/apps/decision"
 OPTIONS = [{"option_id": "A", "label": "Keep PostgreSQL"}, {"option_id": "B", "label": "BrokerA"}]
@@ -37,7 +37,8 @@ async def test_a_choice_is_stored_listed_and_taken_back(tmp_path: Path) -> None:
                             _run("run_other", app="review")):  # fmt: skip
                     await ctx.store.runs.insert(tx, row)
             async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1",
+                transport=httpx.ASGITransport(app=app),
+                base_url="http://127.0.0.1",
                 headers={"Authorization": "Bearer t"},
             ) as client:
                 assert (await client.get(f"{PREFIX}/choices")).json() == []

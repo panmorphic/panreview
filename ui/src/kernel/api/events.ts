@@ -1,9 +1,9 @@
 // Connection helper for `WS /api/v1/runs/{id}/events?after=<seq>` (architecture
-// section 12.3). The server replays durable events after `seq`, then streams
+// 3). The server replays durable events after `seq`, then streams
 // live durable and token events. On reconnect the helper asks for events after
 // the last durable seq it delivered, so durable delivery is lossless and never
 // duplicated. Token events are ephemeral and carry no seq. Auth rides on the
-// same-origin session cookie. The event store itself belongs to S5.02.
+// same-origin session cookie.
 
 export const DURABLE_EVENT_TYPES = [
   'run_created',

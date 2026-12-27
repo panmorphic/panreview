@@ -25,7 +25,7 @@ const stacked = useMediaQuery('(max-width: 960px)')
 const rightDefaultPct = computed(() => Math.min(60, Math.max(20, Math.round((props.initial / 1440) * 100))))
 const rightMinPct = computed(() => Math.min(45, Math.max(15, Math.round((props.min / 1440) * 100))))
 const rightMaxPct = computed(() => Math.min(75, Math.max(30, Math.round((props.max / 1440) * 100))))
-const autoSaveId = computed(() => (props.storageKey ? `protoneo.split.${props.storageKey}` : undefined))
+const autoSaveId = computed(() => (props.storageKey ? `panreview.split.${props.storageKey}` : undefined))
 </script>
 
 <template>

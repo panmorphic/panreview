@@ -40,7 +40,7 @@ describe('stepObject', () => {
 
 describe('reading place', () => {
   it('round-trips and survives junk in storage', () => {
-    localStorage.setItem('protoneo.reading.places', 'not json')
+    localStorage.setItem('panreview.reading.places', 'not json')
     expect(loadPlace('s1')).toBeNull()
     savePlace('s1', { page: 6, offset: 120.4 })
     expect(loadPlace('s1')).toEqual({ page: 6, offset: 120 })

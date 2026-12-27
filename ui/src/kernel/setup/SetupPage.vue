@@ -4,7 +4,7 @@
 // steps run down a numbered spine: what the machines checked in pencil, what
 // you do in ink. Done steps fold to one line; experts can open any step and
 // act on it out of order. Beside the path, a slip of where you stand.
-// Zero domain vocabulary (rule 2); app routes come from the injected registry.
+// Zero domain vocabulary; app routes come from the injected registry.
 import { computed, onMounted, ref } from 'vue'
 import { useKernelServices } from '../services'
 import { useRunsStore } from '../stores/runs'
@@ -139,7 +139,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PPage title="Set up ProtoNeo" class="setup">
+  <PPage title="Set up PanReview" class="setup">
     <template #meta><span><span class="pn-num">{{ doneCount }} of {{ steps.length }}</span> steps done</span></template>
     <template #lede>
       Four steps from a fresh install to your first run. Machines do the reading and drafting; you decide what counts.
@@ -235,7 +235,7 @@ onMounted(() => {
           <p class="pn-faint note">
             Your work is kept in your data folder on this machine. Cloud seats send what they read to their provider. To see where the folder is:
           </p>
-          <CopyCommand command="protoneo data" />
+          <CopyCommand command="panreview data" />
           <RouterLink to="/settings" class="more">All readiness checks</RouterLink>
         </div>
       </aside>

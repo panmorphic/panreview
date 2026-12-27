@@ -17,7 +17,7 @@ export interface SeatRow {
   turns: number
   tokens: number
   quotes: CitationSummary
-  /** Up to two quotes: any that did not match come first (rule 6). */
+  /** Up to two quotes: any that did not match come first. */
   cites: { eventId: string; citation: LedgerCitation; numbers: string[] }[]
 }
 

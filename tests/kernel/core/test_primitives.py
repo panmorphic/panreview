@@ -8,15 +8,15 @@ from enum import StrEnum
 import pytest
 from pydantic import BaseModel
 
-from protoneo.core import events
-from protoneo.core.canonical import canonical_json, sha256_hex
-from protoneo.core.clock import fixed_clock, now, now_iso, use_clock
-from protoneo.core.errors import (
+from panreview.core import events
+from panreview.core.canonical import canonical_json, sha256_hex
+from panreview.core.clock import fixed_clock, now, now_iso, use_clock
+from panreview.core.errors import (
     ContractViolation,
     NotFound,
-    ProtoNeoError,
+    PanReviewError,
 )
-from protoneo.core.ids import (
+from panreview.core.ids import (
     SequentialIds,
     encode_ulid,
     is_id,
@@ -102,23 +102,18 @@ def test_clock_is_utc_and_injectable() -> None:
 
 def test_errors_render_problem_json() -> None:
     problem = NotFound("run run_x missing").to_problem(instance="/api/v1/runs/run_x")
-    assert problem["type"] == "urn:protoneo:error:not-found"
+    assert problem["type"] == "urn:panreview:error:not-found"
     assert problem["status"] == 404
     assert problem["instance"] == "/api/v1/runs/run_x"
     cv = ContractViolation(["missing field stance", "bad span"])
-    assert isinstance(cv, ProtoNeoError)
+    assert isinstance(cv, PanReviewError)
     assert cv.messages == ["missing field stance", "bad span"]
     assert cv.to_problem()["messages"] == cv.messages
-    uris = {
-        c.type_uri
-        for c in (ProtoNeoError, NotFound, ContractViolation)
-    }
+    uris = {c.type_uri for c in (PanReviewError, NotFound, ContractViolation)}
     assert len(uris) == 3
 
 
 def test_durable_event_names_match_constants() -> None:
-    constants = {
-        v for k, v in vars(events).items() if k.isupper() and isinstance(v, str)
-    }
+    constants = {v for k, v in vars(events).items() if k.isupper() and isinstance(v, str)}
     assert constants == events.DURABLE_EVENT_TYPES
     assert len(events.DURABLE_EVENT_TYPES) == 22

@@ -32,7 +32,7 @@ node_modules/
 
 # Runtime state and real inputs (never commit)
 data/
-.protoneo/
+.panreview/
 .archived/
 submission_packets*/
 review_packets*/

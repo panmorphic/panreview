@@ -1,4 +1,4 @@
-"""I-4: a turn's artifacts, turn row, ledger rows, usage and events commit together."""
+"""A turn's artifacts, turn row, ledger rows, usage and events commit together."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from protoneo.store import Store
+from panreview.store import Store
 
 
 async def _count(store: Store, table: str) -> int:
@@ -19,7 +19,7 @@ async def _count(store: Store, table: str) -> int:
 async def test_commit_fault_leaves_no_partial_rows(
     kit: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    h = await kit.open(tmp_path / "protoneo.db", kit.scripted())
+    h = await kit.open(tmp_path / "panreview.db", kit.scripted())
     spec = kit.with_source(kit.spec(kit.INDEPENDENT, max_concurrency=1), h.source_id)
     run = await h.svc.create(spec, app="generic")
     artifacts_before = await _count(h.store, "artifacts")

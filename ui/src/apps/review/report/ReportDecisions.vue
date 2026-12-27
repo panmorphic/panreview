@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The panel's scores: the headline decision as the panel's pencil slip,
 // then every criterion by panelist. In edit mode a person can override a
-// decided value; the override becomes a protected field (rule 9).
+// decided value; the override becomes a protected field.
 import { computed } from 'vue'
 import DecisionGrid from '../../../kernel/record/DecisionGrid.vue'
 import type { GridRow } from '../../../kernel/record/grid'

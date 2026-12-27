@@ -12,13 +12,13 @@ from typing import Any
 import httpx
 import pytest
 
-from apps.review.manifest import ReviewApp
-from apps.write.manifest import WriteApp
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import parse
-from protoneo.store.preferences import AgentCommand
+from panreview.api.factory import create_app
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.write.manifest import WriteApp
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import parse
+from panreview.store.preferences import AgentCommand
 from tests.apps.review.conftest import LINEUP_YAML, review_respond
 
 FAKE = str(Path(__file__).parents[2] / "fixtures" / "fake_agent.py")
@@ -64,9 +64,7 @@ class Desk:
         return dict(turn)
 
     async def decide(self, turn_id: str, verdict: str | None) -> httpx.Response:
-        return await self.client.put(
-            f"{PREFIX}/turns/{turn_id}/verdict", json={"verdict": verdict}
-        )
+        return await self.client.put(f"{PREFIX}/turns/{turn_id}/verdict", json={"verdict": verdict})
 
 
 OpenDesk = Callable[[], AbstractAsyncContextManager[Desk]]
@@ -75,8 +73,8 @@ OpenDesk = Callable[[], AbstractAsyncContextManager[Desk]]
 @pytest.fixture
 def open_desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> OpenDesk:
     home, folder = tmp_path / "home", tmp_path / "manuscript"
-    monkeypatch.setenv("PROTONEO_HOME", str(home))
-    monkeypatch.setenv("PROTONEO_WRITE_ROOTS", str(folder))
+    monkeypatch.setenv("PANREVIEW_HOME", str(home))
+    monkeypatch.setenv("PANREVIEW_WRITE_ROOTS", str(folder))
     (home / "lineups").mkdir(parents=True)
     (home / "lineups" / "synthetic.yaml").write_text(LINEUP_YAML)
     folder.mkdir()

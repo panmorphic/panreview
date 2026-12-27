@@ -85,6 +85,6 @@ describe('the reading clock', () => {
     vi.advanceTimersByTime(2000)
     expect(spentOn('clock').total).toBe(away + 2)
     scope.stop()
-    expect(JSON.parse(localStorage.getItem('protoneo.reading.time')!).clock).toEqual({ total: away + 2, sections: { 's:3': away + 2 } })
+    expect(JSON.parse(localStorage.getItem('panreview.reading.time')!).clock).toEqual({ total: away + 2, sections: { 's:3': away + 2 } })
   })
 })

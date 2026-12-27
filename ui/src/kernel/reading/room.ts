@@ -94,7 +94,7 @@ export interface ReadingPlace {
   offset: number
 }
 
-const PLACES = 'protoneo.reading.places'
+const PLACES = 'panreview.reading.places'
 const KEEP = 100
 
 function readPlaces(): Record<string, ReadingPlace> {
@@ -125,7 +125,7 @@ export function savePlace(sourceId: string, place: ReadingPlace): void {
   }
 }
 
-const NOTES_KEY = 'protoneo.reading.notes-layer'
+const NOTES_KEY = 'panreview.reading.notes-layer'
 
 /** Whether the reader's notes show on the page; on until turned off. */
 export const notesLayerOn = (): boolean => localStorage.getItem(NOTES_KEY) !== 'off'

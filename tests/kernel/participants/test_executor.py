@@ -1,4 +1,4 @@
-"""TurnExecutor scenarios on ScriptedLLM: accept, retry, fail, tools, citations, labels (§8.2)."""
+"""TurnExecutor scenarios on ScriptedLLM: accept, retry, fail, tools, citations, labels."""
 
 from __future__ import annotations
 
@@ -9,19 +9,19 @@ from typing import Any, ClassVar
 
 import pytest
 
-from protoneo.core.spec import Span
-from protoneo.core.turns import TurnRequest
-from protoneo.ledger.views import LedgerView
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import LLMRequest, ModelInfo, ToolCall
-from protoneo.participants import TurnContext, TurnExecutor
-from protoneo.participants.executor import parse_output
-from protoneo.policy import GenericPolicy
-from protoneo.policy.base import Strictness
-from protoneo.sources.parsers import parse
-from protoneo.sources.segment import row_to_span
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.core.spec import Span
+from panreview.core.turns import TurnRequest
+from panreview.ledger.views import LedgerView
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import LLMRequest, ModelInfo, ToolCall
+from panreview.participants import TurnContext, TurnExecutor
+from panreview.participants.executor import parse_output
+from panreview.policy import GenericPolicy
+from panreview.policy.base import Strictness
+from panreview.sources.parsers import parse
+from panreview.sources.segment import row_to_span
+from panreview.sources.service import SourceService
+from panreview.store import Store
 
 Ctx = Callable[..., TurnContext]
 GOOD_QUOTE = "store checkpoints every ten minutes"
@@ -173,7 +173,7 @@ async def test_exhausted_attempts_fail(
 
 @pytest.fixture
 async def store(tmp_path: Path) -> AsyncIterator[Store]:
-    s = await Store.open(tmp_path / "data" / "protoneo.db")
+    s = await Store.open(tmp_path / "data" / "panreview.db")
     try:
         yield s
     finally:

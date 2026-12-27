@@ -1,11 +1,11 @@
-"""§17 CORS: same-origin by default, an explicit allow-list otherwise."""
+"""Same-origin by default, an explicit allow-list otherwise."""
 
 from __future__ import annotations
 
 import httpx
 
-from protoneo.api.factory import create_app
-from protoneo.runtime.context import KernelContext
+from panreview.api.factory import create_app
+from panreview.runtime.context import KernelContext
 
 BASE = "http://127.0.0.1:5002"
 FOREIGN = "http://evil.example"

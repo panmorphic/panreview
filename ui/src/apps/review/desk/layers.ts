@@ -1,5 +1,5 @@
 // What the desk paints on the paper: six layers of marks built from the ledger,
-// the compliance result, the source's objects and the paper analysis (D-32). All
+// the compliance result, the source's objects and the paper analysis. All
 // pure, so a reload rebuilds the same page from the same record.
 import type { LedgerCitation, LedgerEntry, LedgerSnapshot } from '../../../kernel/run/adapters'
 import type { ObjectEntry } from '../../../kernel/source/adapters'
@@ -185,7 +185,7 @@ function panelMarks(input: MarkInputs): SpanMark[] {
   return input.ledger.filter(isPassageEvent).flatMap((event) =>
     spanCitations(event, input.sourceId).flatMap((c, i): SpanMark[] => {
       const fresh = input.fresh.has(event.eventId)
-      // A quote not in the paper stays painted with the checks layer off (rule 6).
+      // A quote not in the paper stays painted with the checks layer off.
       if (isFailedQuote(c.status)) return [unmatched(`panel:${event.eventId}:${i}`, 'panel', c, fresh)]
       const speaker = input.who?.short(event.speaker) ?? event.speaker
       const quote = c.status === 'verified' ? '' : ' The quote is not checked yet.'
@@ -299,7 +299,7 @@ export function buildMarks(input: MarkInputs): SpanMark[] {
 const PANEL_DEFAULTS = new Set(['panel', 'checks', 'cruxes'])
 const INTAKE_DEFAULTS = new Set(['compliance', 'objects'])
 
-/** D-32: the disagreement once a panel has spoken, and what intake found before that. */
+/** The disagreement once a panel has spoken, and what intake found before that. */
 export function buildLayers(ids: readonly string[], marks: readonly SpanMark[], panelSpoken: boolean): SourceLayer[] {
   const defaults = panelSpoken ? PANEL_DEFAULTS : INTAKE_DEFAULTS
   return ids.map((id) => ({ id, label: LAYER_LABELS[id] ?? id, on: defaults.has(id), count: marks.filter((m) => m.layer === id).length }))

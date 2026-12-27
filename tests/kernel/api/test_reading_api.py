@@ -15,16 +15,16 @@ import httpx
 import pytest
 import yaml
 
-from protoneo.api.factory import create_app
-from protoneo.core.clock import now_iso
-from protoneo.llm.cache import export_cassette, import_cassette
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.policy.generic import GenericPolicy
-from protoneo.probes.reader.check import FULL_REFUSAL, PACK_REFUSAL
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import parse
-from protoneo.store import LedgerRow, RunRow
+from panreview.api.factory import create_app
+from panreview.core.clock import now_iso
+from panreview.llm.cache import export_cassette, import_cassette
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.policy.generic import GenericPolicy
+from panreview.probes.reader.check import FULL_REFUSAL, PACK_REFUSAL
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import parse
+from panreview.store import LedgerRow, RunRow
 
 LINEUP = {
     "name": "reading",
@@ -134,7 +134,7 @@ def _lineup(home: Path) -> None:
 
 @pytest.fixture
 async def ctx(isolated_env: Path, gated: Any) -> AsyncIterator[KernelContext]:
-    """Captures every model call, as ``protoneo serve`` does by default."""
+    """Captures every model call, as ``panreview serve`` does by default."""
     _lineup(isolated_env)
     context = await build_context(
         isolated_env, gated, policies={"generic": GenericPolicy()}, parse_fn=parse,

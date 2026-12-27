@@ -5,7 +5,7 @@ import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { rememberedLayers, saveLayers, type SourceLayer, type SpanMark } from '../../../kernel/source/layers'
 import { buildLayers } from './layers'
 
-const KEY = 'protoneo.review.layers'
+const KEY = 'panreview.review.layers'
 
 export function useDeskLayers(ids: readonly string[], marks: MaybeRefOrGetter<readonly SpanMark[]>, panelSpoken: MaybeRefOrGetter<boolean>) {
   const storageKey = computed(() => `${KEY}.${toValue(panelSpoken) ? 'panel' : 'intake'}`)

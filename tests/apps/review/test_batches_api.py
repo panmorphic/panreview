@@ -11,12 +11,12 @@ from typing import Any
 import httpx
 import pytest
 
-from apps.review.manifest import ReviewApp
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import build_context
-from protoneo.sources.parsers import parse
+from panreview.api.factory import create_app
+from panreview.apps.review.manifest import ReviewApp
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import build_context
+from panreview.sources.parsers import parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 PREFIX = "/api/v1/apps/review"
@@ -28,7 +28,7 @@ async def test_batch_upload_groups_packets_and_runs_them(
     monkeypatch: pytest.MonkeyPatch,
     review_responder: Callable[[LLMRequest], dict[str, Any]],
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await build_context(
         lineup_home, ScriptedLLM(default=review_responder), manifests=[review.manifest()],

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The authorship block (spec 08, section 0). Every block of content was written
+// The authorship block (spec 08). Every block of content was written
 // by the source, the panel or you; each has one ink. Source text is set in the
 // source face; panel and human text stay in the interface face.
 import { computed } from 'vue'

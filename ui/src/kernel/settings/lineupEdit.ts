@@ -1,4 +1,4 @@
-// The seat editor's pure side (D-43): the model choices as select options, a draft of
+// The seat editor's pure side: the model choices as select options, a draft of
 // the active lineup's roles, and the roles a save sends, only those that changed.
 import type { components } from '../api/schema'
 import type { LineupRole } from './adapters'

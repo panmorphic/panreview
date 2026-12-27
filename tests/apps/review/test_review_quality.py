@@ -6,23 +6,23 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any, cast
 
-from apps.review.judge import _prompt, form_text, review_text
-from apps.review.policy import ReviewPolicy
-from apps.review.programs import FormField, ReviewForm, load_program
-from apps.review.reports.reviewer_report import (
+from panreview.apps.review.judge import _prompt, form_text, review_text
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.apps.review.programs import FormField, ReviewForm, load_program
+from panreview.apps.review.reports.reviewer_report import (
     CARRIER_NOTE,
     MAX_WORDS,
     STRENGTHS_ONLY_NOTE,
     _sections,
 )
-from protoneo.core.scale import Scale
-from protoneo.core.spec import Citation, Span
-from protoneo.core.turns import TurnKind
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.probes.report_bindings import render_selectors, select
-from protoneo.probes.report_types import ReportSection, parse_selector
-from protoneo.sdk import Criterion, Report
+from panreview.core.scale import Scale
+from panreview.core.spec import Citation, Span
+from panreview.core.turns import TurnKind
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.probes.report_bindings import render_selectors, select
+from panreview.probes.report_types import ReportSection, parse_selector
+from panreview.sdk import Criterion, Report
 from tests.apps.review.conftest import SPEC, request_for
 
 
@@ -132,7 +132,7 @@ def test_the_judge_audits_each_answer_against_the_venue_form() -> None:
 
 
 def test_an_unbacked_unverified_claim_never_reaches_the_writer() -> None:
-    """Rule 6: a claim whose quote or numbers failed the check stays out of the writer's
+    """A claim whose quote or numbers failed the check stays out of the writer's
     record and the report's lists, unless another seat backs it with a verified citation;
     then the writer still sees what failed."""
     claim = LedgerEvent(
@@ -164,8 +164,8 @@ def test_an_unbacked_unverified_claim_never_reaches_the_writer() -> None:
 
 
 def test_both_writers_keep_number_scope_and_never_settle_a_dispute() -> None:
-    from apps.review.reports import author_report as author
-    from apps.review.reports import reviewer_report as reviewer
+    from panreview.apps.review.reports import author_report as author
+    from panreview.apps.review.reports import reviewer_report as reviewer
 
     for persona in (author.WRITER_PERSONA, reviewer.WRITER_PERSONA):
         assert persona.endswith(author.EVIDENCE_RULES + author.PROSE_RULES)
@@ -222,8 +222,8 @@ def test_each_seat_is_told_its_points_come_from_its_own_remit() -> None:
 
 
 def test_the_judge_never_sees_a_figure_description_and_seats_trust_the_text_over_one() -> None:
-    from apps.review.judge import _findings, _paper
-    from protoneo.sources.segment import FIGURE_DESCRIBED
+    from panreview.apps.review.judge import _findings, _paper
+    from panreview.sources.segment import FIGURE_DESCRIBED
 
     texts = [
         ("paragraph", "Kestrel beats TCMalloc by 2x."),

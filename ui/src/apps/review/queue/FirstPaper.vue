@@ -13,7 +13,7 @@ const { next, guide } = useSetupMove()
 const blocker = computed(() => (next.value && (next.value.id === 'models' || next.value.id === 'seats') && guide.value ? { step: next.value, guide: guide.value } : null))
 
 const STOPS: FirstStop[] = [
-  { who: 'you', label: 'Add the paper', body: 'A PDF, or a folder of packets. ProtoNeo reads it before anyone writes a word.' },
+  { who: 'you', label: 'Add the paper', body: 'A PDF, or a folder of packets. PanReview reads it before anyone writes a word.' },
   { who: 'machines', label: 'The panel drafts', body: "Model reviewers answer the program's criteria. Each answer shows the passage it rests on and how sure it is." },
   { who: 'you', label: 'You pick the agenda', body: 'The panel stops where its reviewers disagree. You choose what it argues out.' },
   { who: 'you', label: 'You review and sign', body: 'Confirm or rewrite every drafted answer. Only then do you export the venue\u2019s form.' },

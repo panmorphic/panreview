@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Ask any panelist, or the synthesizer, about the record, as of the end of
 // any phase. Earlier questions and answers come from the ledger, so the
-// thread persists. Answers carry quotes with their verification (rule 6).
+// thread persists. Answers carry quotes with their verification.
 import { computed, ref, shallowRef, watch } from 'vue'
 import { ApiError } from '../api/problem'
 import PCite from '../record/PCite.vue'

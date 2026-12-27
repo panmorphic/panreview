@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The slip pinned under the drive bar while the ProtoNeo server does not
+// The slip pinned under the drive bar while the PanReview server does not
 // answer (spec 09, out of touch). It says since when, counts to the next ask,
 // and offers to ask now. When the server answers again, it reads the frame's
 // shared state again and says so once.

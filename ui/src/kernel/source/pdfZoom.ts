@@ -11,7 +11,7 @@ const PINCH = 40
 
 export type ZoomKey = 'zoom-in' | 'zoom-out' | 'fit'
 
-const ZOOMS = 'protoneo.reading.zoom'
+const ZOOMS = 'panreview.reading.zoom'
 const KEEP = 100
 
 function readZooms(): Record<string, number> {

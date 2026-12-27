@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.store import AppSchemaViolation, Store
+from panreview.store import AppSchemaViolation, Store
 
 
 async def test_rerun_is_noop(tmp_path: Path) -> None:
-    path = tmp_path / "protoneo.db"
+    path = tmp_path / "panreview.db"
     first = await Store.open(path)
     await first.close()
     again = await Store.open(path)
@@ -41,11 +41,11 @@ async def test_app_migration_rules(store: Store, tmp_path: Path) -> None:
 
 
 async def test_future_schema_is_rejected(store: Store) -> None:
-    from protoneo.core.errors import ProtoNeoError
+    from panreview.core.errors import PanReviewError
 
     async with store.tx() as tx:
         await tx.execute("INSERT INTO schema_migrations VALUES ('kernel', 9999, 'future')")
-    with pytest.raises(ProtoNeoError, match="Downgrades are unsupported"):
+    with pytest.raises(PanReviewError, match="Downgrades are unsupported"):
         await store.migrate()
 
 

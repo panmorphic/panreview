@@ -1,4 +1,4 @@
-// One crux as the card shows it (spec 08, section 6): its state, the scores as
+// One crux as the card shows it (spec 08): its state, the scores as
 // camps on the criterion's scale, and the two sides with one reason each.
 import type { LedgerCitation, LedgerEntry } from '../../../kernel/run/adapters'
 import { seriesIndex, type Roster } from '../../../kernel/run/display'

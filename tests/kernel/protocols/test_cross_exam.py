@@ -1,9 +1,9 @@
-"""``cross_exam`` scheduling and its stop reasons over scripted ledgers (§7.2)."""
+"""``cross_exam`` scheduling and its stop reasons over scripted ledgers."""
 
 from __future__ import annotations
 
-from protoneo.core.turns import TurnKind
-from protoneo.protocols.base import Step, Stop
+from panreview.core.turns import TurnKind
+from panreview.protocols.base import Step, Stop
 from tests.kernel.protocols.scripted import FIVE, build, ev, execute, person, speakers, stance
 
 PANEL = [person(p, "assess", "respond") for p in "abc"]

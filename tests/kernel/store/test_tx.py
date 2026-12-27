@@ -1,4 +1,4 @@
-"""A failing transaction rolls back turn, ledger and artifact rows together (groundwork for I-4)."""
+"""A failing transaction rolls back turn, ledger and artifact rows together."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.clock import now_iso
-from protoneo.core.errors import NotFound
-from protoneo.store import LedgerRow, Store, TurnRow
-from protoneo.store.artifacts import INLINE_LIMIT
+from panreview.core.clock import now_iso
+from panreview.core.errors import NotFound
+from panreview.store import LedgerRow, Store, TurnRow
+from panreview.store.artifacts import INLINE_LIMIT
 
 
 class _Boom(Exception):

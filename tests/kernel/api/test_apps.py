@@ -7,9 +7,9 @@ from collections.abc import Callable
 import httpx
 from fastapi import FastAPI
 
-from protoneo.api.factory import create_app
-from protoneo.runtime.context import KernelContext
-from protoneo.runtime.manifest import AppManifest
+from panreview.api.factory import create_app
+from panreview.runtime.context import KernelContext
+from panreview.runtime.manifest import AppManifest
 
 
 async def test_v2_app_is_listed_mounted_and_wired(
@@ -39,7 +39,7 @@ async def test_kernel_errors_render_as_problem_json(
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
     body = response.json()
-    assert body["type"] == "urn:protoneo:error:not-found"
+    assert body["type"] == "urn:panreview:error:not-found"
     assert body["detail"] == "nothing here"
     assert body["instance"] == "/api/v1/apps/probe/missing"
 

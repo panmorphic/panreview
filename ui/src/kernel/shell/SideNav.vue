@@ -10,8 +10,8 @@ import { useConnectionStore, useOnReconnect } from '../stores/connection'
 import { useSystemStore } from '../stores/system'
 import PIcon from '../ui/PIcon.vue'
 import type { AppNavLink, NavApp } from './registry'
-import ProtoNeoMark from './ProtoNeoMark.vue'
-import ProtoNeoWordmark from './ProtoNeoWordmark.vue'
+import PanReviewMark from './PanReviewMark.vue'
+import PanReviewWordmark from './PanReviewWordmark.vue'
 
 const props = defineProps<{ apps: readonly NavApp[]; rail?: boolean }>()
 defineEmits<{ navigate: []; toggleRail: [] }>()
@@ -75,9 +75,9 @@ const compact = computed(() => props.rail === true)
 <template>
   <nav :class="['side', { rail: compact }]" aria-label="Main">
     <div class="top">
-      <RouterLink to="/" class="brand" :title="compact ? 'ProtoNeo home' : undefined" @click="$emit('navigate')">
-        <ProtoNeoMark />
-        <ProtoNeoWordmark class="name" />
+      <RouterLink to="/" class="brand" :title="compact ? 'PanReview home' : undefined" @click="$emit('navigate')">
+        <PanReviewMark />
+        <PanReviewWordmark class="name" />
       </RouterLink>
       <button
         type="button"

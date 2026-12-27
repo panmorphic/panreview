@@ -57,7 +57,7 @@ export interface RunInfo {
   usage: Record<string, unknown>
   summary: Record<string, unknown>
   lineup: string | null
-  /** App-owned spec metadata, passed through unread by the kernel (rule 4). */
+  /** App-owned spec metadata, passed through unread by the kernel. */
   meta: Record<string, unknown>
   /** Top-level phases in protocol order: a sequence's phases, or the one protocol. */
   protocolPhases: string[]
@@ -131,7 +131,7 @@ export interface LedgerEntry {
   citations: LedgerCitation[]
   verification: Verification
   tags: string[]
-  /** App-owned detail, passed through unread by the kernel (rule 4). */
+  /** App-owned detail, passed through unread by the kernel. */
   ext?: Record<string, unknown>
   valid: boolean | null
   createdAt: string | null

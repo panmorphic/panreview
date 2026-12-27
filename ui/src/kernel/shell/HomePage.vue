@@ -37,7 +37,7 @@ const { known: setupRead, next: setupNext, left: stepsLeft, firstRun } = useSetu
 // Setup open on the last visit is likely open still, and a first visit has no
 // last visit to go by; then the desk waits for it even with work waiting, or
 // the strip lands above your lane once it has drawn.
-const SETUP_OPEN = 'protoneo.home.setupOpen'
+const SETUP_OPEN = 'panreview.home.setupOpen'
 const setupWasOpen = (() => {
   try {
     return localStorage.getItem(SETUP_OPEN) !== '0'

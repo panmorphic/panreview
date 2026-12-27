@@ -2,7 +2,7 @@
 // server does not record, so the Export stage reads this list, kept per browser.
 import { ref } from 'vue'
 
-const KEY = 'protoneo.review.reportExported'
+const KEY = 'panreview.review.reportExported'
 
 function read(): string[] {
   try {

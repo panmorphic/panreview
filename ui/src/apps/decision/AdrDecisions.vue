@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The two decisions of an ADR review, copied from the ledger (rule 7): which
+// The two decisions of an ADR review, copied from the ledger: which
 // option the evidence favors and whether the record supports its own choice,
 // each with every assessor's final position so a split stays visible. They
 // are the panel's proposals, in pencil; the decision itself stays the human's.

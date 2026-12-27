@@ -1,4 +1,4 @@
-"""Ledger validity, open items, trust and stances (architecture §6.2, §6.3)."""
+"""Ledger validity, open items, trust and stances."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import Conflict
-from protoneo.ledger.reducer import apply, reduce
-from protoneo.ledger.state import LedgerState
-from protoneo.ledger.types import LedgerEvent
+from panreview.core.errors import Conflict
+from panreview.ledger.reducer import apply, reduce
+from panreview.ledger.state import LedgerState
+from panreview.ledger.types import LedgerEvent
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 JUDGES = frozenset({"j"})

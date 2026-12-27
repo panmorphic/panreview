@@ -1,4 +1,4 @@
-"""``protoneo run examples/specs/generic_debate.yaml``: the kernel runs a spec with no app."""
+"""``panreview run examples/specs/generic_debate.yaml``: the kernel runs a spec with no app."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ from typing import Any
 import pytest
 import yaml
 
-from protoneo.api.v1.runner import run_spec
-from protoneo.cli import run_parser
-from protoneo.llm.cache import export_cassette
-from protoneo.llm.node_gate import NodeGate, NodeSlot
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.sources.parsers import parse
-from protoneo.store import Store
+from panreview.api.v1.runner import run_spec
+from panreview.cli import run_parser
+from panreview.llm.cache import export_cassette
+from panreview.llm.node_gate import NodeGate, NodeSlot
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.sources.parsers import parse
+from panreview.store import Store
 from tests.conftest import offline_llm
 
 SPEC = Path(__file__).parents[3] / "examples" / "specs" / "generic_debate.yaml"
@@ -61,9 +61,9 @@ def respond(req: LLMRequest) -> dict[str, Any]:
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    for var in ("PROTONEO_LINEUP", "PROTONEO_DB"):
+    for var in ("PANREVIEW_LINEUP", "PANREVIEW_DB"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("PROTONEO_HOME", str(tmp_path))
+    monkeypatch.setenv("PANREVIEW_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -80,7 +80,7 @@ async def test_generic_debate_spec_runs_to_completion(home: Path) -> None:
     assert printed.count("turn_accepted") == 4 and printed.count("ledger_appended") == 5
     assert any(line.startswith("  decision soundness = 3 ") for line in lines)
 
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         [run] = await store.runs.list()
         turns = await store.turns.list_for_run(run.run_id)
@@ -106,7 +106,7 @@ async def test_a_failed_seat_turn_is_retried_and_the_run_completes(home: Path) -
     args = run_parser().parse_args([str(SPEC), "--model", "scripted/dev"])
     assert await run_spec(args, llm=llm, out=out, parse_fn=parse) == 0, out.getvalue()
 
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         [run] = await store.runs.list()
         turns = await store.turns.list_for_run(run.run_id)
@@ -133,7 +133,7 @@ async def test_a_missing_lineup_is_reported_not_raised(home: Path) -> None:
 
 
 async def _turn_outputs(home: Path) -> tuple[str, list[tuple[str, Any]]]:
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         [run] = await store.runs.list()
         turns = await store.turns.list_for_run(run.run_id)
@@ -145,12 +145,12 @@ async def _turn_outputs(home: Path) -> tuple[str, list[tuple[str, Any]]]:
 async def test_capture_exports_a_cassette_that_replays_strictly(
     home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PROTONEO_LLM_CACHE", "capture")
+    monkeypatch.setenv("PANREVIEW_LLM_CACHE", "capture")
     llm = ScriptedLLM(default=respond)
     args = run_parser().parse_args([str(SPEC), "--model", "scripted/dev"])
     assert await run_spec(args, llm=llm, out=io.StringIO(), parse_fn=parse) == 0
     run_id, captured = await _turn_outputs(home)
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         cassette = tmp_path / "cassette.jsonl"
         assert await export_cassette(store, cassette, run_id=run_id) == len(llm.calls)
@@ -158,7 +158,7 @@ async def test_capture_exports_a_cassette_that_replays_strictly(
         await store.close()
 
     replay_home = tmp_path / "replay"
-    monkeypatch.setenv("PROTONEO_HOME", str(replay_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(replay_home))
     argv = [str(SPEC), "--model", "scripted/dev", "--replay", str(cassette)]
     out = io.StringIO()
     replay_args = run_parser().parse_args(argv)
@@ -185,7 +185,7 @@ class _Jitter:
 async def test_gated_run_swaps_once_and_replays_exactly(
     home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # D-43: two models on one single-resident node. The gate reorders calls, never results.
+    # Two models on one single-resident node. The gate reorders calls, never results.
     raw = yaml.safe_load(SPEC.read_text())
     raw["source_files"] = [str((SPEC.parent / f).resolve()) for f in raw["source_files"]]
     routes = {"p_methods": "node/a", "p_evidence": "node/b", "p_clarity": "node/a",
@@ -195,7 +195,7 @@ async def test_gated_run_swaps_once_and_replays_exactly(
         p["model"] = routes[p["participant_id"]]
     spec = tmp_path / "gated.yaml"
     spec.write_text(yaml.safe_dump(raw))
-    monkeypatch.setenv("PROTONEO_LLM_CACHE", "capture")
+    monkeypatch.setenv("PANREVIEW_LLM_CACHE", "capture")
     slots = {r: NodeSlot("node", 1) for r in routes.values()}
     gate = NodeGate(_Jitter(ScriptedLLM(default=respond), seed=3), slots)
     out = io.StringIO()
@@ -203,7 +203,7 @@ async def test_gated_run_swaps_once_and_replays_exactly(
                           parse_fn=parse) == 0, out.getvalue()  # fmt: skip
     assert gate.loads("node") == ["node/a", "node/b"] and gate.swaps("node") == 1
     run_id, captured = await _turn_outputs(home)
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         cassette = tmp_path / "cassette.jsonl"
         await export_cassette(store, cassette, run_id=run_id)
@@ -211,7 +211,7 @@ async def test_gated_run_swaps_once_and_replays_exactly(
         await store.close()
 
     replay_home = tmp_path / "replay"
-    monkeypatch.setenv("PROTONEO_HOME", str(replay_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(replay_home))
     args = run_parser().parse_args([str(spec), "--replay", str(cassette)])
     assert await run_spec(args, llm=offline_llm(), out=io.StringIO(), parse_fn=parse) == 0
     assert (await _turn_outputs(replay_home))[1] == captured
@@ -221,14 +221,12 @@ async def test_gated_run_swaps_once_and_replays_exactly(
 async def test_more_seats_than_slots_load_each_model_once(
     home: Path, tmp_path: Path, seed: int
 ) -> None:
-    # D-43: five seats over two models with four slots. Slots go out grouped by model,
+    # Five seats over two models with four slots. Slots go out grouped by model,
     # so the node loads each model once even though one seat waits for a slot.
     raw = yaml.safe_load(SPEC.read_text())
     raw["source_files"] = [str((SPEC.parent / f).resolve()) for f in raw["source_files"]]
     seat = next(p for p in raw["participants"] if p["participant_id"] == "p_methods")
-    raw["participants"][3:3] = [
-        {**seat, "participant_id": pid} for pid in ("p_extra1", "p_extra2")
-    ]
+    raw["participants"][3:3] = [{**seat, "participant_id": pid} for pid in ("p_extra1", "p_extra2")]
     routes = ["node/a", "node/b", "node/a", "node/b", "node/a", "node/b"]
     for p, route in zip(raw["participants"], routes, strict=True):
         p.pop("lineup_role")

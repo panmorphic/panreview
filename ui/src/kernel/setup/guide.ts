@@ -1,4 +1,4 @@
-// What each setup step means for someone who has never run ProtoNeo: the step
+// What each setup step means for someone who has never run PanReview: the step
 // as an instruction, why it matters in plain words, and who does it. Kept
 // apart from setup.ts, which derives state, so the words can change freely.
 import type { GatewayHealth } from '../settings/adapters'
@@ -17,7 +17,7 @@ export interface StepGuide {
 export const STEP_GUIDE: Readonly<Record<SetupStepId, StepGuide>> = {
   models: {
     instruction: 'Connect a model',
-    why: 'ProtoNeo thinks with models you choose. A model gateway on this machine or your network keeps your documents at home; a cloud subscription sends what a seat reads to its provider. Either is enough to begin.',
+    why: 'PanReview thinks with models you choose. A model gateway on this machine or your network keeps your documents at home; a cloud subscription sends what a seat reads to its provider. Either is enough to begin.',
     checked: true,
   },
   seats: {

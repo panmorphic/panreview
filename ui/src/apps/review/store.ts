@@ -27,7 +27,7 @@ export interface LaunchInput {
   title?: string
   /** 1 runs one panel; 2 to 8 run an ensemble of that many varied panels. */
   panels?: number
-  /** Seat the user as chair (D-31). An ensemble takes neither this nor gates. */
+  /** Seat the user as chair. An ensemble takes neither this nor gates. */
   chair?: boolean
   gates?: GateId[]
 }

@@ -1,4 +1,4 @@
-// Reads a report's structured part (numbers bound from the ledger, rule 7)
+// Reads a report's structured part (numbers bound from the ledger)
 // into the shapes the report view draws: grid rows, cruxes and evidence.
 import type { GridRow } from '../../../kernel/record/grid'
 import type { Report } from '../../../kernel/report/adapters'

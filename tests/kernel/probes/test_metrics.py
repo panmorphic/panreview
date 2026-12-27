@@ -1,4 +1,4 @@
-"""Deliberation metrics on hand-computed ledgers (architecture §10.3)."""
+"""Deliberation metrics on hand-computed ledgers."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.scale import Scale, ScaleValue
-from protoneo.core.spec import Citation, Criterion, ParticipantSpec, ProtocolSpec, RunSpec
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.probes.metrics import TurnStat, compute_metrics, render_metrics_markdown
-from protoneo.store import TurnRow
+from panreview.core.scale import Scale, ScaleValue
+from panreview.core.spec import Citation, Criterion, ParticipantSpec, ProtocolSpec, RunSpec
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.probes.metrics import TurnStat, compute_metrics, render_metrics_markdown
+from panreview.store import TurnRow
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 FIVE = Scale(kind="numeric", min=1, max=5, step=1)

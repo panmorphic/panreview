@@ -18,7 +18,7 @@ const FIRST_PAINT_FONTS = [
 
 function preloadFirstPaintFonts(): Plugin {
   return {
-    name: 'protoneo-preload-fonts',
+    name: 'panreview-preload-fonts',
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
@@ -69,7 +69,7 @@ export default defineConfig({
       // request (Origin matches Host) for both HTTP and the events WebSocket.
       // Cookies pass through unchanged in both directions.
       '/api': {
-        target: process.env.PROTONEO_API ?? 'http://127.0.0.1:5002',
+        target: process.env.PANREVIEW_API ?? 'http://127.0.0.1:5002',
         changeOrigin: false,
         ws: true,
         secure: false,

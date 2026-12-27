@@ -1,4 +1,4 @@
-"""Protocol scheduling is a pure function of RunState (invariant I-5)."""
+"""Protocol scheduling is a pure function of RunState."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ from unittest import mock
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from protoneo.core.clock import use_clock
-from protoneo.core.spec import ProtocolSpec, RunSpec
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.protocols.base import Step, Stop
-from protoneo.protocols.registry import default_registry
-from protoneo.protocols.state import RunState, StepSummary, TurnSummary
+from panreview.core.clock import use_clock
+from panreview.core.spec import ProtocolSpec, RunSpec
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.protocols.base import Step, Stop
+from panreview.protocols.registry import default_registry
+from panreview.protocols.state import RunState, StepSummary, TurnSummary
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 STATUSES = ["accepted", "failed", "cancelled", "skipped"]

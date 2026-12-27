@@ -45,7 +45,7 @@ async function refreshCache(): Promise<void> {
           <dd class="value">On this machine</dd>
           <dd class="say">
             Settings, lineup files, the startup token, the database and every stored file. To see where it is, run:
-            <CopyCommand class="cmd" command="protoneo data" />
+            <CopyCommand class="cmd" command="panreview data" />
           </dd>
         </div>
         <div class="fact">

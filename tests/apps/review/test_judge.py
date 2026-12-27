@@ -10,15 +10,15 @@ from typing import Any
 
 import pytest
 
-from apps.review.api.jobs import _report_state
-from apps.review.judge import JUDGE_PHASE, JUDGED, Judgment, judgments
-from apps.review.judge_prompt import SCORES
-from apps.review.orchestrate import finish_run, program_for_run, review_file
-from apps.review.policy import ReviewPolicy
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import open_kernel
-from protoneo.sources.parsers import parse
+from panreview.apps.review.api.jobs import _report_state
+from panreview.apps.review.judge import JUDGE_PHASE, JUDGED, Judgment, judgments
+from panreview.apps.review.judge_prompt import SCORES
+from panreview.apps.review.orchestrate import finish_run, program_for_run, review_file
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import open_kernel
+from panreview.sources.parsers import parse
 from tests.apps.review.conftest import LINEUP_YAML
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
@@ -58,7 +58,7 @@ async def test_the_judge_audits_the_reviewer_report_and_checks_its_findings(
     review_responder: Callable[[LLMRequest], dict[str, Any] | str],
 ) -> None:
     (lineup_home / "lineups" / "synthetic.yaml").write_text(JUDGED_LINEUP, encoding="utf-8")
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
 
     def respond(req: LLMRequest) -> dict[str, Any] | str:
         return _judge_output(req) if req.tags.get("phase") == JUDGE_PHASE else review_responder(req)
@@ -66,7 +66,7 @@ async def test_the_judge_audits_the_reviewer_report_and_checks_its_findings(
     llm = ScriptedLLM(default=respond)
     ctx = await open_kernel(
         policies={"review": ReviewPolicy()}, lineup="synthetic", home=lineup_home,
-        db_path=lineup_home / "data" / "protoneo.db", llm=llm, parse_fn=parse,
+        db_path=lineup_home / "data" / "panreview.db", llm=llm, parse_fn=parse,
     )  # fmt: skip
     try:
         first = await review_file(ctx, FIXTURE, program_id="adaptive_venue", seed=3)
@@ -133,9 +133,9 @@ async def test_the_judge_audits_the_reviewer_report_and_checks_its_findings(
 
 
 def test_each_finding_gets_a_disposition_and_only_unprotected_major_ones_are_repaired() -> None:
-    from apps.review.audit import dispose, repair_plan
-    from apps.review.judge import JudgeFinding
-    from protoneo.sdk import Report, ReportSection
+    from panreview.apps.review.audit import dispose, repair_plan
+    from panreview.apps.review.judge import JudgeFinding
+    from panreview.sdk import Report, ReportSection
 
     def section(sid: str, body: str) -> ReportSection:
         return ReportSection(section_id=sid, title=sid.title(), body_md=body, status="done")
@@ -168,7 +168,9 @@ def test_each_finding_gets_a_disposition_and_only_unprotected_major_ones_are_rep
     ]})  # fmt: skip
     clean = audit.model_copy(update={"revision": 2, "findings": []})
     assert [(d.status, d.section_id) for d in dispose(audit, before, plan, after, clean)] == [
-        ("corrected", "weak"), ("accepted", "weak"), ("unresolved", "mine"),
+        ("corrected", "weak"),
+        ("accepted", "weak"),
+        ("unresolved", "mine"),
     ]
     again = clean.model_copy(
         update={"findings": [found("Fig. 3 peaks at 41 ms.", "cannot_verify")]}

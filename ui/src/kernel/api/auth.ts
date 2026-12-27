@@ -1,5 +1,5 @@
-// Auth bootstrap (architecture section 17). The server answers `/?token=<t>` by
-// setting the HttpOnly `protoneo_session` cookie and redirecting without the
+// Auth bootstrap. The server answers `/?token=<t>` by
+// setting the HttpOnly `panreview_session` cookie and redirecting without the
 // token. When the page still carries `?token=` (the Vite dev server, or a
 // server that did not redirect), the token is sent as a bearer header, kept in
 // memory only, and removed from the address bar after the first successful call.

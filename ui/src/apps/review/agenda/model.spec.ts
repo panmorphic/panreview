@@ -37,7 +37,7 @@ describe('agendaHeadline', () => {
   const first = 'The headline results (e.g., 31.4× at 16 collectives) are single-point values.'
 
   it('trades a clipped title for the first whole sentence, the rest after it, without the kind', () => {
-    const head = agendaHeadline(item('reject_case', 'Case for rejection: The headline results (e.g., 31.4× at 16…', claim))
+    const head = agendaHeadline(item('weakness', 'Decisive concern: The headline results (e.g., 31.4× at 16…', claim))
     expect(head).toEqual({ title: first, more: 'So the property cannot be verified.', why: null })
   })
 
@@ -50,7 +50,7 @@ describe('agendaHeadline', () => {
 
   it('breaks a sentence too long for a heading at its colon', () => {
     const long = `The comparison ${'is measured on a single node where all ranks share one DPA and host memory, '.repeat(2)}so it is unfair: OpenMPI contends for CPU cycles.`
-    const head = agendaHeadline(item('reject_case', `Case for rejection: ${long.slice(0, 40)}…`, long))
+    const head = agendaHeadline(item('weakness', `Decisive concern: ${long.slice(0, 40)}…`, long))
     expect(head.title).toMatch(/so it is unfair:$/)
     expect(head.more).toBe('OpenMPI contends for CPU cycles.')
   })

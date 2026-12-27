@@ -1,7 +1,7 @@
-"""Live: ``protoneo run examples/specs/generic_debate.yaml`` completes on the lineup's dev role.
+"""Live: ``panreview run examples/specs/generic_debate.yaml`` completes on the lineup's dev role.
 
-The run writes to a temporary database (``PROTONEO_DB``), so the real store
-never changes. It needs a lineup (``PROTONEO_LINEUP``) with a ``dev`` role.
+The run writes to a temporary database (``PANREVIEW_DB``), so the real store
+never changes. It needs a lineup (``PANREVIEW_LINEUP``) with a ``dev`` role.
 """
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.api.v1.runner import run_spec
-from protoneo.cli import run_parser
-from protoneo.store import Store
+from panreview.api.v1.runner import run_spec
+from panreview.cli import run_parser
+from panreview.store import Store
 
 SPEC = Path(__file__).parents[2] / "examples" / "specs" / "generic_debate.yaml"
 
@@ -22,11 +22,11 @@ SPEC = Path(__file__).parents[2] / "examples" / "specs" / "generic_debate.yaml"
 async def test_generic_debate_completes_on_the_dev_role(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    lineup = os.environ.get("PROTONEO_LINEUP")
+    lineup = os.environ.get("PANREVIEW_LINEUP")
     if not lineup:
-        pytest.skip("needs PROTONEO_LINEUP")
-    db = tmp_path / "protoneo.db"
-    monkeypatch.setenv("PROTONEO_DB", str(db))
+        pytest.skip("needs PANREVIEW_LINEUP")
+    db = tmp_path / "panreview.db"
+    monkeypatch.setenv("PANREVIEW_DB", str(db))
     out = io.StringIO()
     code = await run_spec(run_parser().parse_args([str(SPEC), "--lineup", lineup]), out=out)
     summary = [line for line in out.getvalue().splitlines() if line.startswith(("run ", "  "))]

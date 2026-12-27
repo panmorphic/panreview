@@ -1,4 +1,4 @@
-// The nine stages of a paper (spec 08, section 7) read from the job, the run's
+// The nine stages of a paper (spec 08) read from the job, the run's
 // turns and the worksheet, and the one next action they ask of the reviewer.
 import type { Stage, StageState } from '../../../kernel/ui/PStageRail.vue'
 

@@ -1,6 +1,6 @@
 // Kernel icon set. App manifests name an icon (UIPlugin.icon); unknown names
 // fall back to `app`. Each entry is SVG path data on a 24x24 grid, stroked at
-// 1.6 px. Drawn in house so the set stays consistent (D-26).
+// 1.6 px. Drawn in house so the set stays consistent.
 export const ICONS: Readonly<Record<string, string>> = {
   app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   document: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',

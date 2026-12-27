@@ -1,4 +1,4 @@
-// Whether this ProtoNeo server answers (spec 09, out of touch). The API client
+// Whether this PanReview server answers (spec 09, out of touch). The API client
 // reports a request that never reached it; from then on the store asks
 // /health on a widening interval until the server answers again, then counts
 // one more `epoch`, so every reader that listens reads again.

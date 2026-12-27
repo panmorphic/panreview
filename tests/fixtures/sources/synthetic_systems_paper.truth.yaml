@@ -1,4 +1,4 @@
-# Synthetic fixture written for the ProtoNeo repository. The system, authors,
+# Synthetic fixture written for the PanReview repository. The system, authors,
 # institution, venues and references are invented. It is not a real submission
 # and contains no text from one. Defects are planted on purpose; this file is
 # the ground truth that tests and evals compare against.

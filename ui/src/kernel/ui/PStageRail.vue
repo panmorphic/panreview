@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One rail for a run's lifecycle (spec 08, section 7). Done stages are ink,
+// One rail for a run's lifecycle (spec 08). Done stages are ink,
 // the running stage marches, a stage waiting on you is outlined in ink, a
 // failed stage is filled with danger and says why. Narrow containers show
 // "Stage 6 of 9 · Debate" over a segmented bar. `compact` is that same meter

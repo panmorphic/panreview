@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Settings › Models › Change seats (D-43): any model the gateway serves, or a
+// Settings › Models › Change seats: any model the gateway serves, or a
 // subscription model, on any role, with thinking on or off. Saving writes the
 // lineup file (the server keeps a dated .bak of the one it replaces); "Save and
 // use" also makes it the lineup new reviews start on, without a restart.

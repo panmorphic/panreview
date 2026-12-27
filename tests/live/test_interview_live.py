@@ -1,7 +1,7 @@
-"""Live: interview one panelist of a completed review run about a crux (S2.05).
+"""Live: interview one panelist of a completed review run about a crux.
 
 Works on a copy of the real store (SQLite backup API) under a temp
-``PROTONEO_HOME``, so the real record never changes. Picks the latest
+``PANREVIEW_HOME``, so the real record never changes. Picks the latest
 completed ``review`` run, the first criterion crux, and the extreme stance
 holder farthest from the decision, then asks it why through the lineup's
 gateway. The answer must commit as a cited ``answer`` and no decision may move.
@@ -10,32 +10,32 @@ gateway. The answer must commit as a cited ``answer`` and no decision may move.
 from __future__ import annotations
 
 import asyncio
-import os
 import sqlite3
 import time
 from pathlib import Path
 
 import pytest
 
-from apps.review.policy import ReviewPolicy
-from protoneo.core.spec import Span
-from protoneo.ledger.state import LedgerState
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.lineup import Lineup
-from protoneo.probes.interview import InterviewProbe
-from protoneo.runtime.record import RunRecord, load_record
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
-from protoneo.tools.registry import default_tool_registry
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.core.spec import Span
+from panreview.ledger.state import LedgerState
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.lineup import Lineup
+from panreview.probes.interview import InterviewProbe
+from panreview.runtime.record import RunRecord, load_record
+from panreview.sources.service import SourceService
+from panreview.store import Store
+from panreview.store.paths import panreview_home
+from panreview.tools.registry import default_tool_registry
 
-REAL_DB = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser() / "data/protoneo.db"
+REAL_DB = panreview_home() / "data/panreview.db"
 
 
 def _copy_store(dest: Path) -> Path:
     if not REAL_DB.is_file():
         pytest.skip(f"no store at {REAL_DB}")
     dest.mkdir(parents=True, exist_ok=True)
-    target = dest / "protoneo.db"
+    target = dest / "panreview.db"
     src = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
     dst = sqlite3.connect(target)
     try:

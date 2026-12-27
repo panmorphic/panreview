@@ -1,0 +1,215 @@
+"""Parsers: files and text to segments.
+
+PDF, DOCX, PPTX and HTML go through Docling, always without a VLM: figures are
+described afterwards through the gateway (``panreview.sources.vision``).
+The converted DoclingDocument is segmented item by item so spans keep page and
+bbox provenance. Markdown and plain text are segmented directly. LaTeX sources
+(a ``.tex`` file, or a ``.zip`` that holds a LaTeX main file) go through
+``panreview.sources.latex`` and get ``(file, line)`` locators.
+
+``parse`` is a plain top-level function over picklable values so it can run
+in a worker process.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from panreview.core.canonical import canonical_json, sha256_hex
+from panreview.core.errors import ValidationFailed
+from panreview.sources.latex import ZIP_MIME, is_latex_zip, parse_latex, pylatexenc_version
+from panreview.sources.segment import Segment, segment_docling, segment_markdown, segment_text
+
+__all__ = [
+    "SEGMENTER_VERSION",
+    "IngestOptions",
+    "ParseOutput",
+    "ParseRequest",
+    "SourceFormat",
+    "UnsupportedFormat",
+    "detect_format",
+    "mime_for",
+    "parse",
+    "parser_identity",
+]
+
+SEGMENTER_VERSION = "2"
+
+SourceFormat = Literal["pdf", "docx", "pptx", "html", "markdown", "text", "latex"]
+DOCLING_FORMATS: frozenset[str] = frozenset({"pdf", "docx", "pptx", "html"})
+
+_BY_SUFFIX: dict[str, SourceFormat] = {
+    ".pdf": "pdf",
+    ".docx": "docx",
+    ".pptx": "pptx",
+    ".html": "html",
+    ".htm": "html",
+    ".md": "markdown",
+    ".markdown": "markdown",
+    ".txt": "text",
+    ".tex": "latex",
+    ".ltx": "latex",
+}
+_MIME: dict[str, str] = {
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "html": "text/html",
+    "markdown": "text/markdown",
+    "text": "text/plain",
+    "latex": "application/x-tex",
+}
+
+
+class UnsupportedFormat(ValidationFailed):
+    type_uri = "urn:panreview:error:unsupported-format"
+    title = "Unsupported source format"
+
+
+class IngestOptions(BaseModel):
+    """How to parse a source. Everything except ``title`` feeds the parse options hash.
+
+    ``fast`` skips figure description. ``vlm`` is what ``vision_options`` returns
+    (``route``, ``prompt_version``, ``inference``); without it figures are not
+    described. ``docling`` sets Docling pipeline options such as ``do_ocr``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    fast: bool = False
+    vlm: dict[str, Any] | None = None
+    docling: dict[str, Any] | None = None
+    title: str | None = None
+
+    def parse_options_hash(self) -> str:
+        return sha256_hex(canonical_json(self.model_dump(exclude={"title"})))
+
+
+@dataclass(frozen=True)
+class ParseRequest:
+    """One parse job. Exactly one of ``path`` and ``text`` is set."""
+
+    fmt: SourceFormat
+    filename: str
+    options: IngestOptions = field(default_factory=IngestOptions)
+    path: str | None = None
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class ParseOutput:
+    segments: list[Segment]
+    parser: str
+    parser_version: str
+    meta: dict[str, Any] = field(default_factory=dict)
+
+
+def detect_format(
+    filename: str, mime: str | None = None, *, path: str | Path | None = None
+) -> SourceFormat:
+    """The format for a filename, or for a MIME type when the suffix is unknown.
+
+    A ``.zip`` at ``path`` is claimed as LaTeX only when it holds a LaTeX main
+    file. Reading it applies the archive guards, so an unsafe archive raises.
+    """
+    if Path(filename).suffix.lower() == ".zip":
+        if path is not None and is_latex_zip(path):
+            return "latex"
+        raise UnsupportedFormat(f"{filename!r} is not a zip archive of a LaTeX project")
+    by_suffix = _BY_SUFFIX.get(Path(filename).suffix.lower())
+    if by_suffix is not None:
+        return by_suffix
+    for fmt, known in _MIME.items():
+        if mime and mime.split(";")[0].strip().lower() == known:
+            return fmt  # type: ignore[return-value]
+    raise UnsupportedFormat(f"unsupported source format: {filename!r} ({mime or 'no mime'})")
+
+
+def mime_for(fmt: SourceFormat, filename: str | None = None) -> str:
+    """The MIME type of the original artifact. A zipped LaTeX project stays a zip."""
+    if fmt == "latex" and filename and filename.lower().endswith(".zip"):
+        return ZIP_MIME
+    return _MIME[fmt]
+
+
+def _docling_version() -> str:
+    try:
+        return version("docling")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+def parser_identity(fmt: SourceFormat) -> tuple[str, str]:
+    """``(parser, parser_version)`` recorded on the source row."""
+    if fmt in DOCLING_FORMATS:
+        return "docling", f"{_docling_version()}+seg{SEGMENTER_VERSION}"
+    if fmt == "latex":
+        return "latex", f"pylatexenc{pylatexenc_version()}+seg{SEGMENTER_VERSION}"
+    return fmt, SEGMENTER_VERSION
+
+
+def _read_text(path: str) -> str:
+    """The file's text, read as UTF-8 or else in the encoding its bytes suggest."""
+    from charset_normalizer import from_bytes
+
+    data = Path(path).read_bytes()
+    try:
+        return data.decode()
+    except UnicodeDecodeError:
+        guess = from_bytes(data).best()
+        return str(guess) if guess else data.decode(errors="replace")
+
+
+def _convert_docling(path: str, options: IngestOptions) -> Any:
+    """Run Docling with page images on, which crops need, and no VLM."""
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+
+    chosen = {
+        "images_scale": 2.0, "generate_page_images": True, "generate_picture_images": True,
+        "do_ocr": False, **(options.docling or {}),
+    }  # fmt: skip
+    pipeline = PdfPipelineOptions(**chosen)
+    converter = DocumentConverter(
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline)}
+    )
+    return converter.convert(Path(path)).document
+
+
+def _docling_meta(doc: Any) -> dict[str, Any]:
+    pages = getattr(doc, "pages", {}) or {}
+    sizes = {
+        str(no): [round(p.size.width, 2), round(p.size.height, 2)]
+        for no, p in sorted(pages.items())
+        if getattr(p, "size", None) is not None
+    }
+    return {
+        "page_count": len(pages),
+        "page_sizes": sizes,
+        "bbox_origin": "top_left",
+    }
+
+
+def parse(request: ParseRequest) -> ParseOutput:
+    """Parse one source into segments. Runs in a worker process; raises on failure."""
+    parser, parser_version = parser_identity(request.fmt)
+    if request.fmt in DOCLING_FORMATS:
+        if request.path is None:
+            raise UnsupportedFormat(f"{request.fmt} sources must be ingested from a file")
+        doc = _convert_docling(request.path, request.options)
+        return ParseOutput(segment_docling(doc), parser, parser_version, _docling_meta(doc))
+    if request.fmt == "latex":
+        segments, latex = parse_latex(request.filename, path=request.path, text=request.text)
+        return ParseOutput(segments, parser, parser_version, {"latex": latex})
+    text = request.text if request.text is not None else _read_text(str(request.path))
+    if request.fmt == "markdown":
+        segments = segment_markdown(text)
+    else:
+        segments = segment_text(text)
+    return ParseOutput(segments, parser, parser_version, {})

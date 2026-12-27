@@ -5,17 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.eval.reading import ReadingDataset
+from panreview.eval.reading import ReadingDataset
+from panreview.store.paths import panreview_home
 from scripts.reading_eval import _save, evaluate_dataset, evaluation_client
 
 
 async def test_reader_live(tmp_path: Path) -> None:
-    cases = os.environ.get("PROTONEO_READING_CASES")
+    cases = os.environ.get("PANREVIEW_READING_CASES")
     if not cases:
-        pytest.skip("set PROTONEO_READING_CASES to a private source-pinned question set")
+        pytest.skip("set PANREVIEW_READING_CASES to a private source-pinned question set")
     dataset = ReadingDataset.model_validate_json(Path(cases).read_text())
-    repeats = int(os.environ.get("PROTONEO_READING_REPEATS", "1"))
-    home = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser()
+    repeats = int(os.environ.get("PANREVIEW_READING_REPEATS", "1"))
+    home = panreview_home()
     async with evaluation_client(home, "http://127.0.0.1:5023", True) as client:
         result = await evaluate_dataset(client, dataset, measure_first_token=False, repeats=repeats)
     result["transport"] = "in_process"

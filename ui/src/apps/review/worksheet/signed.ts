@@ -123,7 +123,7 @@ export function signedReview(input: {
     out.push('', '## Verify yourself', '')
     for (const i of input.items) out.push(`- [${sheet.checked.includes(i.itemId) ? 'x' : ' '}] ${i.title}: ${i.detail}`)
   }
-  out.push('', '---', '', 'Drafted with a ProtoNeo panel. The reviewer read, judged and signed every answer above.', '')
+  out.push('', '---', '', 'Drafted with a PanReview panel. The reviewer read, judged and signed every answer above.', '')
   return out.join('\n')
 }
 

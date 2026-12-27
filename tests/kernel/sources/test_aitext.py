@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.core.aitext import AiTextReport
-from protoneo.core.spec import Locator, Span
-from protoneo.sources.aitext import STYLE_CEILING, analyze, analyze_text
-from protoneo.sources.aitext.service import AiTextService
-from protoneo.sources.parsers import parse
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.core.aitext import AiTextReport
+from panreview.core.spec import Locator, Span
+from panreview.sources.aitext import STYLE_CEILING, analyze, analyze_text
+from panreview.sources.aitext.service import AiTextService
+from panreview.sources.parsers import parse
+from panreview.sources.service import SourceService
+from panreview.store import Store
 
 FILLER = (
     "We measure the latency of the allocator on each node and report the median of ten runs. "

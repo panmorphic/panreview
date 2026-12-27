@@ -1,4 +1,4 @@
-# Synthetic fixture written for the ProtoNeo repository. The system, testbed,
+# Synthetic fixture written for the PanReview repository. The system, testbed,
 # numbers and bibliography are invented. Defects are planted on purpose; this
 # file is the ground truth that tests and evals compare against. Quotes are
 # written against the plain-text spans the LaTeX parser produces (macros

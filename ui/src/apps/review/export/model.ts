@@ -1,6 +1,6 @@
 // The venue form export: shapes of the preview and fill bodies, where each
 // answer comes from, and what still blocks the download. Only your answers go
-// into the file; a panel answer is a draft until you take it (D-37).
+// into the file; a panel answer is a draft until you take it.
 type Json = Record<string, unknown>
 const obj = (v: unknown): Json => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Json) : {})
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
@@ -75,7 +75,7 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   human: 'From you',
 }
 
-/** A machine-answered field the person answered instead (rule 9). */
+/** A machine-answered field the person answered instead. */
 export function isOverride(field: FormField): boolean {
   return field.source !== 'human' && field.origin === 'human'
 }
@@ -95,7 +95,7 @@ export function missingFromErrors(errors: readonly string[]): string[] {
   return errors.map((e) => /^(?:answers|fields)\.([^:]+):/.exec(e)?.[1]).filter((x): x is string => !!x)
 }
 
-const KEY = (programId: string) => `protoneo.review.form.${programId}`
+const KEY = (programId: string) => `panreview.review.form.${programId}`
 
 export function rememberForm(programId: string, name: string, text: string): void {
   try {

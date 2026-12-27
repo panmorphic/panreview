@@ -56,5 +56,5 @@ function parse(raw: string): Record<string, unknown> {
 }
 
 function failed(detail: string): ApiError {
-  return new ApiError({ type: 'urn:protoneo:ui:interview-stream', title: 'The interview stopped', status: 502, detail })
+  return new ApiError({ type: 'urn:panreview:ui:interview-stream', title: 'The interview stopped', status: 502, detail })
 }

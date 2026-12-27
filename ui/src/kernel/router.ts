@@ -11,7 +11,7 @@ import type { AppRegistry } from './shell/registry'
 import { withViewTransition } from './shell/viewTransition'
 
 export const UNAUTHORIZED_ROUTE = 'unauthorized'
-const SETUP_VISITED_KEY = 'protoneo.setup.visited'
+const SETUP_VISITED_KEY = 'panreview.setup.visited'
 
 function setupAlreadyVisited(): boolean {
   try {

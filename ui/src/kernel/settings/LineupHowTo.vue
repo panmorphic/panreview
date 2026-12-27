@@ -64,7 +64,7 @@ roles:
     <ol v-else class="steps">
       <li>
         <b>Find your data folder.</b> In a terminal, this prints where it is:
-        <CopyCommand command="protoneo data" />
+        <CopyCommand command="panreview data" />
       </li>
       <li>
         <b>Save a lineup file in its <code>lineups</code> folder,</b> for example <code>lineups/my-lineup.yaml</code>. It names your model
