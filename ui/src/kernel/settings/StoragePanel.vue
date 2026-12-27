@@ -1,35 +1,12 @@
 <script setup lang="ts">
-// Settings › Storage: where your work is kept, the model discovery cache, and
-// who can reach the server. Facts as ruled rows: a name, the value, and one
+// Settings › Storage: where your work is kept and who can reach the server. Facts as ruled rows: a name, the value, and one
 // line on what it means for you.
-import { computed } from 'vue'
-import { ApiError } from '../api/problem'
-import { useSettingsStore } from '../stores/settings'
 import { useSystemStore } from '../stores/system'
-import { useToastsStore } from '../stores/toasts'
-import PButton from '../ui/PButton.vue'
 import CopyCommand from './CopyCommand.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHead from './SettingsHead.vue'
 
-const settings = useSettingsStore()
 const system = useSystemStore()
-const toasts = useToastsStore()
-
-const cachedProviders = computed(() => {
-  const d = settings.raw.discovered_models
-  return typeof d === 'object' && d !== null && !Array.isArray(d) ? Object.keys(d).length : 0
-})
-
-async function refreshCache(): Promise<void> {
-  try {
-    await system.discover()
-    await settings.load()
-    toasts.push(`Refreshed the model list (${system.catalog.length} models)`, 'ok')
-  } catch (cause) {
-    toasts.push(cause instanceof ApiError ? cause.message : String(cause), 'bad')
-  }
-}
 </script>
 
 <template>
@@ -38,7 +15,7 @@ async function refreshCache(): Promise<void> {
       <template v-if="system.health?.version" #meta><span>Engine <span class="pn-mono">{{ system.health.version }}</span></span></template>
     </SettingsHead>
 
-    <SettingsGroup title="Where your work is kept" lede="Everything stays on this machine unless a lineup routes a seat to a cloud model.">
+    <SettingsGroup title="Where your work is kept" lede="Everything stays on this machine. A seat on a cloud model sends what it reads to its provider, and a related-work search sends its terms.">
       <dl class="pn-rows facts">
         <div class="fact">
           <dt>Data folder</dt>
@@ -52,14 +29,6 @@ async function refreshCache(): Promise<void> {
           <dt>Database and files</dt>
           <dd class="value pn-mono">SQLite (WAL)</dd>
           <dd class="say">Sources, runs, their append-only records, recorded model answers and exported reports.</dd>
-        </div>
-        <div class="fact">
-          <dt>Model list</dt>
-          <dd class="value pn-num">{{ system.catalog.length }} models from {{ cachedProviders }} {{ cachedProviders === 1 ? 'place' : 'places' }}</dd>
-          <dd class="say">
-            Kept in <code class="pn-mono">settings.json</code> and refreshed only when you ask.
-            <PButton size="sm" variant="ghost" icon="refresh" :loading="system.discovering" @click="refreshCache">Refresh now</PButton>
-          </dd>
         </div>
       </dl>
     </SettingsGroup>

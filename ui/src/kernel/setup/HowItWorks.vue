@@ -4,7 +4,7 @@
 // pencil, the same slip once you keep it), then where the seats run, counted
 // from the lineup in use. The human drives; this says so before anything runs.
 import { computed } from 'vue'
-import { whereOfRole, type Lineup, type Where } from '../settings/adapters'
+import { whereOf, type Lineup, type Where } from '../settings/adapters'
 import PIcon from '../ui/PIcon.vue'
 import PMaterials from '../ui/PMaterials.vue'
 import type { Where as ProvWhere } from '../ui/PProvenance.vue'
@@ -18,7 +18,7 @@ const SITES: readonly { id: Where; word: string; icon: string }[] = [
 ]
 const PROV: Readonly<Record<Where, ProvWhere>> = { machine: 'local', network: 'network', cloud: 'cloud' }
 
-const roles = computed(() => (props.lineup?.roles ?? []).map((r) => ({ ...r, where: whereOfRole(r) })))
+const roles = computed(() => (props.lineup?.roles ?? []).map((r) => ({ ...r, where: whereOf(r.locality) })))
 const count = (where: Where) => roles.value.filter((r) => r.where === where).length
 const sites = computed(() => SITES.map((s) => ({ ...s, n: count(s.id) })).filter((s) => s.n > 0 || s.id !== 'network'))
 const cloud = computed(() => count('cloud'))

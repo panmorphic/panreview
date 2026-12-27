@@ -4,10 +4,10 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import SettingsPage from './SettingsPage.vue'
 
 vi.mock('../stores/settings', () => ({
-  useSettingsStore: () => ({ status: 'idle', error: null, lineups: [], endpoints: () => ({ localhost: [], lan: [] }), pdfOptions: () => ({ do_ocr: false }), load: vi.fn() }),
+  useSettingsStore: () => ({ status: 'idle', error: null, values: null, load: vi.fn() }),
 }))
 vi.mock('../stores/system', () => ({
-  useSystemStore: () => ({ status: 'idle', error: null, health: null, checkedAt: null, subscriptions: [], lineup: null, load: vi.fn() }),
+  useSystemStore: () => ({ status: 'idle', error: null, health: null, ready: [], lineup: null, trouble: null, load: vi.fn() }),
 }))
 vi.mock('../stores/theme', () => ({ useThemeStore: () => ({ choice: 'system', density: 'roomy', size: 'default' }) }))
 
@@ -26,7 +26,7 @@ describe('SettingsPage', () => {
     Element.prototype.scrollIntoView = into
     const blank = { render: () => null }
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/settings/:section?', name: 'settings', component: blank }] })
-    await router.push('/settings/endpoints')
+    await router.push('/settings/connections')
     app = createApp({ render: () => h(SettingsPage) }).use(router)
     const host = document.createElement('div')
     app.mount(host)
@@ -35,6 +35,6 @@ describe('SettingsPage', () => {
     expect(into).not.toHaveBeenCalled()
     await frame()
     expect(into).toHaveBeenCalledOnce()
-    expect((into.mock.contexts[0] as HTMLElement).textContent).toContain('Endpoints')
+    expect((into.mock.contexts[0] as HTMLElement).textContent).toContain('Connections')
   })
 })

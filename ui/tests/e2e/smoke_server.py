@@ -35,6 +35,7 @@ async def main() -> None:
     (home / "lineups").mkdir()
     (home / "lineups" / "synthetic.yaml").write_text(LINEUP_YAML, encoding="utf-8")
     os.environ["PANREVIEW_HOME"] = str(home)
+    os.environ["LLM_BASE_URL"] = "http://127.0.0.1:9/v1"  # so the seats have a source; never called
     review = ReviewApp()
     ctx = await build_context(
         home, ScriptedLLM(default=review_respond), manifests=[review.manifest()],

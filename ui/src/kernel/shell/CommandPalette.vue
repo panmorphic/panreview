@@ -64,11 +64,10 @@ const builtIns = computed<CommandEntry[]>(() => {
 
   // Keywords are the words you would type for what a section changes.
   const settingsSections: { slug: string; title: string; keywords: string[] }[] = [
-    { slug: '', title: 'Readiness', keywords: ['check', 'health', 'status', 'gateway', 'nodes'] },
+    { slug: '', title: 'Readiness', keywords: ['check', 'health', 'status'] },
     { slug: 'models', title: 'Models and seats', keywords: ['lineup', 'panel', 'seat', 'senior', 'chair'] },
-    { slug: 'endpoints', title: 'Endpoints', keywords: ['server', 'url', 'test', 'local', 'lm studio', 'ollama', 'openai'] },
-    { slug: 'subscriptions', title: 'Subscriptions', keywords: ['sign in', 'sign out', 'login', 'account', 'claude', 'cloud'] },
-    { slug: 'documents', title: 'Documents', keywords: ['ocr', 'text recognition', 'figures', 'pdf'] },
+    { slug: 'connections', title: 'Connections', keywords: ['server', 'agent', 'url', 'key', 'sign in', 'claude', 'codex', 'copilot', 'antigravity', 'lm studio', 'ollama', 'openai'] },
+    { slug: 'documents', title: 'Documents', keywords: ['ocr', 'text recognition', 'figures', 'pdf', 'related work', 'literature', 'search'] },
     { slug: 'appearance', title: 'Appearance and density', keywords: ['theme', 'dark', 'light', 'rows', 'compact', 'roomy'] },
     { slug: 'storage', title: 'Storage', keywords: ['data folder', 'disk', 'files'] },
   ]

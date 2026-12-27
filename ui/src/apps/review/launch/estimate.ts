@@ -1,6 +1,6 @@
 // What a launch tends to take, read from the review runs that finished on this
 // server rather than from a model, and where its seats run.
-import { subscriptionFor, type Subscription } from '../../../kernel/settings/adapters'
+import { seatTrouble, sourceFor, type SeatTrouble, type Source } from '../../../kernel/settings/adapters'
 import { seatWords } from '../../../kernel/run/display'
 import type { Casting, Seat } from '../api'
 
@@ -59,18 +59,11 @@ function list(items: string[]): string {
   return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 }
 
-/** The seats of a cast on a cloud sign-in nobody holds, by the sign-in they wait on. */
-export function castSignIn(casting: Casting | null, subs: readonly Subscription[]): { name: string; seats: Seat[]; line: string } | null {
-  const waiting = castSeats(casting).map((seat) => ({ seat, sub: subscriptionFor(seat.route, subs) })).filter((x) => x.sub && !x.sub.loggedIn)
-  const first = waiting[0]?.sub
-  if (!first) return null
-  const seats = waiting.filter((x) => x.sub?.provider === first.provider).map((x) => x.seat)
-  const one = seats.length === 1
-  return {
-    name: first.name,
-    seats,
-    line: `The ${list(seats.map((s) => s.displayRole))} ${one ? 'seat runs' : 'seats run'} on ${first.name}, and this server is not signed in to it. Sign in, then start: without it ${one ? 'that seat fails' : 'they fail'} and the panel stops short.`,
-  }
+/** What keeps seats of a cast from running, and which seats those are. */
+export function castTrouble(casting: Casting | null, sources: readonly Source[]): { trouble: SeatTrouble; seats: Seat[] } | null {
+  const seats = castSeats(casting)
+  const trouble = seatTrouble(seats.map((s) => s.route), sources)
+  return trouble ? { trouble, seats: seats.filter((s) => ![undefined, 'ready', 'unchecked'].includes(sourceFor(s.route, sources)?.state)) } : null
 }
 
 /** Who sits, as the review page will count them: "4 panelists, a synthesizer and a

@@ -62,7 +62,7 @@ const askLead = (lead: AskLead) => void ask(lead.question, lead.about)
 
 watch(() => props.passage, () => (detached.value = false))
 watch(() => props.store.current?.conversation_id, () => (current.value = null))
-watch(() => props.store.status, (s) => s === 'ready' && void system.loadSummary(), { immediate: true })
+watch(() => props.store.status, (s) => s === 'ready' && void system.ensure(), { immediate: true })
 
 function excerpt(text: string): string {
   return text.length > 140 ? `${text.slice(0, 139)}…` : text
@@ -163,7 +163,7 @@ defineExpose({ focus, step })
           </p>
           <PProvenance who="Reader" :model="model" :where="where(null)" />
         </div>
-        <ReaderStopped :where="where(null)" />
+        <ReaderStopped :model="model" />
         <AskStarts :review="review" :any="any" :noun="noun()" @ask="askLead" />
       </div>
 

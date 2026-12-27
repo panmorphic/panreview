@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Band } from './record'
+import { places } from '../../../kernel/run/places'
 import { signature } from './trail'
+
+places.value = { local: 'local', gpu: 'network', codex: 'cloud', claude: 'cloud' }
 
 const band = (models: Band['models'], tokens = 0, seconds = 0): Band => ({ id: 'panel', label: 'Panel', owner: 'machine', events: [], top: [], models, tokens, seconds })
 

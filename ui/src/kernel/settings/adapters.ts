@@ -1,7 +1,6 @@
-// Shapes for the system surfaces (health, models and lineup, providers,
-// settings) and the one place that maps server bodies onto them. The server
-// returns loosely typed dicts for these routes, so every field is read
-// defensively.
+// Shapes for the system surfaces (health, model sources, the lineup) and the one
+// place that maps server bodies onto them.
+import type { components } from '../api/schema'
 
 export interface LineupRole {
   role: string
@@ -19,176 +18,57 @@ export interface Lineup {
   roles: LineupRole[]
 }
 
-export interface CatalogModel {
-  id: string
-  label: string
-  provider: string
-  locality: string
-  family: string
-  contextWindow: number | null
-  capabilities: string[]
-  available: boolean | null
-  requiresLogin: boolean
-  loggedIn: boolean | null
-}
+export type Connections = components['schemas']['Connections']
+export type ServerView = components['schemas']['ServerView']
+export type AgentView = components['schemas']['AgentView']
 
-export interface Endpoint {
-  id: string
-  name: string
-  url: string
-  type: string
-  enabled: boolean
-  location: string
-}
-
-export interface Subscription {
-  provider: string
-  name: string
-  loggedIn: boolean
-  account: string | null
-  plan: string | null
-  expiresAt: string | null
-  /** A v0.2 provider entry; its login route no longer exists. */
-  legacy: boolean
-  enabled: boolean
-  experimental: boolean
-  hint: string | null
-  /** The terminal command for a login this machine's own CLI holds. */
-  loginCommand: string | null
-  routePrefix: string | null
-}
-
-export interface GatewayHealth {
-  /** `unset`: the server was given no gateway; `unreachable`: it was given one it cannot use. */
+export interface ModelHealth {
+  /** Whether seats can be filled. `unset`: no model source at all; `unreachable`: none answers. */
   state: 'ok' | 'degraded' | 'unreachable' | 'unset' | 'unknown'
   detail: string | null
+  /** What keeps seats of the lineup in use from their models, one line each. */
+  errors: string[]
 }
 
 export interface SystemHealth {
   status: string
   version: string
-  gateway: GatewayHealth
+  models: ModelHealth
 }
 
 type Json = Record<string, unknown>
 const obj = (v: unknown): Json => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Json) : {})
 const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d)
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+
+const HEALTH: Readonly<Record<string, ModelHealth['state']>> = { ok: 'ok', degraded: 'degraded', unavailable: 'unreachable', unset: 'unset' }
 
 export function toHealth(body: unknown): SystemHealth {
   const o = obj(body)
   const g = obj(o.gateway)
-  const state = str(g.state, 'unknown')
-  const detail = typeof g.detail === 'string' ? g.detail : null
   return {
     status: str(o.status, 'unknown'),
     version: str(o.version),
-    gateway: {
-      // The server says `unavailable` both when it was given no gateway and when the one it has fails.
-      // A lineup names the gateway, so a lineup file that is not there means no gateway was given.
-      state:
-        state === 'ok' || state === 'degraded' || state === 'unreachable'
-          ? state
-          : state === 'unavailable'
-            ? /^no (gateway\b|lineup file at )/i.test(detail ?? '')
-              ? 'unset'
-              : 'unreachable'
-            : 'unknown',
-      detail,
-    },
+    models: { state: HEALTH[str(g.state)] ?? 'unknown', detail: str(g.detail) || null, errors: list(g.errors).map(String) },
   }
 }
 
-export function toLineup(raw: unknown): Lineup | null {
-  const o = obj(raw)
-  if (!o.name) return null
-  const roles = Object.entries(obj(o.roles)).map(([role, v]) => {
-    const r = obj(v)
-    return {
-      role,
-      modelKey: str(r.model_key),
-      route: str(r.route),
-      node: str(r.node),
-      family: str(r.family),
-      contextWindow: num(r.context_window),
-      thinking: r.thinking === true,
-      locality: str(r.locality, /^(codex|claude)\//.test(str(r.route)) ? 'cloud' : 'lan'),
-    }
-  })
-  return { name: str(o.name), roles }
-}
-
-export function toCatalogModel(raw: unknown): CatalogModel {
-  const o = obj(raw)
-  const id = str(o.id, str(o.model_id, str(o.name)))
+/** The lineup in use, from the readiness list of lineup files. */
+export function toLineup(found: components['schemas']['LineupSummary'] | undefined): Lineup | null {
+  if (!found) return null
   return {
-    id,
-    label: str(o.display_name, str(o.label, id)),
-    provider: str(o.provider, str(o.provider_id, str(o.endpoint))),
-    locality: str(o.locality, str(o.location, 'unknown')),
-    family: str(o.family),
-    contextWindow: num(o.context_window) ?? num(o.context_length),
-    capabilities: list(o.capabilities).map(String),
-    available: typeof o.available === 'boolean' ? o.available : null,
-    requiresLogin: o.requires_login === true,
-    loggedIn: typeof o.logged_in === 'boolean' ? o.logged_in : null,
+    name: found.name,
+    roles: (found.roles ?? []).map((r) => ({
+      role: r.role,
+      modelKey: r.model_key,
+      route: r.route,
+      node: r.node,
+      family: r.family,
+      contextWindow: r.context_window ?? null,
+      thinking: r.thinking,
+      locality: r.locality,
+    })),
   }
-}
-
-export function toModels(body: unknown): { lineup: Lineup | null; catalog: CatalogModel[] } {
-  const o = obj(body)
-  const catalog = Array.isArray(o.catalog) ? o.catalog : list(obj(o.catalog).models)
-  return { lineup: toLineup(o.lineup), catalog: catalog.map(toCatalogModel) }
-}
-
-export function toProviders(body: unknown): { endpoints: Endpoint[]; subscriptions: Subscription[] } {
-  const o = obj(body)
-  return {
-    endpoints: list(o.endpoints).map((raw) => {
-      const e = obj(raw)
-      return {
-        id: str(e.id),
-        name: str(e.display_name, str(e.id)),
-        url: str(e.url),
-        type: str(e.type),
-        enabled: e.enabled === true,
-        location: str(e.location),
-      }
-    }),
-    subscriptions: list(o.subscriptions).map((raw) => {
-      const s = obj(raw)
-      return {
-        provider: str(s.provider),
-        name: str(s.display_name, str(s.provider)),
-        loggedIn: s.logged_in === true,
-        account: typeof s.account_email === 'string' ? s.account_email : null,
-        plan: typeof s.plan === 'string' ? s.plan : null,
-        expiresAt: typeof s.expires_at === 'string' ? s.expires_at : null,
-        legacy: 'oauth_experimental' in s || 'connection_hint' in s,
-        enabled: s.oauth_enabled !== false,
-        experimental: s.oauth_experimental === true,
-        hint: typeof s.connection_hint === 'string' ? s.connection_hint : null,
-        loginCommand: typeof s.login_command === 'string' ? s.login_command : null,
-        routePrefix: typeof s.route_prefix === 'string' ? s.route_prefix : null,
-      }
-    }),
-  }
-}
-
-/** Groups lineup roles by the node that serves them, for readiness views. */
-export function nodesOf(lineup: Lineup | null): { node: string; models: { key: string; route: string; roles: string[]; thinking: boolean }[] }[] {
-  const nodes = new Map<string, Map<string, { key: string; route: string; roles: string[]; thinking: boolean }>>()
-  for (const r of lineup?.roles ?? []) {
-    const node = r.node || r.route.split('/')[0] || 'unknown'
-    const models = nodes.get(node) ?? new Map()
-    const m = models.get(r.route) ?? { key: r.modelKey, route: r.route, roles: [], thinking: false }
-    m.roles.push(r.role)
-    m.thinking ||= r.thinking
-    models.set(r.route, m)
-    nodes.set(node, models)
-  }
-  return [...nodes].map(([node, models]) => ({ node, models: [...models.values()] }))
 }
 
 /** "edge/ornith1.5-35b-moe-q4km" → "ornith1.5-35b-moe-q4km". */
@@ -260,76 +140,123 @@ export const WHERE_LABEL: Readonly<Record<Where, string>> = {
   cloud: 'Cloud',
 }
 
-const LOOPBACK = /^(localhost|local|127\.0\.0\.1|::1)$/i
-
-/** A lineup role runs on this machine, on another node of the local network, or in the cloud. */
-export function whereOfRole(r: Pick<LineupRole, 'node' | 'locality'>): Where {
-  if (r.locality === 'cloud') return 'cloud'
-  if (LOOPBACK.test(r.node) || r.locality === 'localhost') return 'machine'
-  return 'network'
+/** The server's word for where a model runs, as the page says it. */
+export function whereOf(locality: string): Where {
+  return locality === 'local' ? 'machine' : locality === 'lan' ? 'network' : 'cloud'
 }
 
-/** A model server's `location` setting ("localhost" or "lan"). */
-export function whereOfEndpoint(location: string): Where {
-  return location === 'localhost' ? 'machine' : 'network'
-}
-
-/** The subscription a cloud route signs in through: by its route prefix, else by provider name. */
-export function subscriptionFor(route: string, subs: readonly Subscription[]): Subscription | null {
-  const live = subs.filter((s) => !s.legacy)
-  const byPrefix = live.find((s) => s.routePrefix && route.startsWith(s.routePrefix))
-  if (byPrefix) return byPrefix
-  const head = route.includes('/') ? route.slice(0, route.indexOf('/')) : ''
-  return head ? (live.find((s) => s.provider.toLowerCase().includes(head.toLowerCase())) ?? null) : null
-}
-
-/** A cloud sign-in that some of these routes run on but nobody has signed in to, and how many wait on it. */
-export interface SignInWanted {
-  provider: string
+/** A model server or a coding agent: the place a seat's model comes from. */
+export interface Source {
+  id: string
   name: string
+  kind: 'server' | 'agent'
+  where: Where
+  state: ServerView['state'] | AgentView['state']
+  detail: string | null
+  models: number
+  /** The terminal command that signs an agent in. */
+  signIn: string | null
+}
+
+/** How a source stands, as its lamp and a word. */
+export const STANDING: Readonly<Record<Source['state'], { status: string; label: string }>> = {
+  ready: { status: 'ready', label: 'Ready' },
+  unchecked: { status: 'pending', label: 'Not asked yet' },
+  signed_out: { status: 'awaiting_human', label: 'Not signed in' },
+  missing: { status: 'skipped', label: 'Not installed' },
+  failed: { status: 'failed', label: 'Does not answer' },
+  off: { status: 'skipped', label: 'Switched off' },
+}
+
+/** The server the environment names, whose routes carry no prefix. */
+const ENVIRONMENT = 'environment'
+
+export function sourcesOf(c: Connections | null): Source[] {
+  return [
+    ...(c?.servers ?? []).map((s): Source => ({ id: s.id, name: s.name, kind: 'server', where: whereOf(s.locality), state: s.state, detail: s.detail ?? null, models: s.models ?? 0, signIn: null })),
+    ...(c?.agents ?? []).map((a): Source => ({ id: a.id, name: a.name, kind: 'agent', where: whereOf(a.locality), state: a.state, detail: a.detail ?? null, models: a.models ?? 0, signIn: a.sign_in || null })),
+  ]
+}
+
+/** The source a route goes to: the one its prefix names, else the environment's server. */
+export function sourceFor(route: string, sources: readonly Source[]): Source | null {
+  const head = route.split('/', 1)[0]
+  return sources.find((s) => s.id === head && s.id !== ENVIRONMENT) ?? sources.find((s) => s.id === ENVIRONMENT) ?? null
+}
+
+/** Sources that answered and have a model to give. */
+export const readySources = (sources: readonly Source[]): Source[] => sources.filter((s) => s.state === 'ready' && s.models > 0)
+
+export interface SourceSeats {
+  /** Null when nothing in Settings serves these seats' routes. */
+  source: Source | null
+  where: Where
+  models: { route: string; name: string; roles: LineupRole[] }[]
+}
+
+const ORDER: Record<Where, number> = { machine: 0, network: 1, cloud: 2 }
+
+/** The lineup seen from where its models come from: each source, its models and the seats on each. */
+export function lineupSources(lineup: Lineup | null, sources: readonly Source[]): SourceSeats[] {
+  const out = new Map<string, SourceSeats>()
+  for (const r of lineup?.roles ?? []) {
+    const source = sourceFor(r.route, sources)
+    const key = source?.id ?? ''
+    const group = out.get(key) ?? { source, where: source?.where ?? whereOf(r.locality), models: [] }
+    let model = group.models.find((m) => m.route === r.route)
+    if (!model) group.models.push((model = { route: r.route, name: modelName(r.route) || r.modelKey, roles: [] }))
+    model.roles.push(r)
+    out.set(key, group)
+  }
+  return [...out.values()].sort((a, b) => ORDER[a.where] - ORDER[b.where])
+}
+
+/** The one thing that keeps seats from their models, and where to put it right. */
+export interface SeatTrouble {
+  title: string
+  why: string
+  to: string
+  action: string
+  /** How many seats wait on it. */
   seats: number
 }
 
-export function signInsWanted(routes: readonly string[], subs: readonly Subscription[]): SignInWanted[] {
-  const out = new Map<string, SignInWanted>()
+const CONNECTIONS = { to: '/settings/connections', action: 'Open connections' }
+const seatsWord = (n: number, one: string, many: string) => `${n} ${n === 1 ? `seat ${one}` : `seats ${many}`}`
+
+function sourceTrouble(source: Source | null, seats: number): SeatTrouble | null {
+  if (!source) return { title: 'Choose another model', why: `${seatsWord(seats, 'names a model', 'name models')} that no server or agent in Settings has.`, to: '/settings/models', action: 'Open models', seats }
+  const runs = `${seatsWord(seats, 'runs', 'run')} on ${source.name}`
+  switch (source.state) {
+    case 'signed_out':
+      return { title: `Sign in to ${source.name}`, why: `${runs}, and it is not signed in. Run ${source.signIn} in a terminal, then check again.`, ...CONNECTIONS, seats }
+    case 'missing':
+      return { title: `Install ${source.name}`, why: `${runs}, and it is not installed on this machine.`, ...CONNECTIONS, seats }
+    case 'off':
+      return { title: `Switch on ${source.name}`, why: `${runs}, and it is switched off.`, ...CONNECTIONS, seats }
+    case 'failed':
+      return { title: `${source.kind === 'server' ? 'Start' : 'Check'} ${source.name}`, why: `${runs}, and it does not answer.${source.detail ? ` ${source.detail}` : ''}`, ...CONNECTIONS, seats }
+    default:
+      return null
+  }
+}
+
+/** What keeps seats on these routes from running, the source most seats wait on first. */
+export function seatTrouble(routes: readonly string[], sources: readonly Source[]): SeatTrouble | null {
+  const seats = new Map<Source | null, number>()
   for (const route of routes) {
-    const sub = subscriptionFor(route, subs)
-    if (!sub || sub.loggedIn) continue
-    const m = out.get(sub.provider) ?? { provider: sub.provider, name: sub.name, seats: 0 }
-    m.seats += 1
-    out.set(sub.provider, m)
+    const source = sourceFor(route, sources)
+    seats.set(source, (seats.get(source) ?? 0) + 1)
   }
-  return [...out.values()]
+  return [...seats].map(([source, n]) => sourceTrouble(source, n)).filter((t) => t !== null).sort((a, b) => b.seats - a.seats)[0] ?? null
 }
 
-export interface NodeModel {
-  route: string
-  name: string
-  roles: LineupRole[]
-}
-
-export interface LineupNode {
-  node: string
-  where: Where
-  models: NodeModel[]
-}
-
-/** The lineup seen from the machines: each node, where it runs, its models and the seats on each. */
-export function lineupNodes(lineup: Lineup | null): LineupNode[] {
-  const nodes = new Map<string, LineupNode>()
-  for (const r of lineup?.roles ?? []) {
-    const id = r.node || r.route.split('/')[0] || 'unknown'
-    const node = nodes.get(id) ?? { node: id, where: whereOfRole(r), models: [] }
-    let model = node.models.find((m) => m.route === r.route)
-    if (!model) {
-      model = { route: r.route, name: modelName(r.route) || r.modelKey, roles: [] }
-      node.models.push(model)
-    }
-    model.roles.push(r)
-    nodes.set(id, node)
-  }
-  const order: Record<Where, number> = { machine: 0, network: 1, cloud: 2 }
-  return [...nodes.values()].sort((a, b) => order[a.where] - order[b.where])
+/** The lineup's own trouble: a source that is not ready, else what the server says about its models. */
+export function lineupTrouble(lineup: Lineup | null, sources: readonly Source[], health: ModelHealth | null | undefined): SeatTrouble | null {
+  if (!lineup) return null
+  const found = seatTrouble(lineup.roles.map((r) => r.route), sources)
+  const [first] = health?.errors ?? []
+  return found ?? (first ? { title: 'Choose another model', why: `${first}.`, to: '/settings/models', action: 'Open models', seats: health!.errors.length } : null)
 }
 
 type SeatRoute = Pick<LineupRole, 'role' | 'route' | 'thinking'>

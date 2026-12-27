@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { elapsedSeconds, eventText, groupViolations, modelWhere, runWords, seatWords, streamProse, turnFailure, turnTitle, turnVerb } from './display'
+import { elapsedSeconds, eventText, groupViolations, runWords, seatWords, streamProse, turnFailure, turnTitle, turnVerb } from './display'
 
 describe('runWords', () => {
   it('keeps a raw exception out of the headline', () => {
@@ -30,15 +30,6 @@ describe('runWords', () => {
   })
 })
 
-describe('modelWhere', () => {
-  it('reads the node a route names', () => {
-    expect(modelWhere('claude/claude-sonnet-5-5')).toBe('cloud')
-    expect(modelWhere('gpu/qwopus3.8-27b')).toBe('network')
-    expect(modelWhere('localhost/qwen3')).toBe('local')
-    expect(modelWhere(null)).toBeNull()
-  })
-})
-
 describe('groupViolations', () => {
   it('folds one problem about many names into one line, with where it was found', () => {
     const tail = " is not a participant; use a label shown in the ledger, such as 'Panelist A'"
@@ -61,13 +52,10 @@ describe('streamProse', () => {
 })
 
 describe('turnFailure', () => {
-  it('names the missing sign-in and points at subscriptions', () => {
-    const f = turnFailure('LoginRequired: log in with your ChatGPT subscription to use codex/ models')
-    expect(f.says).toBe("This seat's model needs your ChatGPT sign-in.")
-    expect(f.fix?.to).toBe('/settings/subscriptions')
-    expect(f.detail).toContain('LoginRequired')
-    expect(turnFailure('LoginRequired: the ChatGPT login could not be refreshed; log in again (400)').says).toBe("Your ChatGPT sign-in for this seat's model has expired.")
-    expect(turnFailure('LoginRequired: Claude is not logged in on this machine. Run `claude auth login`, then retry.').says).toContain('your Claude sign-in')
+  it('sends a seat whose agent is signed out, or whose model did not answer, to the connections', () => {
+    const said = turnFailure('LoginRequired: Codex is not signed in. Run `codex login`, then retry.')
+    expect([said.says, said.fix?.to]).toEqual(["This seat's agent is not signed in.", '/settings/connections'])
+    expect(turnFailure('GatewayUnavailable: LM Studio does not answer').fix?.to).toBe('/settings/connections')
   })
 
   it('says other exceptions plainly and keeps prose as it is', () => {

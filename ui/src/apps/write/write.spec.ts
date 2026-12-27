@@ -83,8 +83,8 @@ describe('Write presentation contracts', () => {
   it('says what a turn without an edit reported, never its bare status', () => {
     expect(outcomeNote('completed')).toBeNull()
     expect(outcomeNote(null)).toBeNull()
-    expect(outcomeNote('nothing_to_change')).toBe('The writer reported: Nothing to change.')
-    expect(outcomeNote('The abstract is already two sentences.')).toBe('The writer reported: The abstract is already two sentences.')
+    expect(outcomeNote('nothing_to_change')).toBe('The turn ended: Nothing to change.')
+    expect(outcomeNote('The abstract is already two sentences.')).toBe('The turn ended: The abstract is already two sentences.')
   })
 
   it('says why a turn stopped in one sentence, keeping the whole print aside', () => {

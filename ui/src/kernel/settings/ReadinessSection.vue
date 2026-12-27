@@ -1,151 +1,69 @@
 <script setup lang="ts">
-// Settings › Readiness: the machines you drive: the gateway asked when you check, the rest read from it. When something
-// waits on you it leads as the one decision, with why; then every check as a
-// ruled row in plain words, with what the server said folded underneath.
+// Settings › Readiness: whether every seat can reach its model. What waits on you leads as
+// the one decision, with why; then each server and agent the lineup uses, and figure
+// reading, as ruled rows in plain words with what was said folded underneath.
 import { computed, ref } from 'vue'
-import { useSettingsStore } from '../stores/settings'
+import { ApiError } from '../api/problem'
 import { useSystemStore } from '../stores/system'
+import { useToastsStore } from '../stores/toasts'
 import PButton from '../ui/PButton.vue'
 import PDecision from '../ui/PDecision.vue'
 import PStatus from '../ui/PStatus.vue'
 import PWorking from '../ui/PWorking.vue'
 import { formatWhen } from '../ui/status'
-import { lineupNodes, modelName, signInsWanted, subscriptionFor, whereOfRole, WHERE_LABEL } from './adapters'
-import { GATEWAY_LABEL, gatewayFix, gatewaySays, gatewayWhere } from './gateway'
+import { lineupSources, modelName, STANDING, WHERE_LABEL } from './adapters'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHead from './SettingsHead.vue'
 
 const system = useSystemStore()
-const settings = useSettingsStore()
+const toasts = useToastsStore()
 
-const checking = computed(() => system.status === 'loading' || system.discovering)
+const checking = computed(() => system.status === 'loading' || system.checking)
 
 interface Check {
   id: string
   name: string
   where: string | null
   detail: string
-  status: 'ready' | 'failed' | 'paused' | 'pending' | 'awaiting_human'
+  status: string
   statusLabel: string
   raw: string | null
-  latencyMs: number | null
 }
 
-const gateway = computed(() => system.health?.gateway ?? { state: 'unknown' as const, detail: null })
-const nodes = computed(() => lineupNodes(system.lineup))
-/** Whether any seat reaches its model through the gateway; with no lineup yet, the gateway is all there is. */
-const gatewaySeats = computed(() => !system.lineup || system.lineup.roles.some((r) => whereOfRole(r) !== 'cloud'))
-
-// Cloud sign-ins the lineup routes seats through but nobody has signed in to.
-const missingSignIns = computed(() => signInsWanted(system.lineup?.roles.map((r) => r.route) ?? [], system.subscriptions))
-
-const foundWords = (n: number) => (n ? `${n} ${n === 1 ? 'model' : 'models'} found on them` : 'no models found on them yet')
-
 const checks = computed<Check[]>(() => {
-  const g = gateway.value
-  const gw = { where: gatewayWhere(g) }
-  const out: Check[] = [
-    {
-      id: 'gateway',
-      name: 'Model gateway',
-      where: gw.where ? WHERE_LABEL[gw.where] : null,
-      detail: gatewaySays(g, system.lineup),
-      status: g.state === 'ok' ? 'ready' : g.state === 'degraded' ? 'paused' : g.state === 'unreachable' ? 'failed' : 'pending',
-      statusLabel: GATEWAY_LABEL[g.state],
-      raw: g.detail,
-      latencyMs: system.latencies.health,
-    },
-  ]
-
-  for (const n of nodes.value) {
+  const out = lineupSources(system.lineup, system.sources).map((n): Check => {
     const seats = n.models.reduce((sum, m) => sum + m.roles.length, 0)
-    const models = n.models.map((m) => m.name).join(', ')
-    const subs = n.where === 'cloud' ? n.models.map((m) => subscriptionFor(m.route, system.subscriptions)) : []
-    const needsSignIn = subs.some((s) => s && !s.loggedIn)
-    // Cloud seats run on their subscription, not through the gateway.
-    const down = g.state === 'unreachable' && n.where !== 'cloud'
-    out.push({
-      id: `node:${n.node}`,
-      name: n.node,
+    const standing = n.source ? STANDING[n.source.state] : { status: 'failed', label: 'Not in Settings' }
+    return {
+      id: `source:${n.source?.id ?? ''}`,
+      name: n.source?.name ?? 'No source',
       where: WHERE_LABEL[n.where],
-      detail: `Runs ${models} for ${seats} ${seats === 1 ? 'seat' : 'seats'}${n.where === 'cloud' ? '' : ', reached through the model gateway'}.`,
-      status: down ? 'failed' : needsSignIn ? 'awaiting_human' : 'ready',
-      statusLabel: down ? 'Unreachable: gateway down' : needsSignIn ? 'Needs your sign-in' : n.where === 'cloud' ? 'Signed in' : 'Ready',
-      raw: n.models.map((m) => m.route).join('\n'),
-      // Read from the lineup through the gateway, not timed on its own.
-      latencyMs: null,
-    })
-  }
-
-  const live = system.subscriptions.filter((s) => !s.legacy)
-  const signedIn = live.filter((s) => s.loggedIn)
-  out.push({
-    id: 'subscriptions',
-    name: 'Cloud sign-ins',
-    where: 'Cloud',
-    detail: signedIn.length ? `Signed in to ${signedIn.map((s) => s.name).join(', ')}.` : 'None yet. They are optional: local models work without them.',
-    status: signedIn.length ? 'ready' : 'pending',
-    statusLabel: signedIn.length ? `${signedIn.length} of ${live.length} signed in` : 'None signed in',
-    raw: null,
-    latencyMs: system.latencies.providers,
+      detail: `Runs ${n.models.map((m) => m.name).join(', ')} for ${seats} ${seats === 1 ? 'seat' : 'seats'}.`,
+      status: standing.status,
+      statusLabel: standing.label,
+      raw: [n.source?.detail, ...n.models.map((m) => m.route)].filter(Boolean).join('\n'),
+    }
   })
-
-  const eps = [...settings.endpoints().localhost, ...settings.endpoints().lan]
-  const on = eps.filter((e) => e.enabled).length
-  out.push({
-    id: 'endpoints',
-    name: 'Model servers',
-    where: null,
-    detail: eps.length
-      ? `${on} of ${eps.length} ${eps.length === 1 ? 'server is' : 'servers are'} switched on; ${foundWords(system.catalog.length)}.`
-      : 'No local servers listed; seats reach their models through the gateway.',
-    status: on ? 'ready' : 'pending',
-    statusLabel: on ? `${on} on` : 'None on',
-    raw: null,
-    latencyMs: null,
-  })
-
   const vision = system.lineup?.roles.find((r) => r.role === 'vision')?.route ?? null
   out.push({
     id: 'vision',
     name: 'Figure reading',
     where: null,
     detail: vision ? `${modelName(vision)} describes figures and equations as sources come in.` : 'No vision seat in the lineup, so figures keep a placeholder.',
-    status: vision ? 'ready' : 'pending',
+    status: vision ? 'ready' : 'skipped',
     statusLabel: vision ? 'Ready' : 'Not set up',
     raw: vision,
-    latencyMs: null,
   })
   return out
 })
 
-const unchecked = computed(() => gateway.value.state === 'unknown')
-const unset = computed(() => checks.value.filter((c) => c.status === 'pending' && c.id !== 'gateway'))
-const trouble = computed(() => checks.value.filter((c) => c.status !== 'ready' && c.status !== 'pending'))
-const names = (list: Check[]): string =>
-  list.length < 2 ? (list[0]?.name ?? '') : `${list.slice(0, -1).map((c) => c.name).join(', ')} and ${list.at(-1)!.name}`
+const unasked = computed(() => checks.value.filter((c) => c.status === 'pending'))
 
 const decision = computed(() => {
-  const fix = gatewayFix(gateway.value)
-  if (fix && gatewaySeats.value) return { state: 'blocked' as const, ...fix }
-  if (!system.lineup)
-    return {
-      state: 'waiting' as const,
-      title: 'Put a lineup in use',
-      why: 'No lineup is in use, so no seat has a model. The server reads a lineup file when it starts; Models shows how, step by step.',
-      to: '/settings/models',
-      action: 'Show me how',
-    }
-  const [first] = missingSignIns.value
-  if (first)
-    return {
-      state: 'waiting' as const,
-      title: `Sign in to ${first.name}`,
-      why: `${first.seats} ${first.seats === 1 ? 'seat runs' : 'seats run'} on its models and ${first.seats === 1 ? 'waits' : 'wait'} on your sign-in.`,
-      to: '/settings/subscriptions',
-      action: 'Open subscriptions',
-    }
-  return null
+  if (system.lineup) return system.trouble ? { state: 'blocked' as const, ...system.trouble } : null
+  return system.ready.length
+    ? { state: 'waiting' as const, title: 'Choose a model', why: 'A model is ready, and no seat uses it yet.', to: '/settings/models', action: 'Choose a model' }
+    : { state: 'waiting' as const, title: 'Connect a model', why: 'No server or agent has offered a model yet, so nothing can run.', to: '/settings/connections', action: 'Open connections' }
 })
 
 const lastChecked = computed(() => {
@@ -161,7 +79,12 @@ const outcome = ref('')
 async function checkAgain(): Promise<void> {
   const before = new Map(checks.value.map((c) => [c.id, c.statusLabel]))
   outcome.value = ''
-  await Promise.all([system.recheck(), settings.load()])
+  try {
+    await system.check(system.sources.some((x) => x.kind === 'agent'))
+  } catch (cause) {
+    toasts.push(cause instanceof ApiError ? (cause.detail ?? cause.message) : String(cause), 'bad')
+    return
+  }
   const moved = checks.value.filter((c) => before.get(c.id) !== c.statusLabel)
   const [one] = moved
   outcome.value = !one
@@ -184,24 +107,17 @@ async function checkAgain(): Promise<void> {
       </template>
     </SettingsHead>
 
-    <PWorking v-if="checking" label="Asking the gateway, each node and the providers" phase="Checking" />
+    <PWorking v-if="checking" label="Asking each server and agent" phase="Checking" />
     <PDecision v-else-if="decision" :title="decision.title" :state="decision.state">
       {{ decision.why }}
       <template #primary>
-        <PButton v-if="decision.to" variant="primary" :to="decision.to">{{ decision.action }}</PButton>
-        <PButton v-else variant="primary" to="/setup">Open the setup guide</PButton>
+        <PButton variant="primary" :to="decision.to">{{ decision.action }}</PButton>
       </template>
     </PDecision>
     <p v-else class="verdict">
-      <PStatus v-if="trouble.length" status="paused" :label="`${trouble.length} ${trouble.length === 1 ? 'check needs' : 'checks need'} a look`" />
-      <PStatus v-else-if="unchecked" status="pending" label="Not checked yet" />
-      <PStatus v-else status="ready" label="Everything answers" />
-      <span class="pn-muted">
-        <template v-if="trouble.length">{{ names(trouble) }}: the {{ trouble.length === 1 ? 'row says' : 'rows say' }} what the server reported.</template>
-        <template v-else-if="unchecked">Check again asks the gateway, each node and the providers.</template>
-        <template v-else-if="unset.length">Not set up: {{ names(unset) }}. Nothing in use waits on {{ unset.length === 1 ? 'it' : 'them' }}.</template>
-        <template v-else>All <span class="pn-num">{{ checks.length }}</span> checks passed. Nothing here waits on you.</template>
-      </span>
+      <PStatus v-if="unasked.length" status="pending" label="Not asked yet" />
+      <PStatus v-else status="ready" label="Every seat has its model" />
+      <span class="pn-muted">{{ unasked.length ? 'Check again asks each server and agent for its models.' : 'Nothing here waits on you.' }}</span>
     </p>
 
     <SettingsGroup title="Checks" :count="checks.length" lede="What the machines answered, in plain words. Open a row for what the server said.">
@@ -210,19 +126,16 @@ async function checkAgain(): Promise<void> {
           <span class="pn-sign pn-sign--pencil" aria-hidden="true" />
           <div class="what">
             <p class="name">
-              <b :class="{ 'pn-mono': c.id.startsWith('node:') }">{{ c.name }}</b>
+              <b>{{ c.name }}</b>
               <span v-if="c.where" class="where">{{ c.where }}</span>
             </p>
             <p class="detail">{{ c.detail }}</p>
             <details v-if="c.raw" class="raw">
-              <summary>What the server said</summary>
+              <summary>Its routes, and what it said</summary>
               <pre class="pn-mono">{{ c.raw }}</pre>
             </details>
           </div>
           <PStatus :status="c.status" :label="c.statusLabel" class="state" />
-          <span class="lat pn-mono pn-num" :title="c.latencyMs !== null ? `Answered in ${c.latencyMs} ms` : 'Not timed'">
-            {{ c.latencyMs !== null ? `${c.latencyMs} ms` : '–' }}
-          </span>
         </li>
       </ul>
     </SettingsGroup>

@@ -1,7 +1,8 @@
 // Whose move a session is on, read from its turns and your verdicts: an edit
-// the writer finished waits for you until you keep it or set it aside. The
+// the writer finished waits for you, and changes nothing, until you keep it. The
 // session page reads the full turns; the list reads the server's summary.
 import type { AppWaitingItem } from '../../kernel/shell/registry'
+import { toolAct } from './steps'
 import type { TurnBrief, WriteSessionSummary, WriteTurn } from './store'
 
 export type SessionLane = 'yours' | 'work' | 'done'
@@ -41,19 +42,19 @@ export function isLive(turn: WriteTurn): boolean {
   return LIVE.has(turn.status)
 }
 
-/** A settled turn that left changes in the workspace, finished or not. */
+/** A settled turn that proposes changes, finished or not. */
 export function proposesEdit(turn: WriteTurn): boolean {
   return !isLive(turn) && turn.changed_files.length > 0
 }
 
-const SETTLED = new Set(['completed', 'complete', 'succeeded', 'success', 'ok', 'done', 'failed', 'timed_out', 'cancelled'])
+const SETTLED = new Set(['completed', 'complete', 'succeeded', 'success', 'ok', 'done', 'finished', 'failed', 'timed_out', 'cancelled'])
 
-/** What the writer's receipt said beyond its status, in words; null when it only restates the status. */
+/** What was said about the turn's end beyond its status, in words; null when it only restates the status. */
 export function outcomeNote(outcome: string | null | undefined): string | null {
   const said = outcome?.trim()
   if (!said || SETTLED.has(said.toLowerCase())) return null
   const words = /^[a-z][a-z0-9_]*$/.test(said) ? said.replaceAll('_', ' ') : said
-  return `The writer reported: ${words.charAt(0).toUpperCase()}${words.slice(1)}${/[.!?]$/.test(words) ? '' : '.'}`
+  return `The turn ended: ${words.charAt(0).toUpperCase()}${words.slice(1)}${/[.!?]$/.test(words) ? '' : '.'}`
 }
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g')
@@ -139,10 +140,6 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 
 /** The writer's latest step, in words, from its event stream. */
 export function writerPhase(body: Record<string, unknown> | undefined): string | null {
-  if (!body) return null
-  const tool = typeof body.toolName === 'string' ? body.toolName.replaceAll('_', ' ') : null
-  if (body.type === 'tool_execution_start' && tool) return `Using ${tool}`
-  if (body.type === 'tool_execution_end' && tool) return `Finished ${tool}`
-  if (body.type === 'session') return 'Opening the workspace'
-  return null
+  if (body?.type === 'tool') return toolAct(body)
+  return body?.type === 'thought' ? 'Thinking' : body?.type === 'said' ? 'Writing' : null
 }

@@ -1,25 +1,23 @@
 <script setup lang="ts">
-// Before the first question: when the gateway does not let the server through,
-// a reader seat that is not in the cloud cannot answer, so the panel says so
-// with the one thing to do. A cloud seat reaches its model directly.
+// Before the first question: when the reader seat's model cannot answer, the panel says so
+// with the one thing to do.
 import { computed } from 'vue'
+import { seatTrouble } from '../settings/adapters'
 import { useSystemStore } from '../stores/system'
 import PButton from '../ui/PButton.vue'
-import type { Where } from '../ui/PProvenance.vue'
-import { answerFailure } from './answer'
 
-const props = defineProps<{ where: Where | null }>()
+const props = defineProps<{ model: string | null }>()
 const system = useSystemStore()
 const stopped = computed(() => {
-  const g = system.health?.gateway
-  return g?.state === 'unreachable' && props.where !== 'cloud' ? answerFailure(g.detail, 'The reader cannot answer yet') : null
+  const seat = system.lineup?.roles.find((r) => r.route === props.model || r.modelKey === props.model)
+  return seat ? seatTrouble([seat.route], system.sources) : null
 })
 </script>
 
 <template>
   <div v-if="stopped" class="stopped" role="status">
-    <p><b>{{ stopped.says }}</b> {{ stopped.next }}</p>
-    <PButton size="sm" variant="ghost" icon="settings" to="/settings">Check the models</PButton>
+    <p><b>The reader cannot answer yet.</b> {{ stopped.why }}</p>
+    <PButton size="sm" variant="ghost" icon="settings" :to="stopped.to">{{ stopped.action }}</PButton>
   </div>
 </template>
 

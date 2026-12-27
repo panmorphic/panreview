@@ -57,7 +57,7 @@ function toggle(id: string): void {
 }
 
 const system = useSystemStore()
-void system.loadSummary()
+void system.ensure()
 const prov = computed(() => {
   const a = props.analysis
   if (a?.status !== 'done') return null

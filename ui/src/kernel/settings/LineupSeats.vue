@@ -2,7 +2,7 @@
 // The lineup seen from the seats: every seat, the model in it and where that
 // model runs, grouped by what the seats do.
 import { computed } from 'vue'
-import { groupLineupRoles, modelName, roleLabel, whereOfRole, WHERE_LABEL, type LineupRole } from './adapters'
+import { groupLineupRoles, modelName, roleLabel, whereOf, WHERE_LABEL, type LineupRole } from './adapters'
 
 const props = defineProps<{ roles: readonly LineupRole[] }>()
 const groups = computed(() => groupLineupRoles(props.roles))
@@ -24,7 +24,7 @@ function context(r: LineupRole): string {
             <span class="pn-mono pn-faint id">{{ r.role }}</span>
           </span>
           <span class="pn-mono model">{{ modelName(r.route) || r.modelKey }}</span>
-          <span :class="['where', `w-${whereOfRole(r)}`]">{{ WHERE_LABEL[whereOfRole(r)] }}</span>
+          <span :class="['where', `w-${whereOf(r.locality)}`]">{{ WHERE_LABEL[whereOf(r.locality)] }}</span>
           <span class="facts pn-faint">
             <span class="pn-num">{{ context(r) }}</span>
             <span>{{ r.thinking ? 'Thinks first' : 'Answers directly' }}</span>

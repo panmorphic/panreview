@@ -5,14 +5,14 @@ import { changedRoles, choiceOptions, draftOf, type ModelChoice } from './lineup
 const role = (r: string, route: string, thinking = false): LineupRole => ({
   role: r, modelKey: r, route, node: route.split('/')[0]!, family: '', contextWindow: null, thinking, locality: 'lan',
 })
-const choice = (route: string, kind: 'gateway' | 'subscription', node: string, cw: number | null = null): ModelChoice => ({
-  route, kind, node, family: '', context_window: cw, thinking: false,
+const choice = (route: string, locality: ModelChoice['locality'], cw: number | null = null): ModelChoice => ({
+  route, name: route, source: route.split('/')[0]!, kind: locality === 'cloud' ? 'agent' : 'server', locality, family: '', context_window: cw, thinking: false,
 })
 
 describe('lineup seat editor', () => {
-  it('lists gateway models by node, then subscriptions, and keeps a held route nobody serves', () => {
-    const opts = choiceOptions([choice('claude/sonnet', 'subscription', 'cloud'), choice('edge/q', 'gateway', 'edge'), choice('gpu/g', 'gateway', 'gpu', 131072)], ['laptop/old'])
-    expect(opts.map((o) => o.label)).toEqual(['edge · q', 'gpu · g · 128K', 'cloud · sonnet', 'laptop/old (not served now)'])
+  it('lists models on your own machines first, and keeps a held route nobody offers', () => {
+    const opts = choiceOptions([choice('claude/sonnet', 'cloud'), choice('edge/q', 'lan'), choice('desk/g', 'local', 131072)], ['laptop/old'])
+    expect(opts.map((o) => o.label)).toEqual(['desk/g · 128K', 'edge/q', 'claude/sonnet · cloud', 'laptop/old (not offered now)'])
   })
 
   it('sends only the roles whose model or thinking changed', () => {

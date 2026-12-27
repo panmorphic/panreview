@@ -68,28 +68,18 @@ export function createKernelRouter(apps: AppRegistry, history: RouterHistory = c
   ]
   const router = createRouter({ history, routes })
 
-  // Redirect to /setup on first visit only when readiness shows nothing is configured.
+  // Redirect to /setup on first visit only while no model is chosen.
   router.beforeEach(async (to) => {
     if (to.name !== 'home' || setupAlreadyVisited() || !getActivePinia()) return undefined
     try {
-      const [{ hasVisitedSetup, isNothingConfigured, markSetupVisited }, { useSystemStore }] = await Promise.all([
+      const [{ hasVisitedSetup, markSetupVisited }, { useSystemStore }] = await Promise.all([
         import('./setup/setup'),
         import('./stores/system'),
       ])
       if (hasVisitedSetup()) return undefined
       const system = useSystemStore()
-      await system.loadSummary()
-      if (system.health?.gateway.state === 'ok' || system.lineup !== null) return undefined
-      if (system.status === 'idle') await system.load()
-      if (
-        system.status === 'ready' &&
-        isNothingConfigured({
-          health: system.health,
-          lineup: system.lineup,
-          subscriptions: system.subscriptions,
-          catalogCount: system.catalog.length,
-        })
-      ) {
+      await system.ensure()
+      if (system.status === 'ready' && !system.lineup) {
         markSetupVisited()
         return { name: 'setup' }
       }

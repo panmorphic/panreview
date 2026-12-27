@@ -1,6 +1,6 @@
 // The Record tab's trail: what a machine stage says about itself in one pencil
 // line, the model and where it ran when there is one, else the counts.
-import { modelWhere } from '../../../kernel/run/display'
+import { modelWhere } from '../../../kernel/run/places'
 import { formatDuration, formatTokens } from '../../../kernel/ui/status'
 import type { Band } from './record'
 

@@ -9,7 +9,8 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import RecordExplorer from '../../../kernel/record/RecordExplorer.vue'
 import SeatText from '../../../kernel/record/SeatText.vue'
 import type { CitationSelection, LedgerEntry } from '../../../kernel/run/adapters'
-import { modelWhere, roster } from '../../../kernel/run/display'
+import { roster } from '../../../kernel/run/display'
+import { modelWhere } from '../../../kernel/run/places'
 import type { RunStore } from '../../../kernel/stores/run'
 import PIcon from '../../../kernel/ui/PIcon.vue'
 import PSkeleton from '../../../kernel/ui/PSkeleton.vue'
@@ -63,6 +64,10 @@ const model = (name: string) => name.split('/').at(-1) ?? name
 const later = (e: LedgerEntry) => asOf.value !== null && e.seq > asOf.value.seq
 const mine = (e: LedgerEntry) => who.value.human?.(e.speaker) ?? false
 const served = (e: LedgerEntry) => (e.turnId ? (turns.value.get(e.turnId)?.modelServed ?? null) : null)
+const placeOf = (e: LedgerEntry) => {
+  const where = modelWhere(served(e))
+  return where ? PLACES[where] : null
+}
 </script>
 
 <template>
@@ -104,8 +109,8 @@ const served = (e: LedgerEntry) => (e.turnId ? (turns.value.get(e.turnId)?.model
                   <span class="pn-mono id">{{ e.eventId }}</span>
                 </span>
                 <span class="text"><SeatText :text="e.text || e.kind" :speaker="e.speaker" /></span>
-                <span v-if="!mine(e) && served(e)" class="by pn-mono" :title="PLACES[modelWhere(served(e))!].title">
-                  {{ model(served(e)!) }}<PIcon :name="PLACES[modelWhere(served(e))!].icon" :size="11" />
+                <span v-if="!mine(e) && served(e)" class="by pn-mono" :title="placeOf(e)?.title">
+                  {{ model(served(e)!) }}<PIcon v-if="placeOf(e)" :name="placeOf(e)!.icon" :size="11" />
                 </span>
               </button>
             </li>

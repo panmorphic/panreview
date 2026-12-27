@@ -1,14 +1,7 @@
 // What the Panel tab signs each machine output with (spec 09, the exchange): the
-// seat's own summary, where its model ran, what its quotes checked to, and the
+// seat's own summary, what its quotes checked to, and the
 // source the run read, all read back from the ledger and the turns.
 import type { LedgerEntry, Participant, TurnRow } from '../../../kernel/run/adapters'
-import type { Where } from '../../../kernel/ui/PProvenance.vue'
-
-/** Cloud routes are the hosted ones; every other route runs on your own hardware. */
-export function whereOf(model: string | null | undefined): Where | null {
-  if (!model) return null
-  return /^(codex|claude)\//.test(model) ? 'cloud' : 'local'
-}
 
 /** A seat's own account of the source: its first note, else its first claim. */
 export function seatSummary(ledger: readonly LedgerEntry[], seatId: string): LedgerEntry | null {

@@ -2398,6 +2398,11 @@ export interface components {
             /** Installed */
             installed: boolean;
             /**
+             * Locality
+             * @enum {string}
+             */
+            locality: "local" | "lan" | "cloud";
+            /**
              * Models
              * @default 0
              */

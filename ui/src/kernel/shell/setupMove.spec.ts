@@ -6,14 +6,14 @@ import { kernelServicesKey } from '../services'
 import { useSetupMove } from './setupMove'
 
 describe('useSetupMove', () => {
-  it('knows the steps from the readiness summary, without reading the model catalog', async () => {
+  it('knows the steps from one readiness read', async () => {
     const get = vi.fn(async (path: string) => {
       if (path !== '/api/v1/readiness') return { items: [] }
       const role = { model_key: 'm', route: 'lab/m', thinking: false, family: 'qwen', context_window: 8192 }
       return {
         health: { status: 'ok', version: '0.3.0', gateway: { state: 'ok' } },
         lineups: { items: [{ name: 'lab', active: true, valid: true, error: null, roles: [{ role: 'panel.technical', ...role }] }] },
-        providers: { endpoints: [], subscriptions: [] },
+        connections: { servers: [{ id: 'lab', name: 'Lab', state: 'ready', locality: 'lan', models: 1 }], agents: [] },
       }
     })
     let move: ReturnType<typeof useSetupMove> | null = null

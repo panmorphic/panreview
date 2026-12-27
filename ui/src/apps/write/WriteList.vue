@@ -97,7 +97,7 @@ onMounted(() => void write.loadSessions().finally(() => (read.value = true)))
     <template v-else>
       <PDecision v-if="yours.length === 1" :title="lead(yours[0]!)" class="block">
         <template v-if="yours[0]!.p.stopped">{{ stoppedSay(yours[0]!.p.stopped) }}</template>
-        <template v-else-if="yours[0]!.p.waiting">The writer changed the file in place. Keep each edit or set it aside.</template>
+        <template v-else-if="yours[0]!.p.waiting">Keep each edit, which puts it in the file, or set it aside.</template>
         <template v-else>The session has no instruction yet. Say what to change; the edits wait for you.</template>
         <template #primary>
           <PButton variant="primary" icon-right="right" :to="to(yours[0]!.s)">{{ ask(yours[0]!.p).verb }}</PButton>

@@ -39,44 +39,23 @@ describe('TurnActivity', () => {
 })
 
 describe('writerSteps', () => {
-  it('folds the stream into what the writer did and drops the framing', () => {
+  it('joins words into passages and keeps each tool call one step', () => {
     const steps = writerSteps([
-      ev(1, { type: 'turn_start' }),
-      ev(2, { type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: 'The abstract is ' } }),
-      ev(3, { type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: 'short.' } }),
-      ev(4, { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'Done' } }),
-      ev(5, { type: 'message_end', message: { role: 'assistant', content: [{ type: 'text', streamed: true }] } }),
-      ev(6, { type: 'tool_execution_start', toolCallId: 'a', toolName: 'grep', args: { pattern: 'Method', path: '.' } }),
-      ev(7, { type: 'tool_execution_start', toolCallId: 'b', toolName: 'edit', args: { path: 'paper.md' } }),
-      ev(8, { type: 'tool_execution_end', toolCallId: 'a', isError: false, outcome: 'ok', decision: 'allowed' }),
-      ev(9, { type: 'tool_execution_end', toolCallId: 'b', isError: true, result: { content: [{ type: 'text', text: 'oldText not found\nmore' }] } }),
-      ev(10, { type: 'turn_start' }),
-      ev(11, { type: 'message_end', message: { role: 'assistant', content: [{ type: 'text', text: 'Said at once.' }] } }),
-      ev(12, { type: 'pancode_telemetry', record: {} }),
-      ev(13, {
-        type: 'run_end', outcome: 'succeeded', startedAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-01T00:00:07Z',
-        usage: { main: { facts: { totalTokens: { kind: 'measured', value: 25853 } } } },
-      }),
+      ev(1, { type: 'thought', text: 'The abstract is ' }),
+      ev(2, { type: 'thought', text: 'short.' }),
+      ev(3, { type: 'tool', id: 'a', kind: 'search', title: 'grep Method', paths: [], status: 'pending' }),
+      ev(4, { type: 'tool', id: 'b', kind: 'edit', title: 'Edit', paths: ['paper.md'], status: 'in_progress' }),
+      ev(5, { type: 'tool', id: 'a', kind: 'search', title: 'grep Method', paths: [], status: 'completed' }),
+      ev(6, { type: 'tool', id: 'b', kind: 'edit', title: 'Edit', paths: ['paper.md'], status: 'failed' }),
+      ev(7, { type: 'refused', title: 'curl example.org' }),
+      ev(8, { type: 'said', text: 'Done.' }),
     ])
-    expect(steps.map((s) => [s.act, s.detail, s.failed ?? false])).toEqual([
-      ['Thought', 'The abstract is short.', false],
-      ['Said', 'Done', false],
-      ['Searched for “Method”', '', false],
-      ['Edited paper.md', 'oldText not found', true],
-      ['Said', 'Said at once.', false],
-      ['The writer finished', '2 tool calls · 25,853 tokens · 7 s', false],
+    expect(steps.map((s) => [s.act, s.detail, s.pending ?? false, s.failed ?? false])).toEqual([
+      ['Thought', 'The abstract is short.', false, false],
+      ['grep Method', '', false, false],
+      ['Edited paper.md', '', false, true],
+      ['Refused', 'curl example.org', false, true],
+      ['Said', 'Done.', false, false],
     ])
-  })
-
-  it('streams the deltas the main agent sends at the top level', () => {
-    const steps = writerSteps([
-      ev(1, { type: 'turn_start' }),
-      ev(2, { type: 'thinking_delta', delta: 'Check ' }),
-      ev(3, { type: 'thinking_delta', delta: 'the abstract.' }),
-      ev(4, { type: 'text_delta', delta: 'Do' }),
-      ev(5, { type: 'text_delta', delta: 'ne.' }),
-      ev(6, { type: 'message_end', message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] } }),
-    ])
-    expect(steps.map((s) => [s.act, s.detail])).toEqual([['Thought', 'Check the abstract.'], ['Said', 'Done.']])
   })
 })

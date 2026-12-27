@@ -240,6 +240,15 @@
             "title": "Installed",
             "type": "boolean"
           },
+          "locality": {
+            "enum": [
+              "local",
+              "lan",
+              "cloud"
+            ],
+            "title": "Locality",
+            "type": "string"
+          },
           "models": {
             "default": 0,
             "title": "Models",
@@ -269,6 +278,7 @@
         "required": [
           "id",
           "name",
+          "locality",
           "installed",
           "state",
           "sign_in",

@@ -23,7 +23,8 @@ import CruxDeck from './CruxDeck.vue'
 import { openCruxes, settledCruxes } from './layers'
 import type { FactInputs } from './passage'
 import ScoreGrid, { type GridRow } from './ScoreGrid.vue'
-import { participant, quoteStatuses, seatSummary, sourceOf, spent, synthesisNote, whereOf } from './seats'
+import { participant, quoteStatuses, seatSummary, sourceOf, spent, synthesisNote } from './seats'
+import { modelWhere } from '../../../kernel/run/places'
 
 const props = defineProps<{ run: RunStore }>()
 
@@ -69,7 +70,7 @@ const cards = computed(() =>
     ...s,
     summary: seatSummary(props.run.ledger, s.id),
     statuses: quoteStatuses(props.run.ledger, s.id),
-    where: whereOf(participant(props.run.participants, s.id)?.model),
+    where: modelWhere(participant(props.run.participants, s.id)?.model),
   })),
 )
 
@@ -117,7 +118,7 @@ function showSpan(span: string): void {
           kind="Conclusion"
           :who="writer ? `${writer.role} for the panel` : 'The panel'"
           :model="writer?.model ?? null"
-          :where="whereOf(writer?.model)"
+          :where="modelWhere(writer?.model)"
           :cost="cost(writerSpent)"
           :statuses="note.citations.length ? note.citations.map((c) => c.status) : null"
           :lines="7"

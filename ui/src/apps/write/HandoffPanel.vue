@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Handing review findings to the writer. The findings are the panel's, in
 // pencil; you tick the ones the writer should address, read the instructions
-// it will get, then hand them over. The file is checked again before it starts.
+// it will get, then hand them over.
 import { computed, ref, watch } from 'vue'
 import PCite from '../../kernel/record/PCite.vue'
 import PButton from '../../kernel/ui/PButton.vue'
@@ -102,8 +102,8 @@ function facts(item: { severity?: string | null; target_section?: string | null 
         </p>
         <pre>{{ write.preview.task_prompt }}</pre>
         <footer class="preview-foot">
-          <span>Its edits wait for you; nothing is kept until you keep it.</span>
-          <PButton size="sm" icon="send" :loading="write.busy" @click="launch">Hand them to the writer</PButton>
+          <span>It works on a copy; the file changes only when you keep an edit.</span>
+          <PButton size="sm" icon="send" :disabled="!write.agents.length" :loading="write.busy" @click="launch">Hand them to the writer</PButton>
         </footer>
       </section>
     </template>

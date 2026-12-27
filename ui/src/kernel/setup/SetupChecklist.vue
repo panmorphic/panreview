@@ -21,8 +21,7 @@ const steps = computed(() =>
   deriveSetupSteps({
     health: system.health,
     lineup: system.lineup,
-    subscriptions: system.subscriptions,
-    catalogCount: system.catalog.length,
+    connections: system.sources,
     ...sourceTally(sources.items),
     runCount: runs.items.length,
     completedSteps: completed.value,
@@ -30,12 +29,12 @@ const steps = computed(() =>
   }),
 )
 
-const visible = computed(() => (system.status === 'ready' || system.summaryStatus === 'ready') && setupNeedsChecklist(steps.value))
+const visible = computed(() => system.status === 'ready' && setupNeedsChecklist(steps.value))
 const readyCount = computed(() => steps.value.filter((s) => s.state === 'done').length)
 const nextId = computed(() => steps.value.find((s) => s.state !== 'done')?.id ?? null)
 
 onMounted(() => {
-  void system.loadSummary()
+  void system.ensure()
   if (sources.status === 'idle') void sources.load()
   if (runs.status === 'idle') void runs.load({})
 })
@@ -55,7 +54,7 @@ onMounted(() => {
           <template v-else>{{ s.number }}</template>
         </span>
         <span class="say">
-          <b class="t">{{ guideFor(s, system.health?.gateway).instruction }}<span class="pn-sr-only">, {{ s.state === 'done' ? 'done' : s.state === 'attention' ? 'needs attention' : 'not done' }}</span></b>
+          <b class="t">{{ guideFor(s).instruction }}<span class="pn-sr-only">, {{ s.state === 'done' ? 'done' : s.state === 'attention' ? 'needs attention' : 'not done' }}</span></b>
           <span class="sum">{{ s.summary }}</span>
           <RouterLink v-if="s.state !== 'done'" :to="s.actionTo" class="act">{{ s.actionLabel }}</RouterLink>
         </span>

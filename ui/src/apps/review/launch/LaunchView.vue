@@ -23,11 +23,12 @@ import SubmissionIntake from '../intake/SubmissionIntake.vue'
 import { aiSeatNote, analysisOpen, failedChecks, intakeState, type SubmissionView } from '../intake/submissions'
 import { useReviewStore } from '../store'
 import CastingPreview from './CastingPreview.vue'
-import { castSignIn, seatPlaces } from './estimate'
+import { castTrouble, seatPlaces } from './estimate'
 import LaunchSummary from './LaunchSummary.vue'
 import LibraryPicker from './LibraryPicker.vue'
 import PanelCount from './PanelCount.vue'
 import ProgramChoice from './ProgramChoice.vue'
+import RelatedWork from './RelatedWork.vue'
 
 const review = useReviewStore()
 const sources = useSourcesStore()
@@ -46,6 +47,7 @@ const title = ref('')
 const panels = ref(1)
 const chair = ref(true)
 const gates = ref<GateId[]>(['assessments'])
+const terms = ref('')
 const analysis = shallowRef<PaperAnalysis | null>(null)
 const skipAnalysis = ref(false)
 const casting = shallowRef<Casting | null>(null)
@@ -71,7 +73,7 @@ const open = computed(() => {
 const castStatus = computed(() => (castingLoading.value ? 'Loading the cast' : castingError.value ? 'Not available' : casting.value ? 'Ready' : null))
 
 const system = useSystemStore()
-const signIn = computed(() => castSignIn(casting.value, system.subscriptions))
+const stopped = computed(() => castTrouble(casting.value, system.sources))
 const blocker = computed(() => {
   if (!program.value) return 'Choose a program.'
   if (draft.value) return 'This program is a draft. Confirm it on its page before a review can start.'
@@ -79,7 +81,7 @@ const blocker = computed(() => {
   if (mode.value === 'upload' && !ready.value) return 'Upload the submission and let the compliance check finish.'
   if (mode.value === 'library' && !chosen.value.length) return 'Choose at least one uploaded source.'
   if (!casting.value) return 'The panel for this program is not available.'
-  return signIn.value?.line ?? null
+  return stopped.value?.trouble.why ?? null
 })
 
 // A program with a venue's offline review form is one you review for, so the role
@@ -195,7 +197,7 @@ async function start(): Promise<void> {
 async function launch(): Promise<void> {
   launching.value = true
   failure.value = null
-  const base = { programId: programId.value, role: role.value, panels: panels.value, chair: chaired.value, gates: chaired.value ? gates.value : [] }
+  const base = { programId: programId.value, role: role.value, panels: panels.value, chair: chaired.value, gates: chaired.value ? gates.value : [], searchTerms: count.value === 1 ? terms.value.split('\n').map((t) => t.trim()).filter(Boolean) : [] }
   const named = title.value.trim() || undefined
   try {
     if (mode.value === 'upload') {
@@ -269,6 +271,7 @@ async function launch(): Promise<void> {
               </fieldset>
               <div class="part"><PanelCount v-model="panels" /></div>
               <div class="part"><ChairOptions v-model:chair="chair" v-model:gates="gates" :panels="panels" /></div>
+              <div v-if="count <= 1" class="part"><RelatedWork v-model="terms" :source-ids="launchSources" /></div>
             </div>
           </li>
 
@@ -278,7 +281,7 @@ async function launch(): Promise<void> {
             </PStepHead>
             <div class="body">
               <p v-if="!programId" class="pn-faint">Choose a program in step 1 to see who sits on the panel and on which models.</p>
-              <CastingPreview v-else :casting="casting" :error="castingError" :loading="castingLoading" :ai-note="aiNote" :signing="signIn?.seats ?? []" />
+              <CastingPreview v-else :casting="casting" :error="castingError" :loading="castingLoading" :ai-note="aiNote" :stopped="stopped?.seats ?? []" />
             </div>
           </li>
         </ol>
@@ -286,7 +289,7 @@ async function launch(): Promise<void> {
         <LaunchSummary
           v-model:title="title" class="side" :submission="summaryLine" :program="program?.name ?? 'None chosen'" :role="ROLES.find((r) => r.id === role)?.label ?? role"
           :count="count" :panels="panels" :chair="chairLine" :default-title="defaultTitle" :blocker="blocker" :analysis-hold="analysisHold" :notes="notes" :failure="failure" :launching="launching"
-          :casting="casting" :open="open" :fix="signIn && blocker === signIn.line ? { label: 'Open subscriptions', to: '/settings/subscriptions' } : null" @start="start" @skip-analysis="skipAnalysis = true"
+          :casting="casting" :open="open" :fix="stopped && blocker === stopped.trouble.why ? { label: stopped.trouble.action, to: stopped.trouble.to } : null" @start="start" @skip-analysis="skipAnalysis = true"
         />
       </div>
     </div>

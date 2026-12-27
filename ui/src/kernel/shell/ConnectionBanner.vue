@@ -38,7 +38,7 @@ const left = computed(() => (connection.nextTry ? Math.max(1, Math.ceil((connect
 useOnReconnect(async () => {
   await Promise.all([
     apps.status === 'error' ? apps.load() : null,
-    system.status === 'error' ? system.load() : system.summaryStatus === 'error' ? system.loadSummary() : null,
+    system.status === 'error' ? system.load() : null,
   ])
   void waiting.load(true)
   toasts.push('The server answers again.', 'ok', { actor: 'machine' })

@@ -1,176 +1,104 @@
-// System state for readiness and settings views: health (with the gateway
-// state), the model catalog with the active lineup, and providers.
+// What the shell knows about the machines: health, the lineup in use and the model
+// sources, from one read of /readiness. The server repeats what each source said last;
+// check() asks them again.
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import type { components } from '../api/schema'
 import { ApiError } from '../api/problem'
+import { places } from '../run/places'
 import { useKernelServices } from '../services'
-import {
-  toHealth,
-  toModels,
-  toProviders,
-  type CatalogModel,
-  type Endpoint,
-  type Lineup,
-  type Subscription,
-  type SystemHealth,
-} from '../settings/adapters'
+import { lineupTrouble, readySources, sourcesOf, toHealth, toLineup, type Connections, type Lineup, type SystemHealth } from '../settings/adapters'
 import type { LoadStatus } from './apps'
-import { readChecks, saveChecks, toChecks, type LiveCheck } from './checks'
 
-// Subscription routes the server places on its one "cloud" node.
-const CLOUD = /^(codex|claude)\//
+export type LineupSummary = components['schemas']['LineupSummary']
+export type ServerSave = components['schemas']['ServerSave']
+export type LocalServer = components['schemas']['LocalServer']
+export type ModelTestResult = components['schemas']['ModelTestResult']
+
+const PLACE = { machine: 'local', network: 'network', cloud: 'cloud' } as const
 
 export const useSystemStore = defineStore('system', () => {
   const { api } = useKernelServices()
 
   const health = shallowRef<SystemHealth | null>(null)
-  const lineup = shallowRef<Lineup | null>(null)
-  const catalog = shallowRef<CatalogModel[]>([])
-  const endpoints = shallowRef<Endpoint[]>([])
-  const subscriptions = shallowRef<Subscription[]>([])
+  const lineups = shallowRef<LineupSummary[]>([])
+  const connections = shallowRef<Connections | null>(null)
   const status = ref<LoadStatus>('idle')
-  const summaryStatus = ref<LoadStatus>('idle')
   const error = shallowRef<ApiError | null>(null)
-  const discovering = ref(false)
+  const checking = ref(false)
   const checkedAt = ref<string | null>(null)
-  /** Each endpoint's (or provider's) last live probe, kept across reloads; /providers never clears it. */
-  const liveChecks = shallowRef<Record<string, LiveCheck>>(readChecks())
-  const latencies = shallowRef<{ health: number | null; models: number | null; providers: number | null }>({
-    health: null,
-    models: null,
-    providers: null,
-  })
-  let loadPromise: Promise<void> | null = null
-  let summaryPromise: Promise<void> | null = null
+  let reading: Promise<void> | null = null
 
-  async function timed<T>(fn: () => Promise<T>): Promise<[T, number]> {
-    const start = performance.now()
-    const out = await fn()
-    return [out, Math.max(1, Math.round(performance.now() - start))]
+  const lineup = computed<Lineup | null>(() => toLineup(lineups.value.find((l) => l.active && l.valid)))
+  const sources = computed(() => sourcesOf(connections.value))
+  const ready = computed(() => readySources(sources.value))
+  const trouble = computed(() => lineupTrouble(lineup.value, sources.value, health.value?.models))
+
+  function show(found: Connections): void {
+    connections.value = found
+    places.value = Object.fromEntries(sources.value.map((s) => [s.id, PLACE[s.where]]))
   }
 
-  /**
-   * The shell's readiness in one read (/readiness: health, lineups and sign-ins)
-   * without spawning external CLI probes. Sign-ins too: a seat on one nobody
-   * holds is setup still waiting on you.
-   */
-  function loadSummary(): Promise<void> {
-    if (status.value === 'ready' || summaryStatus.value === 'ready') return Promise.resolve()
-    if (loadPromise) return loadPromise
-    if (summaryPromise) return summaryPromise
-    summaryStatus.value = 'loading'
-    summaryPromise = (async () => {
-      try {
-        const [shell, ms] = await timed(() => api.get('/api/v1/readiness'))
-        health.value = toHealth(shell.health)
-        if (!subscriptions.value.length) subscriptions.value = toProviders(shell.providers).subscriptions
-        latencies.value = { ...latencies.value, health: ms }
-        const items = Array.isArray(shell.lineups?.items) ? shell.lineups.items : []
-        const active = items.find((item) => item.active && item.valid)
-        if (active && !lineup.value) {
-          lineup.value = {
-            name: active.name,
-            roles: (active.roles ?? []).map((r) => ({
-              role: r.role,
-              modelKey: r.model_key,
-              route: r.route,
-              // As the server counts them: every cloud subscription is one node.
-              node: CLOUD.test(r.route) ? 'cloud' : r.route.split('/')[0] || 'unknown',
-              family: r.family ?? '',
-              contextWindow: r.context_window ?? null,
-              thinking: r.thinking === true,
-              locality: CLOUD.test(r.route) ? 'cloud' : 'lan',
-            })),
-          }
-        }
-        summaryStatus.value = 'ready'
-      } catch (cause) {
-        if (!(cause instanceof ApiError)) throw cause
-        error.value = cause
-        summaryStatus.value = 'error'
-      } finally {
-        summaryPromise = null
-      }
-    })()
-    return summaryPromise
-  }
-
-  /** Health, the model catalog and providers; sign-ins are the server's last answer. */
   function load(): Promise<void> {
-    return read(false)
-  }
-
-  /** As load(), but the server asks the Claude CLI again: for Check again and after a sign-in change. */
-  function recheck(): Promise<void> {
-    return read(true)
-  }
-
-  /** Health and sign-ins: the shell's readiness read (shared while in flight), or, to
-   * ask the CLIs again, each on its own so the gateway's time is not the probe's. */
-  async function healthAndSignIns(fresh: boolean) {
-    if (!fresh) {
-      const [r, ms] = await timed(() => api.get('/api/v1/readiness'))
-      return { h: r.health, p: r.providers, hMs: ms, pMs: ms }
-    }
-    const [[h, hMs], [p, pMs]] = await Promise.all([
-      timed(() => api.get('/api/v1/health')),
-      timed(() => api.get('/api/v1/providers', { query: { fresh } })),
-    ])
-    return { h, p, hMs, pMs }
-  }
-
-  function read(fresh: boolean): Promise<void> {
-    if (loadPromise) return loadPromise
-    status.value = 'loading'
-    error.value = null
-    loadPromise = (async () => {
+    if (reading) return reading
+    if (status.value !== 'ready') status.value = 'loading'
+    reading = (async () => {
       try {
-        const [{ h, p, hMs, pMs }, [m, mMs]] = await Promise.all([
-          healthAndSignIns(fresh),
-          timed(() => api.get('/api/v1/models')),
-        ])
-        health.value = toHealth(h)
-        const models = toModels(m)
-        lineup.value = models.lineup
-        catalog.value = models.catalog
-        const providers = toProviders(p)
-        endpoints.value = providers.endpoints
-        subscriptions.value = providers.subscriptions
-        latencies.value = { health: hMs, models: mMs, providers: pMs }
-        checkedAt.value = new Date().toISOString()
-        summaryStatus.value = 'ready'
+        const found = await api.get('/api/v1/readiness')
+        health.value = toHealth(found.health)
+        lineups.value = found.lineups.items
+        show(found.connections)
+        error.value = null
         status.value = 'ready'
       } catch (cause) {
         if (!(cause instanceof ApiError)) throw cause
         error.value = cause
         status.value = 'error'
       } finally {
-        loadPromise = null
+        reading = null
       }
     })()
-    return loadPromise
+    return reading
   }
 
-  async function discover(): Promise<void> {
-    discovering.value = true
+  /** load(), unless it has been read already. */
+  function ensure(): Promise<void> {
+    return status.value === 'ready' ? Promise.resolve() : load()
+  }
+
+  /** Asks every server for its models and, with `agents`, starts each installed agent to ask it too. */
+  async function check(agents = false): Promise<void> {
+    checking.value = true
     try {
-      const body = await api.post('/api/v1/models/discover')
-      liveChecks.value = { ...liveChecks.value, ...toChecks(body, new Date().toISOString()) }
-      saveChecks(liveChecks.value)
+      show(await api.post('/api/v1/connections/check', { query: { agents } }))
+      checkedAt.value = new Date().toISOString()
       await load()
     } finally {
-      discovering.value = false
+      checking.value = false
     }
   }
 
-  /** The last live check of one endpoint or provider, or null if it was never probed. */
-  function liveCheck(id: string): LiveCheck | null {
-    return liveChecks.value[id] ?? null
+  async function saveServer(id: string, body: ServerSave): Promise<void> {
+    show(await api.put('/api/v1/connections/{id}', { path: { id }, body }))
+    await load()
+  }
+
+  async function removeServer(id: string): Promise<void> {
+    show(await api.delete('/api/v1/connections/{id}', { path: { id } }))
+    await load()
+  }
+
+  /** Model servers that answer on this machine and are not in Settings yet. */
+  async function findLocal(): Promise<LocalServer[]> {
+    return (await api.get('/api/v1/connections/local')).found
+  }
+
+  function testModel(route: string): Promise<ModelTestResult> {
+    return api.post('/api/v1/models/test', { body: { route } })
   }
 
   return {
-    health, lineup, catalog, endpoints, subscriptions, status, summaryStatus,
-    error, discovering, checkedAt, latencies, liveChecks, liveCheck, load, recheck, loadSummary,
-    discover,
+    health, lineups, lineup, connections, sources, ready, trouble, status, error, checking, checkedAt,
+    load, ensure, check, saveServer, removeServer, findLocal, testModel,
   }
 })

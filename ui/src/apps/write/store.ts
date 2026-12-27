@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import { ApiError } from '../../kernel/api/problem'
 import type { components } from '../../kernel/api/schema'
 import { useKernelServices } from '../../kernel/services'
@@ -17,11 +17,21 @@ export type BrowseResult = components['schemas']['BrowseResult']
 export type Verification = components['schemas']['Verification']
 export type DiffView = components['schemas']['DiffView']
 export type ReviewJob = components['schemas']['JobView']
-export type WriterView = components['schemas']['WriterView']
+export type AgentModel = components['schemas']['ModelChoice']
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled'])
 /** How long one summaries read answers every asker; the drive bar's nudge waits past it. */
 const SHARED_MS = 1500
+
+const ROUTE_KEY = 'panreview.write.route'
+
+function remembered(): string {
+  try {
+    return window.localStorage.getItem(ROUTE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
 
 function failure(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -44,10 +54,10 @@ export const useWriteStore = defineStore('app-write', () => {
   const browseResult = shallowRef<BrowseResult | null>(null)
   const verifications = shallowRef<Verification[]>([])
   const reviewJobs = shallowRef<ReviewJob[]>([])
-  /** PanCode agents that may edit the manuscript, PanWrite's writers among them. */
-  const writers = shallowRef<WriterView[]>([])
-  /** The agent the next turn runs: a writer's id, 'main' for PanCode's main agent, or '' for the server's default. */
-  const writer = ref('')
+  /** The models of the coding agents signed in here, any of which can edit the manuscript. */
+  const agents = shallowRef<AgentModel[]>([])
+  /** The agent and model the next turn runs on; the last one you chose, in this browser. */
+  const route = ref(remembered())
   /** The turn whose verdict is being saved. */
   const deciding = ref<string | null>(null)
   /** Why a turn's verdict did not save, by turn; cleared when it is tried again. */
@@ -109,15 +119,6 @@ export const useWriteStore = defineStore('app-write', () => {
     })
   }
 
-  /** Writers belong to one session's workspace, so another session starts with none. */
-  function showSession(next: WriteSession): void {
-    if (session.value?.session_id !== next.session_id) {
-      writers.value = []
-      writer.value = ''
-    }
-    session.value = next
-  }
-
   async function createSession(workspacePath: string, activeFile: string, runId?: string): Promise<WriteSession> {
     return run(async () => {
       const made = await api.post('/api/v1/apps/write/sessions', {
@@ -128,7 +129,7 @@ export const useWriteStore = defineStore('app-write', () => {
         },
       })
       sessions.value = [{ ...made, turns: 0, edits: 0, waiting: 0, latest: null, active: null }, ...sessions.value]
-      showSession(made)
+      session.value = made
       return made
     })
   }
@@ -143,7 +144,7 @@ export const useWriteStore = defineStore('app-write', () => {
         api.get('/api/v1/apps/write/sessions/{session_id}/turns', { path: { session_id: sessionId } }),
         api.get('/api/v1/apps/write/sessions/{session_id}/verifications', { path: { session_id: sessionId } }),
       ])
-      showSession(loaded)
+      session.value = loaded
       turns.value = history
       verifications.value = checks
     } catch (cause) {
@@ -191,8 +192,7 @@ export const useWriteStore = defineStore('app-write', () => {
           session_id: sessionId,
           run_id: selected.run_id,
           weakness_ids: selected.selected_weakness_ids,
-          expected_file_sha256: selected.active_file_sha256,
-          writer: writer.value || null,
+          route: route.value,
         },
       })
       turns.value = [made, ...turns.value]
@@ -204,7 +204,7 @@ export const useWriteStore = defineStore('app-write', () => {
 
   async function launchTask(sessionId: string, task: string): Promise<WriteTurn> {
     return run(async () => {
-      const made = await api.post('/api/v1/apps/write/turns', { body: { session_id: sessionId, task, writer: writer.value || null } })
+      const made = await api.post('/api/v1/apps/write/turns', { body: { session_id: sessionId, task, route: route.value } })
       turns.value = [made, ...turns.value]
       turn.value = made
       return made
@@ -290,7 +290,7 @@ export const useWriteStore = defineStore('app-write', () => {
     }
   }
 
-  /** Keeps or sets aside the edit a turn proposed; `null` takes your word back. */
+  /** Keeps the edit a turn proposes, which puts it in the file, or sets it aside. `null` takes your word back. */
   async function setVerdict(turnId: string, verdict: Verdict | null): Promise<void> {
     deciding.value = turnId
     const { [turnId]: _was, ...rest } = verdictError.value
@@ -326,20 +326,20 @@ export const useWriteStore = defineStore('app-write', () => {
     })
   }
 
-  /** The writers PanCode offers in this session's workspace. Without PanCode the list is empty
-   * and the server reports it at launch. */
-  async function loadWriters(sessionId: string): Promise<void> {
-    let found: { writers: typeof writers.value; default: string } = { writers: [], default: '' }
-    try {
-      found = await api.get('/api/v1/apps/write/sessions/{session_id}/writers', { path: { session_id: sessionId } })
-    } catch {
-      // No writers offered: the picker stays empty and the server chooses.
-    }
-    // A reply for a session the user already left must not replace the current session's writers.
-    if (session.value?.session_id !== sessionId) return
-    writers.value = found.writers
-    writer.value = found.default
+  /** The coding agents' models. `fresh` starts each installed agent to ask it. */
+  async function loadAgents(fresh = false): Promise<void> {
+    const { models } = await api.get('/api/v1/lineups/choices', { query: { fresh } })
+    agents.value = models.filter((m) => m.kind === 'agent')
+    if (agents.value.length && !agents.value.some((m) => m.route === route.value)) route.value = agents.value[0]!.route
   }
+
+  watch(route, (chosen) => {
+    try {
+      window.localStorage.setItem(ROUTE_KEY, chosen)
+    } catch {
+      // Without storage the choice lasts for this visit.
+    }
+  })
 
   async function loadReviewJobs(): Promise<void> {
     reviewJobs.value = await api.get('/api/v1/apps/review/jobs', { query: { limit: 1000 } })
@@ -347,9 +347,9 @@ export const useWriteStore = defineStore('app-write', () => {
 
   return {
     sessions, session, turns, turn, events, diff, weaknesses, preview, browseResult,
-    verifications, reviewJobs, writers, writer, deciding, verdictError, loading, busy, following, error, missing,
+    verifications, reviewJobs, agents, route, deciding, verdictError, loading, busy, following, error, missing,
     summaries, loadSessions, browse, createSession, loadSession, loadWeaknesses, previewHandoff,
     clearPreview, launchHandoff, launchTask, loadTurn, loadDiff, turnEvents, loadEvents, follow,
-    stopFollowing, setVerdict, cancel, verify, loadReviewJobs, loadWriters,
+    stopFollowing, setVerdict, cancel, verify, loadReviewJobs, loadAgents,
   }
 })
