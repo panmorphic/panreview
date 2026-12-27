@@ -17,10 +17,9 @@ vi.mock('pdfjs-dist', () => ({
     }
   },
   getDocument: (args: Record<string, unknown>) => {
-    // Like pdf.js, a document's destroy goes through its loading task's.
     const ended = vi.fn(async () => undefined)
     const task = { args, destroy: ended, ended, promise: null as unknown as Promise<unknown> }
-    task.promise = Promise.resolve({ args, destroy: () => task.destroy() })
+    task.promise = Promise.resolve({ args, loadingTask: task })
     pdf.tasks.push(task)
     return task
   },

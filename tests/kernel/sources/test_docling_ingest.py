@@ -36,6 +36,7 @@ def _chart(path: Path) -> None:
 
 
 def _make_pdf(path: Path) -> None:
+    from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Table
@@ -48,7 +49,10 @@ def _make_pdf(path: Path) -> None:
         Paragraph("1. Introduction", styles["Heading1"]),
         Paragraph("Checkpoint writes are small and unaligned on shared clusters. " * 4, body),
         Paragraph("Table 1: Aggregate throughput.", body),
-        Table([["Nodes", "Baseline", "Aggregated"], ["8", "6.1", "11.9"], ["64", "41.2", "98.7"]]),
+        Table(
+            [["Nodes", "Baseline", "Aggregated"], ["8", "6.1", "11.9"], ["64", "41.2", "98.7"]],
+            style=[("GRID", (0, 0), (-1, -1), 0.5, colors.black)],
+        ),
         PageBreak(),
         Paragraph("2. Evaluation", styles["Heading1"]),
         Paragraph("The flush daemon drains merged extents to the file system. " * 4, body),

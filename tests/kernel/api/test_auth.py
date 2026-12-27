@@ -7,7 +7,7 @@ import stat
 import httpx
 import pytest
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -18,8 +18,8 @@ from protoneo.runtime.context import KernelContext
 def _v1_get_paths(app: FastAPI) -> list[str]:
     paths = [
         route.path
-        for route in app.routes
-        if isinstance(route, APIRoute)
+        for route in iter_route_contexts(app.routes)
+        if isinstance(route.route, APIRoute)
         and route.path.startswith("/api/v1")
         and "GET" in route.methods
         and "{" not in route.path

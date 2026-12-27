@@ -126,17 +126,14 @@ class Database:
         """A single-writer transaction. Commits on exit, rolls back on error."""
         async with self._lock:
             tx = Tx(self)
-            await self._on_writer(lambda c: c.execute("BEGIN IMMEDIATE"))
             try:
+                # A cancelled BEGIN or COMMIT can still run on the writer thread.
+                await self._on_writer(lambda c: c.execute("BEGIN IMMEDIATE"))
                 yield tx
-            except BaseException:
                 tx.closed = True
-                await asyncio.shield(self._on_writer(lambda c: c.execute("ROLLBACK")))
-                raise
-            tx.closed = True
-            try:
                 await self._on_writer(lambda c: c.execute("COMMIT"))
             except BaseException:
+                tx.closed = True
                 await asyncio.shield(self._on_writer(_rollback_if_open))
                 raise
 
