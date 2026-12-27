@@ -1,4 +1,4 @@
-"""Related work from a public index: the search terms, the search, and its record for the panel.
+"""Related work from public indexes and the web: the search terms, the search, and its record for the panel.
 
 A search tells an outside service what an unpublished document is about, so it is off until
 the user turns it on in Settings, and only terms the user saw are sent. ``suggest`` asks the
@@ -6,7 +6,9 @@ lineup's own model for them. What comes back is stored as a source of its own, s
 about prior work cites the record it rests on and is checked like any other quote.
 
 OpenAlex answers without a key (``OPENALEX_API_KEY`` raises its limit). With
-``SEMANTIC_SCHOLAR_API_KEY`` set, Semantic Scholar is asked instead.
+``SEMANTIC_SCHOLAR_API_KEY`` set, Semantic Scholar is asked instead. A web search joins it
+when one is set up: Brave (``BRAVE_API_KEY``), else a SearXNG server (``SEARXNG_URL``), else
+DuckDuckGo (``PANREVIEW_DUCKDUCKGO=1``).
 """
 
 from __future__ import annotations
@@ -15,8 +17,11 @@ import asyncio
 import json
 import os
 import re
+from collections.abc import Awaitable, Callable
+from html import unescape
 from itertools import zip_longest
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from pydantic import BaseModel
@@ -69,8 +74,26 @@ class RelatedWork(BaseModel):
     count: int
 
 
+Search = Callable[[httpx.AsyncClient, str], Awaitable[list[Work]]]
+
+
+def _services() -> dict[str, Search]:
+    """The services a search asks now, by name."""
+    scholar = bool(os.environ.get("SEMANTIC_SCHOLAR_API_KEY"))
+    found: dict[str, Search] = (
+        {"Semantic Scholar": _scholar} if scholar else {"OpenAlex": _openalex}
+    )
+    if os.environ.get("BRAVE_API_KEY"):
+        found["Brave"] = _brave
+    elif os.environ.get("SEARXNG_URL"):
+        found["SearXNG"] = _searxng
+    elif os.environ.get("PANREVIEW_DUCKDUCKGO") == "1":
+        found["DuckDuckGo"] = _duckduckgo
+    return found
+
+
 def service_name() -> str:
-    return "Semantic Scholar" if os.environ.get("SEMANTIC_SCHOLAR_API_KEY") else "OpenAlex"
+    return " and ".join(_services())
 
 
 def _plain(text: str) -> str:
@@ -121,30 +144,24 @@ async def look_up(ctx: KernelContext, terms: list[str], source_ids: list[str]) -
     asked = [t.strip() for t in terms if t.strip()][:MAX_TERMS]
     if not asked:
         raise ValidationFailed("a search needs at least one term")
-    service, search = service_name(), _scholar if service_name() != "OpenAlex" else _openalex
-    try:
-        async with httpx.AsyncClient(
-            transport=ctx.http_transport, timeout=20, headers={"User-Agent": "literature-lookup"}
-        ) as client:
-            answers = await asyncio.gather(*(search(client, term) for term in asked))
-    except (httpx.HTTPError, ValueError) as exc:
-        status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
-        why = f"it answered {status}" if status else type(exc).__name__
-        raise GatewayUnavailable(
-            f"the search for related work failed: {service} could not be used ({why}). "
-            "Try again later, or start the review without it."
-        ) from exc
     own = _plain((await ctx.sources.summary(source_ids[0])).title)
-    works: dict[str, Work] = {}
-    # The best match of every term first, then the second of each.
-    for row in zip_longest(*answers):
-        for work in row:
-            if work is not None and work.abstract and _plain(work.title) != own:
-                works.setdefault(_plain(work.title), work)
-    kept = list(works.values())[:MAX_WORKS]
+    kept: list[Work] = []
+    async with httpx.AsyncClient(
+        transport=ctx.http_transport, timeout=20, headers={"User-Agent": "literature-lookup"}
+    ) as client:
+        for name, search in _services().items():
+            answers = await _ask(client, name, search, asked)
+            works: dict[str, Work] = {}
+            # The best match of every term first, then the second of each.
+            for work in (w for row in zip_longest(*answers) for w in row if w is not None):
+                key = _plain(work.title)
+                if work.abstract and not (own and f" {own} " in f" {key} "):
+                    works.setdefault(key, work)
+            kept += list(works.values())[:MAX_WORKS]
+    service = service_name()
     if not kept:
         raise Conflict(
-            f"{service} knows no work with an abstract for these terms. Use broader terms, or "
+            f"{service} found nothing with a summary for these terms. Use broader terms, or "
             "start the review without the search."
         )
     cited = _plain(" ".join(
@@ -155,12 +172,26 @@ async def look_up(ctx: KernelContext, terms: list[str], source_ids: list[str]) -
     return RelatedWork(source_id=source.source_id, service=service, terms=asked, count=len(kept))
 
 
+async def _ask(
+    client: httpx.AsyncClient, name: str, search: Search, terms: list[str]
+) -> list[list[Work]]:
+    try:
+        return await asyncio.gather(*(search(client, term) for term in terms))
+    except (httpx.HTTPError, ValueError) as exc:
+        status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        why = f"it answered {status}" if status else type(exc).__name__
+        raise GatewayUnavailable(
+            f"the search for related work failed: {name} could not be used ({why}). "
+            "Try again later, or start the review without it."
+        ) from exc
+
+
 def _record(works: list[Work], terms: list[str], service: str, cited: str) -> str:
     parts = [
         f"# Related work found in {service}",
         f"A search of {service} on {now_iso()[:10]} for {'; '.join(terms)} returned these "
-        "records. They are not part of the submission. Each holds a title and an abstract, not "
-        "the full text.",
+        "records. They are not part of the submission. Each holds a title and an abstract, "
+        "or a web page's summary, not the full text.",
     ]
     for work in works:
         names = ", ".join(work.authors[:4]) + (" and others" if len(work.authors) > 4 else "")
@@ -220,6 +251,52 @@ async def _scholar(client: httpx.AsyncClient, term: str) -> list[Work]:
     ]  # fmt: skip
 
 
+async def _brave(client: httpx.AsyncClient, term: str) -> list[Work]:
+    response = await client.get(
+        "https://api.search.brave.com/res/v1/web/search",
+        params={"q": term, "count": str(_PER_TERM)},
+        headers={"X-Subscription-Token": os.environ["BRAVE_API_KEY"]},
+    )
+    response.raise_for_status()
+    return _pages((response.json().get("web") or {}).get("results"), "description")
+
+
+async def _searxng(client: httpx.AsyncClient, term: str) -> list[Work]:
+    response = await client.get(
+        f"{os.environ['SEARXNG_URL'].rstrip('/')}/search",
+        params={"q": term, "format": "json", "categories": "general,science"},
+    )
+    response.raise_for_status()
+    return _pages(response.json().get("results"), "content")
+
+
+_HIT = re.compile(
+    r'class="result__a"[^>]*href="(?P<url>[^"]*)"[^>]*>(?P<title>.*?)</a>.*?'
+    r'class="result__snippet"[^>]*>(?P<text>.*?)</(?:a|span|div)>',
+    re.DOTALL,
+)
+
+
+async def _duckduckgo(client: httpx.AsyncClient, term: str) -> list[Work]:
+    response = await client.get("https://html.duckduckgo.com/html/", params={"q": term})
+    response.raise_for_status()
+    if response.status_code != 200:  # 202 is its page for a client it takes for a robot
+        raise ValueError("DuckDuckGo refused the search")
+    hits = [m.groupdict() for m in _HIT.finditer(response.text)]
+    for hit in hits:
+        link = unescape(hit["url"])  # a redirect that carries the page's address
+        hit["url"] = parse_qs(urlsplit(link).query).get("uddg", [link])[0]
+    return _pages(hits, "text")
+
+
+def _pages(items: Any, summary: str) -> list[Work]:
+    return [
+        Work(title=_text(i.get("title")), url=i.get("url") or "", abstract=_text(i.get(summary)))
+        for i in (items or [])[:_PER_TERM] if i.get("title")
+    ]  # fmt: skip
+
+
 def _text(value: Any) -> str:
     """One line of plain text: markup out, and no line that could open a heading."""
-    return " ".join(re.sub(r"<[^>]{1,80}>", " ", str(value or "")).split()).lstrip("# ")
+    bare = re.sub(r"</?(?:b|strong|em|mark)>", "", str(value or ""))
+    return " ".join(unescape(re.sub(r"<[^>]{1,80}>", " ", bare)).split()).lstrip("# ")
