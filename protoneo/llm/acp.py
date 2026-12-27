@@ -177,7 +177,7 @@ class AcpSession:
 def _failure(agent: Agent, exc: RequestError) -> Exception:
     if exc.code == _AUTH_REQUIRED:
         return LoginRequired(f"{agent.name} is not signed in. Run `{agent.sign_in}`, then retry.")
-    data = exc.data if isinstance(exc.data, dict) else {}
+    data = exc.data if isinstance(exc.data, dict) else {"details": exc.data}
     detail = data.get("details") or data.get("message") or ""
     said = f"{exc}: {detail}" if detail and str(detail) not in str(exc) else str(exc)
     return GatewayUnavailable(f"{agent.name} failed: {sanitize_error_message(said)[:500]}")
