@@ -42,7 +42,7 @@ async def main() -> None:
         lineup="synthetic", parse_fn=parse,
     )  # fmt: skip
     try:
-        app = create_app(ctx, [], token=TOKEN, cors_origins=[])
+        app = create_app(ctx, [], token=TOKEN, ui=True, cors_origins=[])
         config = uvicorn.Config(
             app, host="127.0.0.1", port=PORT, lifespan="on", log_level="warning"
         )

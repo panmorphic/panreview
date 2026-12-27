@@ -1,9 +1,9 @@
 <template>
-  <span class="pn-wordmark"><span class="proto">Proto</span><span class="neo">Neo</span></span>
+  <span class="pn-wordmark"><span class="pan">Pan</span><span class="review">Review</span></span>
 </template>
 
 <style scoped>
-/* "Proto" is the first draft, in lead; "Neo" is what you make of it, in ink. */
+/* The panel's part in lead, the review you make of it in ink. */
 .pn-wordmark {
   font-family: var(--pn-font-display);
   font-size: var(--pn-wordmark-size, 19px);
@@ -13,12 +13,12 @@
   white-space: nowrap;
 }
 
-.proto {
+.pan {
   font-weight: 450;
   color: var(--pn-graphite);
 }
 
-.neo {
+.review {
   font-weight: 650;
   color: var(--pn-ink);
 }

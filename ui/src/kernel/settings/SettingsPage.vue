@@ -48,7 +48,6 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-const ready = computed(() => settings.status === 'ready' && system.status === 'ready')
 const failure = computed(() => settings.error ?? system.error)
 
 // One short line of state under each section's name, so the list doubles as a summary.
@@ -113,7 +112,7 @@ onMounted(() => {
             {{ failure?.detail ?? failure?.message }}
           </PEmpty>
         </template>
-        <template v-else-if="!ready && !system.health">
+        <template v-else-if="!system.health || (section === 'documents' && !settings.values)">
           <SettingsHead :section="section" />
           <PSkeleton :lines="8" />
         </template>

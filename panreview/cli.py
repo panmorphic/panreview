@@ -11,8 +11,7 @@ so it never imports an app by name.
 ``panreview run`` (one spec, events printed),
 ``panreview openapi`` (the API document), ``panreview data``, ``panreview
 cassette`` (LLM cassette export and import) and ``panreview ai-text`` (the AI-text
-estimate of a file, a stored source or stdin) are kernel built-ins. The bare
-``panreview`` (no command) is a deprecated alias for ``panreview serve``.
+estimate of a file, a stored source or stdin) are kernel built-ins.
 """
 
 from __future__ import annotations
@@ -20,7 +19,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
-from importlib.metadata import EntryPoint, entry_points
+from importlib.metadata import EntryPoint, entry_points, version
 from pathlib import Path
 from typing import Any
 
@@ -308,20 +307,43 @@ def _ai_text_lines(report: Any) -> str:
 
 
 _BUILTINS = {
-    "serve": serve_main, "models": models_main, "run": run_main, "openapi": openapi_main,
-    "data": data_main, "cassette": cassette_main, "ai-text": ai_text_main,
-}  # fmt: skip
+    "serve": (serve_main, "start the local server and the web UI"),
+    "models": (models_main, "list every model a seat can take"),
+    "ai-text": (ai_text_main, "estimate how much of a text a model wrote"),
+    "data": (data_main, "print where your work is kept"),
+    "run": (run_main, "run a spec file and print its events"),
+    "cassette": (cassette_main, "export or import recorded model answers"),
+    "openapi": (openapi_main, "print the API document"),
+}
+
+
+def _usage() -> str:
+    """Every command with what it does; an app's own help says what its command does."""
+    apps = [(ep.name, ep.load()) for ep in entry_points(group=COMMAND_GROUP)]
+    lines = [(name, getattr(command, "help", "")) for name, command in sorted(apps)]
+    lines += [(name, text) for name, (_, text) in _BUILTINS.items()]
+    listed = "\n".join(f"  {name:<10} {text}" for name, text in lines)
+    return (
+        "usage: panreview <command> [options]\n\n"
+        f"{listed}\n\n`panreview <command> --help` lists a command's options."
+    )
 
 
 def main() -> None:
     argv = sys.argv[1:]
     if argv and argv[0] in _BUILTINS:
-        sys.exit(_BUILTINS[argv[0]](argv[1:]))
+        sys.exit(_BUILTINS[argv[0]][0](argv[1:]))
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(_usage())
+        sys.exit(0)
+    if argv[0] == "--version":
+        print(version("panreview"))
+        sys.exit(0)
     code = run_command(argv)
-    if code is not None:
-        sys.exit(code)
-    print("panreview: the bare command is deprecated; use `panreview serve`", file=sys.stderr)
-    sys.exit(serve_main(argv))
+    if code is None:
+        print(f"panreview: no command {argv[0]!r}\n\n{_usage()}", file=sys.stderr)
+        code = 2
+    sys.exit(code)
 
 
 if __name__ == "__main__":

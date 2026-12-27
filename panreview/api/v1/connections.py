@@ -128,8 +128,9 @@ def _server(server: Server, entry: Connection | None) -> ServerView:
 def _agent(gateway: AcpGateway, entry: AgentCommand | None) -> AgentView:
     said, agent = gateway.state, gateway.agent
     return AgentView(
-        id=agent.id, name=agent.name, locality=agent.locality, installed=said.state != "missing", state=said.state,
-        detail=said.detail, sign_in=agent.sign_in, models=len(said.models),
+        id=agent.id, name=agent.name, locality=agent.locality,
+        installed=said.state != "missing", state=said.state, detail=said.detail,
+        sign_in=agent.sign_in, models=len(said.models),
         editable=entry is not None, command=entry.command if entry else [],
     )  # fmt: skip
 
@@ -143,8 +144,9 @@ def connections_of(ctx: KernelContext) -> Connections:
     agents = [_agent(a, extra.get(a.agent.id)) for a in ctx.models.agents.values()]
     servers += [
         ServerView(
-            id=c.id, name=c.name, url=c.url, locality=classify_locality(c.url), editable=True,
-            enabled=False, has_key=bool(c.api_key), api_key_env=c.api_key_env, state="off",
+            id=c.id, name=c.name, url=c.url, locality=classify_locality(c.url),
+            editable=True, enabled=False, has_key=bool(c.api_key), state="off",
+            api_key_env=c.api_key_env,
         )
         for c in saved.connections if not c.enabled
     ]  # fmt: skip
