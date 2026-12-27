@@ -47,11 +47,20 @@ async def test_records_become_a_source_the_panel_can_cite(
     monkeypatch: pytest.MonkeyPatch,
     review_responder: Callable[[LLMRequest], dict[str, Any]],
 ) -> None:
-    monkeypatch.delenv("SEMANTIC_SCHOLAR_API_KEY", raising=False)
+    for name in ("SEMANTIC_SCHOLAR_API_KEY", "BRAVE_API_KEY", "PANREVIEW_DUCKDUCKGO"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("SEARXNG_URL", "http://search.test")
     sent: list[str] = []
     own: list[str] = []
 
     def index(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "search.test":
+            pages = [
+                {"title": f"{own[0]} | Some Archive", "url": "https://a.test", "content": "Leak."},
+                {"title": "A <b>Placement</b> Tool", "url": "https://b.test",
+                 "content": "It ships with a scheduler &amp; a cache."},
+            ]  # fmt: skip
+            return httpx.Response(200, json={"results": pages})
         sent.append(request.url.params["search"])
         found = [_record(own[0]), _record("# Near Placement"), _record("No Abstract", "")]
         return httpx.Response(200, json={"results": found})
@@ -80,11 +89,14 @@ async def test_records_become_a_source_the_panel_can_cite(
         await ctx.close()
     assert sent == ["data placement", "burst storage"]
     assert "Near Placement" in text and "It places data near each writer." in text
+    assert "A Placement Tool" in text and "It ships with a scheduler & a cache." in text
     assert own[0] not in text and "No Abstract" not in text
     assert "does not list this work" in text
     assert found in rules and "is not part of the submission" in rules
     notes = record.spec.meta["provenance_notes"]
-    assert any("1 records from OpenAlex for data placement; burst storage" in n for n in notes)
+    assert any(
+        "2 records from OpenAlex and SearXNG for data placement; burst storage" in n for n in notes
+    )
 
 
 async def test_suggested_terms_never_name_the_document(lineup_home: Path) -> None:
