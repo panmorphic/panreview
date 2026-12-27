@@ -1,6 +1,6 @@
 """``panreview review compliance``: run a program's intake checks over documents.
 
-    panreview review compliance <files-or-packets...> --program venuex27 [--json]
+    panreview review compliance <files-or-packets...> --program adaptive_venue [--json]
 
 Ingests each input (reusing sources already parsed) and prints every check with the
 spans that decided it. Nothing is stored and no panel runs.

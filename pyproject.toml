@@ -168,8 +168,13 @@ packages = ["panreview"]
 [tool.hatch.build.targets.wheel.force-include]
 "ui/dist" = "panreview/static"
 
+# An allow-list, so nothing else lying in the checkout is ever published.
 [tool.hatch.build.targets.sdist]
-exclude = ["node_modules", "ui/node_modules", "data", "dist", ".env"]
+only-include = [
+    ".env.example", ".python-version", "CHANGELOG.md", "CITATION.cff", "NOTICE", "examples",
+    "hatch_build.py", "panreview", "scripts", "tests", "ui", "uv.lock",
+]
+exclude = ["ui/node_modules"]
 
 [tool.hatch.build.targets.sdist.force-include]
 "ui/dist" = "ui/dist"

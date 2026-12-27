@@ -37,6 +37,7 @@ from panreview.core.turns import TurnRequest
 from panreview.ledger.reducer import reduce
 from panreview.ledger.state import LedgerState
 from panreview.ledger.types import LedgerEvent
+from panreview.ledger.views import SYSTEM_SPEAKER
 from panreview.llm.gateway import LLMGateway
 from panreview.participants.executor import TurnContext, TurnExecutor
 from panreview.participants.outcome import TurnOutcome
@@ -456,7 +457,10 @@ class ReportBuilder:
             for row in await self._store.spans.list(source_id) if row.span_id in cited
         }  # fmt: skip
         labels = role_labels(record.spec)
-        speakers = {e.event_id: labels.get(e.speaker, e.speaker) for e in record.state.events}
+        speakers = {
+            e.event_id: labels.get(e.speaker, e.speaker)
+            for e in record.state.events if e.speaker != SYSTEM_SPEAKER
+        }  # fmt: skip
         body = render_report_markdown(
             draft, rev.template, record.spec, record.metrics, places, speakers
         )

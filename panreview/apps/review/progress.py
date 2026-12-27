@@ -80,7 +80,9 @@ class Progress:
         elif kind == "run_stopped":
             detail = f" ({data['detail']})" if data.get("detail") else ""
             self.say(f"run stopped: {data.get('reason')}{detail}")
-        elif kind in ("run_completed", "run_failed", "run_cancelled"):
+        elif kind == "run_completed":
+            self.say("run completed; writing the report, which can take a few minutes")
+        elif kind in ("run_failed", "run_cancelled"):
             self.say(f"run {kind.removeprefix('run_')}")
         elif kind == "report_section_done":
             await self._section(row)
