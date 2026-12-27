@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "ui" / "dist"
 ASSETS = DIST / "assets"
 DEFAULT_TITLE = "PaperT"
-DEFAULT_PROGRAM = "venuex27"
+DEFAULT_PROGRAM = "self_check"
 
 PROBE = Path(__file__).with_name("perf_probe.mjs")
 

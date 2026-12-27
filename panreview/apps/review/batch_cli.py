@@ -1,6 +1,6 @@
 """``panreview review batch`` and ``review cohort``: review many submissions, then compare.
 
-    panreview review batch <dir-or-files...> --program venuex27 [--role reviewer --ack-venue-policy]
+    panreview review batch <dir-or-files...> --program adaptive_venue [--role reviewer]
     panreview review batch --resume BATCH_ID
     panreview review cohort BATCH_ID [--csv cohort.csv] [--rank-by overall_merit]
 

@@ -1,8 +1,7 @@
 """Live tests run real pipelines against the LLM gateway.
 
-Every test under tests/live/ is marked `live` and may open sockets. Gateway
-tests need PANREVIEW_LIVE=1 and LLM_BASE_URL. Write runs PanCode on its own route,
-so its module supplies its separate PANREVIEW_LIVE and executable skip gate.
+Every test under tests/live/ is marked `live`, may open sockets, and needs
+PANREVIEW_LIVE=1 and LLM_BASE_URL.
 """
 
 from __future__ import annotations
@@ -29,8 +28,6 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             continue
         item.add_marker(pytest.mark.live)
         item.add_marker(pytest.mark.enable_socket)
-        if item.path.name == "test_write_live.py":
-            continue
         if not _live_enabled():
             item.add_marker(skip)
 

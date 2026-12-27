@@ -3,7 +3,7 @@
 The run holds at the agenda gate, the chair puts one question to the whole panel, the
 debate answers it, and the report builds. The record lands in the real store under
 ``$PANREVIEW_HOME``. The input is ``PANREVIEW_LIVE_INPUT`` and the program is
-``PANREVIEW_LIVE_PROGRAM`` (default ``venuex27``).
+``PANREVIEW_LIVE_PROGRAM`` (default ``self_check``).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ async def test_chaired_review_live() -> None:
     if not chosen:
         pytest.skip("set PANREVIEW_LIVE_INPUT to a PDF")
     path = Path(chosen).expanduser()
-    program_id = os.environ.get("PANREVIEW_LIVE_PROGRAM", "venuex27")
+    program_id = os.environ.get("PANREVIEW_LIVE_PROGRAM", "self_check")
     ctx = await build_context(panreview_home(), None, manifests=[ReviewApp().manifest()])
     try:
         started = time.monotonic()
