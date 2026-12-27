@@ -19,6 +19,7 @@ single-resident node never reloads a model it already swapped out.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -32,12 +33,21 @@ from panreview.llm.node_gate import NodeSlot
 from panreview.llm.types import Locality, ModelCapability, ModelInfo, ModelTier
 from panreview.store.paths import panreview_home
 
-__all__ = ["AGENT_PREFIXES", "CLOUD_NODE", "Lineup", "LineupModel", "LineupNode", "ModelBinding"]
+__all__ = [
+    "AGENT_PREFIXES",
+    "CLOUD_NODE",
+    "Lineup",
+    "LineupModel",
+    "LineupNode",
+    "ModelBinding",
+    "lineup_path",
+]
 
 DEFAULT_MAX_TOKENS = 8192
 CLOUD_NODE = "cloud"
 AGENT_PREFIXES = ("claude/", "codex/", "copilot/", "antigravity/")
 _OFF_EFFORTS = frozenset({"", "none", "off"})
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 _CAPABILITY_FLAGS: dict[str, ModelCapability] = {
     "tools": ModelCapability.FUNCTION_CALLING,
     "json_schema": ModelCapability.STRUCTURED_OUTPUT,
@@ -133,6 +143,19 @@ def _flatten_roles(tree: Mapping[str, Any], prefix: str = "") -> dict[str, str]:
     return flat
 
 
+def lineup_path(home: Path, name: str) -> Path:
+    """``<home>/lineups/<name>.yaml``. Every read and write of a lineup gets its path here,
+    so a name can never point outside that folder."""
+    folder = os.path.normpath(home / "lineups")
+    path = os.path.normpath(os.path.join(folder, f"{name}.yaml"))
+    if not _NAME.fullmatch(name) or not path.startswith(folder + os.sep):
+        raise ValidationFailed(
+            f"lineup name {name!r} must be letters, digits, '.', '_' or '-', "
+            "and start with a letter or digit"
+        )
+    return Path(path)
+
+
 class Lineup(BaseModel):
     """A validated lineup file. Load it with ``Lineup.load``."""
 
@@ -174,8 +197,7 @@ class Lineup(BaseModel):
         chosen = name or os.environ.get("PANREVIEW_LINEUP")
         if not chosen:
             raise ValidationFailed("no lineup named: pass a name or set PANREVIEW_LINEUP")
-        root = home or panreview_home()
-        path = root / "lineups" / f"{chosen}.yaml"
+        path = lineup_path(home or panreview_home(), chosen)
         if not path.is_file():
             raise NotFound(f"no lineup file at {path}")
         data = yaml.safe_load(path.read_text(encoding="utf-8"))

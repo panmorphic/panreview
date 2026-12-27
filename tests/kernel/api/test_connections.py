@@ -55,6 +55,8 @@ async def test_a_server_added_in_settings_can_fill_every_seat(
     assert made.status_code == 201, made.text
     assert ctx.lineup is not None
     assert {m.route for m in ctx.lineup.models.values()} == {"desk/m"}
+    outside = await api.put("/api/v1/lineups/mine", json={"base": "../settings"})
+    assert (outside.status_code, "lineup name" in outside.text) == (422, True), outside.text
     assert (await api.get("/api/v1/readiness")).json()["health"]["gateway"]["state"] == "ok"
 
     gone = await api.delete("/api/v1/connections/desk")
