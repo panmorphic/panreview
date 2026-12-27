@@ -14,7 +14,7 @@ describe('markRead', () => {
     markRead('a', 10, 1, 3)
     markRead('a', 10, 9, 12)
     expect(progressOf('a')).toMatchObject({ pages: 10, share: 0.5 })
-    expect(JSON.parse(localStorage.getItem('protoneo.reading.progress')!).a).toEqual({ pages: 10, read: '1-3,9-10' })
+    expect(JSON.parse(localStorage.getItem('panreview.reading.progress')!).a).toEqual({ pages: 10, read: '1-3,9-10' })
     markRead('a', 12, 5)
     expect([...progressOf('a')!.read]).toEqual([5])
   })

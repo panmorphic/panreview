@@ -8,15 +8,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from apps.review.intake.compliance import check_compliance
-from apps.review.manifest import ReviewApp
-from apps.review.programs import VenueProfile
-from protoneo.api.factory import create_app
-from protoneo.core.spec import Locator, Span
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import build_context
-from protoneo.sources.parsers import parse
-from protoneo.sources.verify import verify_quote
+from panreview.api.factory import create_app
+from panreview.apps.review.intake.compliance import check_compliance
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.programs import VenueProfile
+from panreview.core.spec import Locator, Span
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import build_context
+from panreview.sources.parsers import parse
+from panreview.sources.verify import verify_quote
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 PREFIX = "/api/v1/apps/review"

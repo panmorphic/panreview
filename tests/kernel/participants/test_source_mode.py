@@ -1,4 +1,4 @@
-"""Source modes (§8.4, rule 10): full when it fits, else retrieval or pack, else a named error."""
+"""Source modes: full when it fits, else retrieval or pack, else a named error."""
 
 from __future__ import annotations
 
@@ -7,24 +7,24 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.core.errors import ContextBudgetExceeded
-from protoneo.core.spec import Span
-from protoneo.core.turns import TurnRequest
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import ModelCapability, ModelInfo, ToolCall
-from protoneo.participants import TurnContext, TurnExecutor
-from protoneo.participants.source_mode import choose_source_mode
-from protoneo.sources.parsers import parse
-from protoneo.sources.segment import row_to_span
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.core.errors import ContextBudgetExceeded
+from panreview.core.spec import Span
+from panreview.core.turns import TurnRequest
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import ModelCapability, ModelInfo, ToolCall
+from panreview.participants import TurnContext, TurnExecutor
+from panreview.participants.source_mode import choose_source_mode
+from panreview.sources.parsers import parse
+from panreview.sources.segment import row_to_span
+from panreview.sources.service import SourceService
+from panreview.store import Store
 
 FILLER = "The cluster ran the workload again under the same settings as before. " * 6
 
 
 @pytest.fixture
 async def store(tmp_path: Path) -> AsyncIterator[Store]:
-    s = await Store.open(tmp_path / "data" / "protoneo.db")
+    s = await Store.open(tmp_path / "data" / "panreview.db")
     try:
         yield s
     finally:

@@ -2,7 +2,7 @@
 
 import httpx
 
-from protoneo.runtime.context import KernelContext
+from panreview.runtime.context import KernelContext
 
 
 async def test_aids_paging_and_missing_source(

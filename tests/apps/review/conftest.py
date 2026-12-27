@@ -19,14 +19,14 @@ from typing import Any
 
 import pytest
 
-from apps.review.policy import load_prompt
-from apps.review.programs import Program, load_program
-from protoneo.core.spec import Citation, ParticipantSpec, RunSpec
-from protoneo.core.turns import TurnKind, TurnRequest
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.ledger.views import LedgerView, Visibility
-from protoneo.llm.types import LLMRequest
+from panreview.apps.review.policy import load_prompt
+from panreview.apps.review.programs import Program, load_program
+from panreview.core.spec import Citation, ParticipantSpec, RunSpec
+from panreview.core.turns import TurnKind, TurnRequest
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.ledger.views import LedgerView, Visibility
+from panreview.llm.types import LLMRequest
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -171,7 +171,7 @@ phase_order: [panel, "swap:dyn->big", synthesize, report]
 
 @pytest.fixture
 def lineup_home(tmp_path: Path) -> Path:
-    """A PROTONEO_HOME holding ``lineups/synthetic.yaml``."""
+    """A PANREVIEW_HOME holding ``lineups/synthetic.yaml``."""
     (tmp_path / "lineups").mkdir()
     (tmp_path / "lineups" / "synthetic.yaml").write_text(LINEUP_YAML, encoding="utf-8")
     return tmp_path
@@ -254,9 +254,9 @@ def _synthesize(req: LLMRequest) -> dict[str, Any]:
         "summary": "Useful design, thin evaluation.",
         "agreements": [{"text": "The design is clear.", "events": [first]}],
         "cruxes": cruxes,
-        "dispositions": [
-            {"events": weak, "disposition": "uncertain", "note": "Still open."}
-        ] if (weak := _WEAK.findall(_prompt(req))) else [],
+        "dispositions": [{"events": weak, "disposition": "uncertain", "note": "Still open."}]
+        if (weak := _WEAK.findall(_prompt(req)))
+        else [],
         "revision_plan": [{"priority": 1, "action": "Report variance.", "events": [first]}],
     }
     chair = _CHAIR.search(_prompt(req))

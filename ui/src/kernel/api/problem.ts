@@ -11,7 +11,7 @@ export interface Problem {
   [extension: string]: unknown
 }
 
-export const NETWORK_ERROR_TYPE = 'urn:protoneo:ui:network-error'
+export const NETWORK_ERROR_TYPE = 'urn:panreview:ui:network-error'
 
 export class ApiError extends Error {
   readonly status: number
@@ -89,11 +89,11 @@ export async function parseProblem(res: Response): Promise<Problem> {
 // the browser's own words ("Failed to fetch") stay on the problem as `cause`.
 export function networkError(cause: unknown): ApiError {
   const said = cause instanceof Error ? cause.message : describe(cause)
-  return new ApiError({ type: NETWORK_ERROR_TYPE, title: 'The ProtoNeo server does not answer', status: 0, cause: said })
+  return new ApiError({ type: NETWORK_ERROR_TYPE, title: 'The PanReview server does not answer', status: 0, cause: said })
 }
 
-/** The request never reached ProtoNeo: no answer at all, or a proxy's 5xx in
- * its place. ProtoNeo's own errors always carry a type URI; its crash page is
+/** The request never reached PanReview: no answer at all, or a proxy's 5xx in
+ * its place. PanReview's own errors always carry a type URI; its crash page is
  * a 500 that says so, while a proxy with nothing behind it sends an empty one. */
 export function isUnreachable(error: ApiError): boolean {
   if (error.status === 0) return true

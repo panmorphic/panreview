@@ -1,4 +1,4 @@
-"""§16 with no app installed: sources, a generic run, its record, reports and export over HTTP."""
+"""With no app installed: sources, a generic run, its record, reports and export over HTTP."""
 
 from __future__ import annotations
 
@@ -12,15 +12,15 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.policy.generic import GenericPolicy
-from protoneo.probes.report_types import ReportTemplate, SectionSpec
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.runtime.export import ExportResult
-from protoneo.runtime.manifest import AppManifest
-from protoneo.sources.parsers import parse
+from panreview.api.factory import create_app
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.policy.generic import GenericPolicy
+from panreview.probes.report_types import ReportTemplate, SectionSpec
+from panreview.runtime.context import KernelContext, build_context
+from panreview.runtime.export import ExportResult
+from panreview.runtime.manifest import AppManifest
+from panreview.sources.parsers import parse
 
 BASE = "http://127.0.0.1:5002"
 

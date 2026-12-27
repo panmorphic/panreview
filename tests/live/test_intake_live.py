@@ -1,9 +1,9 @@
-"""Live: intake analysis on a real PDF against the gateway (D-28, D-29).
+"""Live: intake analysis on a real PDF against the gateway.
 
 Describes the figures and equations, then builds the claims map and the graph, through
 the same calls an upload makes. The record lands in the real store under
-``$PROTONEO_HOME``, so running it again on the same input reuses what it built. The input
-is ``PROTONEO_LIVE_INPUT`` or the first PDF in ``$PROTONEO_HOME/inputs/``.
+``$PANREVIEW_HOME``, so running it again on the same input reuses what it built. The input
+is ``PANREVIEW_LIVE_INPUT`` or the first PDF in ``$PANREVIEW_HOME/inputs/``.
 """
 
 from __future__ import annotations
@@ -14,17 +14,17 @@ from pathlib import Path
 
 import pytest
 
-from apps.review.analysis.worker import analysis_worker
-from apps.review.manifest import ReviewApp
-from protoneo.runtime.context import build_context
-from protoneo.sdk import IngestOptions, vision_options
-from protoneo.store.paths import protoneo_home
+from panreview.apps.review.analysis.worker import analysis_worker
+from panreview.apps.review.manifest import ReviewApp
+from panreview.runtime.context import build_context
+from panreview.sdk import IngestOptions, vision_options
+from panreview.store.paths import panreview_home
 
 MIN_VERIFIED = 0.8
 
 
 def _input(live_inputs: Path) -> Path:
-    chosen = os.environ.get("PROTONEO_LIVE_INPUT")
+    chosen = os.environ.get("PANREVIEW_LIVE_INPUT")
     if chosen:
         return Path(chosen).expanduser()
     pdfs = sorted(live_inputs.glob("*.pdf"))
@@ -35,7 +35,7 @@ def _input(live_inputs: Path) -> Path:
 
 async def test_intake_analysis_live(live_inputs: Path) -> None:
     path = _input(live_inputs)
-    ctx = await build_context(protoneo_home(), None, manifests=[ReviewApp().manifest()])
+    ctx = await build_context(panreview_home(), None, manifests=[ReviewApp().manifest()])
     try:
         started = time.monotonic()
         options = IngestOptions(vlm=vision_options(ctx.lineup, ctx.llm))

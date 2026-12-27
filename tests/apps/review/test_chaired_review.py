@@ -1,4 +1,4 @@
-"""A chaired review end to end (D-31): gates hold, a passage-anchored question reaches its
+"""A chaired review end to end: gates hold, a passage-anchored question reaches its
 panelist, the second gate returns, and the report still builds from the record."""
 
 from __future__ import annotations
@@ -9,16 +9,16 @@ from typing import Any
 
 import pytest
 
-from apps.review.chair import ALL_GATES, CHAIR_ID
-from apps.review.jobs import LaunchRequest, launch
-from apps.review.manifest import ReviewApp
-from apps.review.orchestrate import finish_run
-from protoneo.api.v1.schemas import InterventionRequest
-from protoneo.core.spec import Citation
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import IngestOptions, parse
+from panreview.api.v1.schemas import InterventionRequest
+from panreview.apps.review.chair import ALL_GATES, CHAIR_ID
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.orchestrate import finish_run
+from panreview.core.spec import Citation
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import IngestOptions, parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 Responder = Callable[[LLMRequest], dict[str, Any]]
@@ -55,7 +55,7 @@ async def _continue(ctx: KernelContext, run_id: str) -> str:
 async def test_chaired_review_holds_at_gates_and_answers_a_passage(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await _ctx(lineup_home, review_responder)
     try:
         source = await ctx.sources.ingest_file(FIXTURE, IngestOptions())
@@ -136,7 +136,7 @@ async def test_chaired_review_holds_at_gates_and_answers_a_passage(
 async def test_an_unverifiable_passage_is_flagged_not_hidden(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await _ctx(lineup_home, review_responder)
     try:
         source = await ctx.sources.ingest_file(FIXTURE, IngestOptions())
@@ -166,7 +166,7 @@ def test_launch_rejects_a_chaired_ensemble_and_gates_without_a_chair() -> None:
 async def test_a_chair_can_scope_the_debate_to_their_own_items(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await _ctx(lineup_home, review_responder)
     try:
         source = await ctx.sources.ingest_file(FIXTURE, IngestOptions())

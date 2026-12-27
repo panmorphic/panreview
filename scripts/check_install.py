@@ -42,7 +42,7 @@ def smoke(
             str(python),
             "--from",
             str(tool),
-            "protoneo",
+            "panreview",
         ]
         if tool
         else [str(uv), "run", "--no-project", "--python", str(python), str(executable)]
@@ -116,7 +116,7 @@ def state_snapshot(root: Path) -> dict[str, str]:
                 files[str(path.relative_to(root))] = hashlib.file_digest(
                     stream, "sha256"
                 ).hexdigest()
-    assert "data/protoneo.db" in files, "server created no database"
+    assert "data/panreview.db" in files, "server created no database"
     assert "token" in files, "server created no authentication state"
     return files
 
@@ -126,14 +126,14 @@ def main() -> None:
     parser.add_argument("--temp-dir", type=Path, default=None)
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
     args = parser.parse_args()
-    artifacts = sorted(args.dist.resolve().glob("protoneo-*"))
+    artifacts = sorted(args.dist.resolve().glob("panreview-*"))
     assert len([p for p in artifacts if p.suffix == ".whl"]) == 1
     assert len([p for p in artifacts if p.name.endswith(".tar.gz")]) == 1
-    with tempfile.TemporaryDirectory(prefix="protoneo-install-", dir=args.temp_dir) as temporary:
+    with tempfile.TemporaryDirectory(prefix="panreview-install-", dir=args.temp_dir) as temporary:
         base = Path(temporary)
         env = dict(os.environ)
         for key in list(env):
-            if key.startswith(("PROTONEO_", "LLM_")) or key in ("PYTHONPATH", "VIRTUAL_ENV"):
+            if key.startswith(("PANREVIEW_", "LLM_")) or key in ("PYTHONPATH", "VIRTUAL_ENV"):
                 env.pop(key)
         # Runtime and sdist builds must work without Node or repository imports.
         env["PATH"] = "/usr/bin:/bin"
@@ -162,24 +162,24 @@ def main() -> None:
                 work,
                 env,
             )
-            env["PROTONEO_HOME"] = str(work / "data")
-            smoke(uv, venv / "bin/protoneo", work, env)
+            env["PANREVIEW_HOME"] = str(work / "data")
+            smoke(uv, venv / "bin/panreview", work, env)
             before_uninstall = state_snapshot(work / "data")
-            run([str(uv), "pip", "uninstall", "--python", str(python), "protoneo"], work, env)
-            assert not (venv / "bin/protoneo").exists()
+            run([str(uv), "pip", "uninstall", "--python", str(python), "panreview"], work, env)
+            assert not (venv / "bin/panreview").exists()
             assert state_snapshot(work / "data") == before_uninstall, "uninstall changed user state"
             shutil.rmtree(venv)
         work = base / "tool"
         work.mkdir()
         env["UV_TOOL_DIR"] = str(work / "tools")
         env["UV_TOOL_BIN_DIR"] = str(work / "bin")
-        env["PROTONEO_HOME"] = str(work / "data")
+        env["PANREVIEW_HOME"] = str(work / "data")
         wheel = next(p for p in artifacts if p.suffix == ".whl")
         run([str(uv), "tool", "install", "--python", "3.12", str(wheel)], work, env)
-        smoke(uv, work / "bin/protoneo", work, env, tool=wheel)
+        smoke(uv, work / "bin/panreview", work, env, tool=wheel)
         before_uninstall = state_snapshot(work / "data")
-        run([str(uv), "tool", "uninstall", "protoneo"], work, env)
-        assert not (work / "bin/protoneo").exists()
+        run([str(uv), "tool", "uninstall", "panreview"], work, env)
+        assert not (work / "bin/panreview").exists()
         assert state_snapshot(work / "data") == before_uninstall
     print("Wheel, sdist, uv environment and uv tool installation/startup/uninstall checks passed")
 

@@ -1,4 +1,4 @@
-// Report shapes (architecture section 10.2) and the one place that maps
+// Report shapes and the one place that maps
 // server bodies onto them. Numbers in `structured` come from the ledger;
 // sections carry the writer's prose and its citations.
 import type { LedgerCitation } from '../run/adapters'

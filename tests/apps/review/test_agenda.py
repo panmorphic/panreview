@@ -1,4 +1,4 @@
-"""The agenda gate (D-36): an agenda from the ledger alone, and picks that scope the debate."""
+"""The agenda gate: an agenda from the ledger alone, and picks that scope the debate."""
 
 from __future__ import annotations
 
@@ -10,20 +10,20 @@ from typing import Any, Literal
 import httpx
 import pytest
 
-from apps.review.agenda import AgendaItem, build_agenda
-from apps.review.agenda.build import cut_qualifier
-from apps.review.api.agenda import _question, _scope_note
-from apps.review.jobs import LaunchRequest, launch
-from apps.review.manifest import ReviewApp
-from protoneo.api.factory import create_app
-from protoneo.core.scale import Scale
-from protoneo.core.spec import Citation, Criterion
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import build_context
-from protoneo.sources.parsers import IngestOptions, parse
+from panreview.api.factory import create_app
+from panreview.apps.review.agenda import AgendaItem, build_agenda
+from panreview.apps.review.agenda.build import cut_qualifier
+from panreview.apps.review.api.agenda import _question, _scope_note
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.review.manifest import ReviewApp
+from panreview.core.scale import Scale
+from panreview.core.spec import Citation, Criterion
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import build_context
+from panreview.sources.parsers import IngestOptions, parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 PREFIX = "/api/v1/apps/review"
@@ -34,7 +34,7 @@ async def test_agenda_comes_from_the_ledger_and_picks_scope_the_debate(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch,
     review_responder: Callable[[LLMRequest], dict[str, Any]],
 ) -> None:  # fmt: skip
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     llm = ScriptedLLM(default=review_responder)
     ctx = await build_context(
         lineup_home, llm, manifests=[ReviewApp().manifest()], lineup="synthetic", parse_fn=parse,
@@ -58,7 +58,6 @@ async def test_agenda_comes_from_the_ledger_and_picks_scope_the_debate(
             picks = [i for i in built if i.selected and i.kind in ("weakness", "strength")]
             assert {i.kind for i in picks} == {"weakness", "strength"}
             assert all(i.quote and i.span_id and i.ask for i in picks)
-            assert not any(i.kind == "reject_case" for i in built)
 
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(
@@ -78,71 +77,6 @@ async def test_agenda_comes_from_the_ledger_and_picks_scope_the_debate(
         await ctx.close()
     debated = {t.participant_id for t in turns if t.phase == "debate"}
     assert debated == {p for i in picks for p in i.ask}
-
-
-def test_default_pick_is_the_seat_lowest_across_its_own_criteria() -> None:
-    def scale(hi: int) -> Scale:
-        return Scale(kind="numeric", min=1, max=hi, step=1)
-
-    criteria = [
-        Criterion(criterion_id="c_a", title="Novelty", description="", scale=scale(5)),
-        Criterion(criterion_id="c_b", title="Clarity", description="", scale=scale(10)),
-    ]
-    rows: list[tuple[str, str, str | None, int | None]] = [
-        ("p1", "claim", None, None), ("p2", "claim", None, None), ("p3", "claim", None, None),
-        ("p1", "stance", "c_a", 2), ("p2", "stance", "c_b", 3),
-        ("p3", "stance", "c_b", 1), ("p3", "stance", "c_b", 10),
-    ]  # fmt: skip
-    events = [
-        LedgerEvent(
-            run_id="r", seq=n, event_id=f"e{n}", local_id=f"l{n}", kind=kind, speaker=seat,
-            text="reason", tags=["reject_case"] if kind == "claim" else [],
-            criterion_id=crit, value=value, created_at=datetime(2026, 1, 1, tzinfo=UTC),
-            verification="verified" if kind == "claim" else "not_applicable",
-        )
-        for n, (seat, kind, crit, value) in enumerate(rows, start=1)
-    ]  # fmt: skip
-    built = build_agenda(reduce(events), criteria, ["p1", "p2", "p3"])
-    picked = [i.speakers[0] for i in built if i.kind == "reject_case" and i.selected]
-    assert picked == ["p2"]
-
-
-def test_the_default_pick_skips_a_case_whose_numbers_failed_the_check() -> None:
-    scale = Scale(kind="numeric", min=1, max=5, step=1)
-    criteria = [Criterion(criterion_id="c", title="Merit", description="", scale=scale)]
-
-    def events(lowest_checked: bool) -> list[LedgerEvent]:
-        rows = [("p1", 1, lowest_checked), ("p2", 2, True), ("p3", 4, True)]
-        out = []
-        for n, (seat, score, checked) in enumerate(rows):
-            c, s = 2 * n + 1, 2 * n + 2
-            out += [
-                LedgerEvent(
-                    run_id="r", seq=c, event_id=f"e{c}", local_id=f"l{c}", kind="claim",
-                    speaker=seat, text="reason", tags=["reject_case"],
-                    created_at=datetime(2026, 1, 1, tzinfo=UTC),
-                    verification="verified" if checked else "partially_verified",
-                    ext={} if checked else {"unsupported_numbers": ["100"]},
-                ),
-                LedgerEvent(
-                    run_id="r", seq=s, event_id=f"e{s}", local_id=f"l{s}", kind="stance",
-                    speaker=seat, text="", criterion_id="c", value=score,
-                    created_at=datetime(2026, 1, 1, tzinfo=UTC), verification="not_applicable",
-                ),
-            ]  # fmt: skip
-        return out
-
-    def picked(evs: list[LedgerEvent]) -> list[str]:
-        built = build_agenda(reduce(evs), criteria, ["p1", "p2", "p3"])
-        return [i.speakers[0] for i in built if i.kind == "reject_case" and i.selected]
-
-    assert picked(events(lowest_checked=False)) == ["p2"]
-    assert picked(events(lowest_checked=True)) == ["p1"]
-    every_case_failed = [
-        e.model_copy(update={"verification": "partially_verified"}) if e.kind == "claim" else e
-        for e in events(lowest_checked=False)
-    ]
-    assert picked(every_case_failed) == ["p1"]
 
 
 RELATED = (
@@ -167,7 +101,7 @@ def test_a_quote_cut_before_the_authors_qualifier_returns_the_clause_it_drops() 
     assert cut_qualifier("", RELATED) == cut_qualifier(fold, "") == ""
 
 
-def test_the_default_pick_passes_over_a_case_whose_quote_drops_the_qualifier() -> None:
+def test_the_default_pick_passes_over_a_concern_whose_quote_drops_the_qualifier() -> None:
     scale = Scale(kind="numeric", min=1, max=5, step=1)
     criteria = [Criterion(criterion_id="c", title="Merit", description="", scale=scale)]
     quotes = {
@@ -175,13 +109,15 @@ def test_the_default_pick_passes_over_a_case_whose_quote_drops_the_qualifier() -
         "internal C++ APIs",
         "p2": "but neither fully supports the ability to modify the DAG during execution",
     }
+    points = {"p1": "Prior work already does this.", "p2": "The comparison omits a baseline."}
     events = []
     for n, (seat, score) in enumerate([("p1", 1), ("p2", 3)]):
         c, s = 2 * n + 1, 2 * n + 2
         events += [
             LedgerEvent(
                 run_id="r", seq=c, event_id=f"e{c}", local_id=f"l{c}", kind="claim",
-                speaker=seat, text="Prior work already does this.", tags=["reject_case"],
+                speaker=seat, text=points[seat], tags=["weakness"],
+                ext={"review": {"severity": "critical"}},
                 citations=[Citation(span_id="s:9", quote=quotes[seat], status="verified")],
                 created_at=datetime(2026, 1, 1, tzinfo=UTC), verification="verified",
             ),
@@ -194,7 +130,7 @@ def test_the_default_pick_passes_over_a_case_whose_quote_drops_the_qualifier() -
 
     def cases(spans: dict[str, str] | None) -> list[AgendaItem]:
         built = build_agenda(reduce(events), criteria, ["p1", "p2"], spans=spans)
-        return [i for i in built if i.kind == "reject_case"]
+        return [i for i in built if i.kind == "weakness"]
 
     assert [i.speakers[0] for i in cases(None) if i.selected] == ["p1"]
     cut, whole = cases({"s:9": RELATED})

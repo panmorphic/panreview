@@ -9,14 +9,14 @@ from typing import Any
 import httpx
 import pytest
 
-from apps.review.jobs import LaunchRequest, launch
-from apps.review.literature import suggest
-from apps.review.manifest import ReviewApp
-from protoneo.core.errors import Conflict, GatewayUnavailable
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import parse
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.review.literature import suggest
+from panreview.apps.review.manifest import ReviewApp
+from panreview.core.errors import Conflict, GatewayUnavailable
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 
@@ -61,7 +61,8 @@ async def test_records_become_a_source_the_panel_can_cite(
         source = await ctx.sources.ingest_file(FIXTURE)
         own.append(source.title)
         ask = LaunchRequest(
-            source_ids=[source.source_id], program_id="adaptive_venue",
+            source_ids=[source.source_id],
+            program_id="adaptive_venue",
             search_terms=["data placement", "burst storage"],
         )
         with pytest.raises(Conflict, match="turn it on in Settings"):

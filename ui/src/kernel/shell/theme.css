@@ -1,6 +1,6 @@
 /* Kernel design tokens. Spec 08 v3 "The reading desk" for layout, spec 09
    round 3 "Indelible" for the brand. The copying pencil writes like graphite
-   and, once wetted, turns to a violet ink nobody can erase: that is ProtoNeo's
+   and, once wetted, turns to a violet ink nobody can erase: that is PanReview's
    one move, so its ink is that violet. Humans write in a serif (Literata: the
    paper, your words, the titles of the place); machines write in a grotesk
    (Schibsted Grotesk) and stamp their work in mono (Martian Mono). Built on
@@ -36,7 +36,7 @@
     --pn-font-source: 'Literata Variable', Charter, 'Iowan Old Style', Georgia, serif;
     --pn-font-read: var(--pn-font-source);
     --pn-font-display: var(--pn-font-source);
-    --pn-font-mono: 'ProtoNeo Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pn-font-mono: 'PanReview Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --pn-scale: 1;
     --pn-density: 1;
@@ -708,7 +708,7 @@
     animation: pn-ink-in var(--pn-dur-3) var(--pn-ease-out) both;
   }
 
-  /* Ink in: when words become yours, the ink rule draws down (spec 09, section 7). */
+  /* Ink in: when words become yours, the ink rule draws down (spec 09). */
   @keyframes pn-ink-in {
     from {
       transform: scaleY(0);

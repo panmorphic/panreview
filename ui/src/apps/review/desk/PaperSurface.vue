@@ -58,7 +58,7 @@ const emit = defineEmits<{
   event: [eventId: string]
 }>()
 
-const STORAGE = 'protoneo.review.desk'
+const STORAGE = 'panreview.review.desk'
 // The paper's own views that the app reads for you, ahead of the passage: what to know before the pages.
 const LEAD: readonly RoomTab[] = [
   { id: 'brief', label: 'Paper brief', short: 'Brief' },

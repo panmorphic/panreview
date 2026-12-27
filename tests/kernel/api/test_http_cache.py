@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from fastapi.testclient import TestClient
 
-from protoneo.api.auth import AuthMiddleware
-from protoneo.api.caching import HttpCacheMiddleware
+from panreview.api.auth import AuthMiddleware
+from panreview.api.caching import HttpCacheMiddleware
 
 
 def _build_test_app() -> FastAPI:

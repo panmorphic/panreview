@@ -1,4 +1,4 @@
-"""Report builder: bindings from the record (I-10), protected edits, section events (§10.2)."""
+"""Report builder: bindings from the record, protected edits, section events."""
 
 from __future__ import annotations
 
@@ -10,19 +10,19 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.clock import now_iso
-from protoneo.core.scale import Scale
-from protoneo.core.spec import Criterion, ParticipantSpec, ProtocolSpec, RunSpec, Span
-from protoneo.llm.gateway import LLMRequest
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.probes.report import ReportBuilder
-from protoneo.probes.report_types import FieldBinding, ReportTemplate, SectionSpec
-from protoneo.probes.report_writer import NO_NUMBERS_RULE, section_tokens
-from protoneo.sources.parsers import parse
-from protoneo.sources.segment import row_to_span
-from protoneo.sources.service import SourceService
-from protoneo.store import EventRow, LedgerRow, RunRow, Store
-from protoneo.tools.registry import default_tool_registry
+from panreview.core.clock import now_iso
+from panreview.core.scale import Scale
+from panreview.core.spec import Criterion, ParticipantSpec, ProtocolSpec, RunSpec, Span
+from panreview.llm.gateway import LLMRequest
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.probes.report import ReportBuilder
+from panreview.probes.report_types import FieldBinding, ReportTemplate, SectionSpec
+from panreview.probes.report_writer import NO_NUMBERS_RULE, section_tokens
+from panreview.sources.parsers import parse
+from panreview.sources.segment import row_to_span
+from panreview.sources.service import SourceService
+from panreview.store import EventRow, LedgerRow, RunRow, Store
+from panreview.tools.registry import default_tool_registry
 
 RUN = "run_rep"
 DOC = "# Intro\n\nThe cache stores checkpoints every ten minutes.\n\n## Method\n\nWe run.\n"
@@ -164,7 +164,7 @@ async def seed_run(store: Store, source_id: str) -> None:
 
 @pytest.fixture
 async def env(tmp_path: Path) -> AsyncIterator[Env]:
-    store = await Store.open(tmp_path / "data" / "protoneo.db")
+    store = await Store.open(tmp_path / "data" / "panreview.db")
     try:
         src = await SourceService(store, parse_fn=parse).ingest_text(DOC, title="doc")
         spans = [row_to_span(r) for r in await store.spans.list(src.source_id)]
@@ -345,7 +345,7 @@ async def test_a_failed_combined_turn_falls_back_to_one_turn_per_section(env: En
 async def test_cancelled_build_persists_terminal_state(env: Env) -> None:
     import asyncio
 
-    from protoneo.probes.report import INTERRUPTED
+    from panreview.probes.report import INTERRUPTED
 
     def cancel_after_section(event: EventRow) -> None:
         raise asyncio.CancelledError()

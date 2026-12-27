@@ -1,4 +1,4 @@
-"""Source ingest (S1.05): Markdown segmentation, dedupe, status and events, search."""
+"""Source ingest: Markdown segmentation, dedupe, status and events, search."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from protoneo.sources.parsers import IngestOptions, ParseRequest
-from protoneo.sources.segment import SPAN_SEPARATOR, segment_docling, segment_markdown
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.sources.parsers import IngestOptions, ParseRequest
+from panreview.sources.segment import SPAN_SEPARATOR, segment_docling, segment_markdown
+from panreview.sources.service import SourceService
+from panreview.store import Store
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "sources"
 SYSTEMS = FIXTURES / "synthetic_systems_paper.md"
@@ -121,7 +121,15 @@ def test_markdown_block_kinds() -> None:
     )
     segments = segment_markdown(text)
     assert [s.kind for s in segments] == [
-        "heading", "paragraph", "heading", "list", "list", "code", "equation", "caption", "table",
+        "heading",
+        "paragraph",
+        "heading",
+        "list",
+        "list",
+        "code",
+        "equation",
+        "caption",
+        "table",
     ]
     assert segments[3].text == "- first item\n  wrapped"
     assert segments[5].text == "```python\nx = 1\n\ny = 2\n```"

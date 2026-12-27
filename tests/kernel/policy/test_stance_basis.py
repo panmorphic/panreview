@@ -1,4 +1,4 @@
-"""The stance basis rule (I-9, D-07): a changed stance needs a new, trusted, non-stance basis.
+"""The stance basis rule: a changed stance needs a new, trusted, non-stance basis.
 
 p_a's previous stance on q1 is e2 (value 2). See conftest for the ledger.
 """
@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from protoneo.ledger.types import LedgerEventDraft
+from panreview.ledger.types import LedgerEventDraft
 
 Check = Callable[..., list[str]]
 

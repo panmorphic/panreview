@@ -1,10 +1,10 @@
-"""Source structure (D-30): a pure function of spans, with every id anchored to one."""
+"""Source structure: a pure function of spans, with every id anchored to one."""
 
 from __future__ import annotations
 
-from protoneo.core.spec import Locator, Span
-from protoneo.core.structure import ObjectEntry, SourceStructure
-from protoneo.sources.structure import build_structure
+from panreview.core.spec import Locator, Span
+from panreview.core.structure import ObjectEntry, SourceStructure
+from panreview.sources.structure import build_structure
 
 _REFS = ["References"]
 _TOTAL_REFS = 4

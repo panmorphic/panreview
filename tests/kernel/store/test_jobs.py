@@ -6,8 +6,8 @@ import asyncio
 from datetime import timedelta
 from pathlib import Path
 
-from protoneo.core.clock import fixed_clock
-from protoneo.store import JobRow, Store
+from panreview.core.clock import fixed_clock
+from panreview.store import JobRow, Store
 
 
 async def _lease(store: Store, owner: str) -> JobRow | None:
@@ -16,7 +16,7 @@ async def _lease(store: Store, owner: str) -> JobRow | None:
 
 
 async def test_concurrent_leases_never_share_a_job(tmp_path: Path) -> None:
-    path = tmp_path / "protoneo.db"
+    path = tmp_path / "panreview.db"
     first = await Store.open(path)
     second = await Store.open(path)  # a second writer connection, as another worker would have
     try:

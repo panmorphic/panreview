@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.sources.service import SourceService
+from panreview.store import Store
 
 MODEL_REPOS = ("docling-project/docling-layout-heron", "docling-project/docling-models")
 

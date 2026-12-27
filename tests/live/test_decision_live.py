@@ -1,8 +1,8 @@
-"""Live: ``protoneo decide`` on synthetic_adr.md against the gateway, through the CLI (S4.01).
+"""Live: ``panreview decide`` on synthetic_adr.md against the gateway, through the CLI.
 
 Runs sequence[independent, adversarial, vote] with the lineup's panel, advocates and
 judge, then the ADR review. Whether the panel finds the hidden appendix cost is a
-quality question for the eval harness (rule 21), so this test prints it and asserts only
+quality question for the eval harness, so this test prints it and asserts only
 that the pipeline completed with on-scale decisions and a report.
 """
 
@@ -15,9 +15,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from protoneo.runtime.record import RunRecord, load_record
-from protoneo.store import Store
-from protoneo.store.paths import db_path
+from panreview.runtime.record import RunRecord, load_record
+from panreview.store import Store
+from panreview.store.paths import db_path, panreview_home
 
 ADR = Path(__file__).parents[1] / "fixtures" / "sources" / "synthetic_adr.md"
 TIMEOUT_S = 3600
@@ -34,8 +34,8 @@ async def _record(run_id: str) -> RunRecord:
 
 
 def test_decide_cli_live() -> None:
-    lineup = os.environ["PROTONEO_LINEUP"]
-    cmd = [sys.executable, "-m", "protoneo.cli", "decide", str(ADR), "--lineup", lineup,
+    lineup = os.environ["PANREVIEW_LINEUP"]
+    cmd = [sys.executable, "-m", "panreview.cli", "decide", str(ADR), "--lineup", lineup,
            *(arg for o in OPTIONS for arg in ("--option", o))]  # fmt: skip
     done = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False)
     print(done.stdout)
@@ -56,5 +56,5 @@ def test_decide_cli_live() -> None:
                                                 for c in e.citations)
     ]  # fmt: skip
     print(f"verified claims on the appendix cost: {[e.event_id for e in hidden]}")
-    home = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser()
+    home = panreview_home()
     assert (home / "reports" / record.run.run_id / "adr_review.md").is_file()

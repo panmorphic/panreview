@@ -6,9 +6,9 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
-from apps.review.programs import FormField
-from apps.review.worksheet.document import document_stem, review_markdown
-from apps.review.worksheet.model import (
+from panreview.apps.review.programs import FormField
+from panreview.apps.review.worksheet.document import document_stem, review_markdown
+from panreview.apps.review.worksheet.model import (
     Approval,
     CitationView,
     FieldState,
@@ -16,7 +16,7 @@ from apps.review.worksheet.model import (
     Ruling,
     StoredWorksheet,
 )
-from apps.review.worksheet.signoff import (
+from panreview.apps.review.worksheet.signoff import (
     counts,
     digest,
     export_current,
@@ -24,7 +24,7 @@ from apps.review.worksheet.signoff import (
     signed_as_it_stands,
     verify_items,
 )
-from apps.review.worksheet.store import _sheet
+from panreview.apps.review.worksheet.store import _sheet
 
 
 def _span(span_id: str, text: str, *path: str) -> Any:
@@ -176,7 +176,7 @@ def test_an_export_holds_while_answers_and_ruling_notes_stand() -> None:
 def test_an_unresolved_audit_finding_shows_only_while_its_text_stands() -> None:
     from types import SimpleNamespace
 
-    from apps.review.worksheet.signoff import verify_items
+    from panreview.apps.review.worksheet.signoff import verify_items
 
     finding = SimpleNamespace(
         review_excerpt="The baseline must add RDMA.", type="disproportionate", span="",

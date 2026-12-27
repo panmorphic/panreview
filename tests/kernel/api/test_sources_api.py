@@ -1,4 +1,4 @@
-"""§17 uploads: size limit while streaming, no client paths, originals served inertly."""
+"""Uploads: size limit while streaming, no client paths, originals served inertly."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ async def test_upload_keeps_only_suffix_and_base_name(api: httpx.AsyncClient, ki
 async def test_upload_over_the_limit_is_refused(
     api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PROTONEO_MAX_UPLOAD_MB", "1")
+    monkeypatch.setenv("PANREVIEW_MAX_UPLOAD_MB", "1")
     big = b"x" * (1024 * 1024 + 1)
     response = await api.post("/api/v1/sources", files={"file": ("big.md", big, "text/markdown")})
     assert response.status_code == 413

@@ -1,4 +1,4 @@
-"""§12.3: the event WebSocket replays after ``seq`` and reconnects without loss or repeats."""
+"""The event WebSocket replays after ``seq`` and reconnects without loss or repeats."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import parse
+from panreview.api.factory import create_app
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import parse
 
 BASE = "http://127.0.0.1:5002"
 

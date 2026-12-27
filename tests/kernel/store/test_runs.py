@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from protoneo.core.canonical import canonical_json, sha256_hex
-from protoneo.core.clock import now_iso
-from protoneo.store import RunRow, Store
-from protoneo.store.gateways.runs import RunGateway
+from panreview.core.canonical import canonical_json, sha256_hex
+from panreview.core.clock import now_iso
+from panreview.store import RunRow, Store
+from panreview.store.gateways.runs import RunGateway
 
 
 async def _insert(store: Store, run_id: str, spec: dict[str, Any]) -> None:

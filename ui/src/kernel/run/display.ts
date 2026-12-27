@@ -43,7 +43,7 @@ export function verificationLabel(verification: string): string {
   return VERIFICATION_LABELS[verification] ?? verification
 }
 
-/** Claims that failed or skipped citation checks are flagged (rule 6). */
+/** Claims that failed or skipped citation checks are flagged. */
 export function isFlagged(verification: string): boolean {
   return verification === 'unverified' || verification === 'uncited' || verification === 'partially_verified'
 }

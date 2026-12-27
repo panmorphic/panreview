@@ -1,4 +1,4 @@
-"""Rule 2: kernel code under protoneo/ contains no domain vocabulary (invariant I-2)."""
+"""Kernel code under panreview/ contains no domain vocabulary."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-KERNEL_ROOT = REPO_ROOT / "protoneo"
+KERNEL_ROOT = REPO_ROOT / "panreview"
 
 BANNED_WORDS = (
     "paper",
@@ -42,23 +42,25 @@ def find_violations(root: Path) -> list[str]:
     found: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
+        if rel.startswith("panreview/apps/"):
+            continue
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            for match in _BANNED_RE.finditer(_CAMEL_RE.sub(" ", line)):
+            for match in _BANNED_RE.finditer(_CAMEL_RE.sub(" ", line.replace("PanReview", ""))):
                 found.append(f"{rel}:{lineno}: {match.group(0)}")
     return found
 
 
 def test_kernel_has_no_domain_vocabulary() -> None:
     violations = find_violations(KERNEL_ROOT)
-    assert not violations, "Domain vocabulary in kernel code (rule 2):\n" + "\n".join(violations)
+    assert not violations, "Domain vocabulary in kernel code:\n" + "\n".join(violations)
 
 
 def test_scan_catches_planted_word(tmp_path: Path) -> None:
-    root = tmp_path / "protoneo"
+    root = tmp_path / "panreview"
     root.mkdir()
     (root / "clean.py").write_text("def preview(upgrade, authorization):\n    return None\n")
     (root / "planted.py").write_text("x = 1\nassigned_reviewer = None  # who reads it\n")
-    assert find_violations(root) == ["protoneo/planted.py:2: reviewer"]
+    assert find_violations(root) == ["panreview/planted.py:2: reviewer"]
 
 
 @pytest.mark.parametrize(

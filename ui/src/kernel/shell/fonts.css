@@ -3,7 +3,7 @@
    width axis at 87.5% wherever the face is used, so ids and provenance stay
    compact without a width on every rule. */
 @font-face {
-  font-family: 'ProtoNeo Mono';
+  font-family: 'PanReview Mono';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;
@@ -14,7 +14,7 @@
 }
 
 @font-face {
-  font-family: 'ProtoNeo Mono';
+  font-family: 'PanReview Mono';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;

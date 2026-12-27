@@ -1,4 +1,4 @@
-"""Ensembles (§11): varied runs, aggregates by hand, a failed panel flagged not fatal."""
+"""Ensembles: varied runs, aggregates by hand, a failed panel flagged not fatal."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 
-from protoneo.ensemble.runner import EnsembleRunner
-from protoneo.ensemble.spec import EnsembleSpec
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
+from panreview.ensemble.runner import EnsembleRunner
+from panreview.ensemble.spec import EnsembleSpec
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
 
 POOL = ["local/m", "local/n", "local/o"]
 

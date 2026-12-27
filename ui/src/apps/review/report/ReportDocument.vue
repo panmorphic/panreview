@@ -4,7 +4,7 @@
 // sections as numbered pages, the comments on passages and the provenance.
 // The panel's writer drafts it in pencil; editing turns sections and decisions
 // into fields, and saving makes a new revision whose edited fields later
-// builds keep (rule 9), set in ink.
+// builds keep, set in ink.
 import { computed, reactive, ref } from 'vue'
 import { ApiError } from '../../../kernel/api/problem'
 import { buildEdit, isSectionProtected } from '../../../kernel/report/edit'

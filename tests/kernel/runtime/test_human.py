@@ -1,4 +1,4 @@
-"""Human turns (§8.5): pause, structured and free-text answers, skip_after, interventions."""
+"""Human turns: pause, structured and free-text answers, skip_after, interventions."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.clock import fixed_clock
-from protoneo.core.errors import ValidationFailed
-from protoneo.core.spec import ParticipantSpec, ProtocolSpec, RunSpec
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.loop import load_run_state
+from panreview.core.clock import fixed_clock
+from panreview.core.errors import ValidationFailed
+from panreview.core.spec import ParticipantSpec, ProtocolSpec, RunSpec
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.loop import load_run_state
 
 HUMAN = ParticipantSpec(participant_id="p_h", kind="human", role="member", capabilities={"assess"})
 CLERK = ParticipantSpec(

@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from protoneo.llm.gateway import LLMGateway
-from protoneo.llm.testing import Rule, ScriptedLLM, UnscriptedRequest
-from protoneo.llm.types import ChatMessage, LLMRequest, ModelInfo, ToolCall, ToolDef
+from panreview.llm.gateway import LLMGateway
+from panreview.llm.testing import Rule, ScriptedLLM, UnscriptedRequest
+from panreview.llm.types import ChatMessage, LLMRequest, ModelInfo, ToolCall, ToolDef
 
 
 def _req(text: str = "hello", model: str = "m1", **tags: str) -> LLMRequest:
-    return LLMRequest(
-        model=model, messages=[ChatMessage(role="user", content=text)], tags=tags
-    )
+    return LLMRequest(model=model, messages=[ChatMessage(role="user", content=text)], tags=tags)
 
 
 async def test_first_matching_rule_wins_and_times_expire(scripted_llm: ScriptedLLM) -> None:

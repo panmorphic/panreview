@@ -1,19 +1,15 @@
-"""The default prompt holds every required part and leaks no IDs or models.
-
-This replaces the snapshot check in the S1.12 card, because rule 20 bans
-snapshot tests.
-"""
+"""The default prompt holds every required part and leaks no IDs or models."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from protoneo.core.canonical import canonical_json
-from protoneo.core.turns import TurnRequest
-from protoneo.ledger.views import LedgerView
-from protoneo.participants import TurnContext
-from protoneo.participants.render import default_render
-from protoneo.policy import GenericPolicy
+from panreview.core.canonical import canonical_json
+from panreview.core.turns import TurnRequest
+from panreview.ledger.views import LedgerView
+from panreview.participants import TurnContext
+from panreview.participants.render import default_render
+from panreview.policy import GenericPolicy
 
 SECTIONS = ["SOURCE", "CRITERIA", "TASK", "LEDGER", "AGENDA", "ITEMS ADDRESSED TO YOU", "OUTPUT"]
 

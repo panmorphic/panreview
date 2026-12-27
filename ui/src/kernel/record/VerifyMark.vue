@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The mechanical quote check (rule 6), drawn the same way everywhere. Quiet when
+// The mechanical quote check, drawn the same way everywhere. Quiet when
 // right: a match is a small outline square with a check and no word. Loud when
 // wrong: every other state shows its words. Shapes differ, so color is not needed.
 import { computed } from 'vue'

@@ -1,4 +1,4 @@
-"""Program import (S3.02): the CFP by rule, the review form with a scripted mapping, the
+"""Program import: the CFP by rule, the review form with a scripted mapping, the
 citation check on the mapping, and the draft gate on launch."""
 
 from __future__ import annotations
@@ -12,16 +12,15 @@ from typing import Any
 import httpx
 import pytest
 
-from apps.review.manifest import ReviewApp
-from apps.review.orchestrate import build_spec
-from apps.review.policy import ReviewPolicy
-from apps.review.programs.cfp import extract_venue, html_to_text
-from apps.review.programs.models import Program
-from apps.review.programs.store import ProgramStore
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import KernelContext, build_context
+from panreview.api.factory import create_app
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.orchestrate import build_spec
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.apps.review.programs.cfp import extract_venue, html_to_text
+from panreview.apps.review.programs.store import ProgramStore
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import KernelContext, build_context
 
 PREFIX = "/api/v1/apps/review"
 
@@ -154,7 +153,7 @@ def llm() -> ScriptedLLM:
 async def kernel(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, llm: ScriptedLLM
 ) -> AsyncIterator[tuple[KernelContext, httpx.AsyncClient]]:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await build_context(
         lineup_home, llm, manifests=[ReviewApp().manifest()], lineup="synthetic"
     )
@@ -198,9 +197,6 @@ async def test_form_import_is_a_cited_draft_that_launch_refuses(
     assert (merit.scale.min, merit.scale.max, merit.decision_rule) == (1, 3, "median")
     assert (artifact.scale.kind, artifact.decision_rule) == ("boolean", "majority")
     assert artifact.scale.labels == ["No (no measurements)", "Yes (reports measurements)"]
-    legacy = program.model_dump(mode="json")
-    legacy["criteria"][1]["scale"]["labels"] = []
-    assert Program.model_validate(legacy).criteria[1].scale.labels == artifact.scale.labels
     assert program.review_form is not None
     fields = {f.field_id: f for f in program.review_form.fields}
     assert list(fields) == [

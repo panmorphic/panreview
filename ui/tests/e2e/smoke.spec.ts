@@ -1,4 +1,4 @@
-// One end-to-end pass through the product (S5.06): upload the synthetic
+// One end-to-end pass through the product: upload the synthetic
 // paper, launch a review under the self-check program, wait for the scripted
 // panel to finish, open the report, follow a citation into the source, and
 // export Markdown.
@@ -49,7 +49,7 @@ test('launch a review, read the report, export it', async ({ page }) => {
   expect(file.suggestedFilename()).toMatch(/\.md$/)
 })
 
-// The reviewer path (D-37): a venue program with a Linklings review form. The Your review tab is
+// The reviewer path: a venue program with a Linklings review form. The Your review tab is
 // the form: blank ratings with the panel's median, drafts until confirmed, and the download
 // carries only what the reviewer took.
 const FORM = fileURLToPath(new URL('../../../tests/fixtures/forms/linklings_synthetic.txt', import.meta.url))
@@ -147,11 +147,11 @@ test('review as a reviewer and fill the venue form', async ({ page, request }) =
   const lines = block.split(/\r?\n/)
   expect(lines.filter((l) => MERIT.includes(l))).toHaveLength(1)
   expect(lines).toContain('2. Expert')
-  expect(text).not.toContain('ProtoNeo')
+  expect(text).not.toContain('PanReview')
   await expect(page.getByText('Exported', { exact: true })).toBeVisible()
 })
 
-// The chaired path (D-36): the run holds at each gate with a prepared agenda, picks go
+// The chaired path: the run holds at each gate with a prepared agenda, picks go
 // to the panel, a panelist's question to the chair can be answered, a question to a
 // panelist reopens the debate, and a reload at a gate lands on the same gate.
 test('chair a review through its agendas', async ({ page }) => {
@@ -271,7 +271,7 @@ test('ask from a passage and see the answer on the paper', async ({ page }) => {
   await expect(page.locator('.span.focused')).toBeVisible()
 })
 
-// The reading room (D-40): a source opens beside its notes and the reader, the reading keys
+// The reading room: a source opens beside its notes and the reader, the reading keys
 // work, and selected text offers to note, ask or quote it.
 test('read a source in the reading room', async ({ page, request }) => {
   const file = { name: 'paper.md', mimeType: 'text/markdown', buffer: await readFile(PAPER) }

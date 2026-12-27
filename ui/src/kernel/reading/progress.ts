@@ -6,7 +6,7 @@ import { shallowRef } from 'vue'
 import type { PdfPosition } from '../source/PdfPane.vue'
 
 export const DWELL_MS = 3000
-const KEY = 'protoneo.reading.progress'
+const KEY = 'panreview.reading.progress'
 const KEEP = 100
 
 interface Stored {

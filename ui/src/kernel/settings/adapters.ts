@@ -221,7 +221,7 @@ export function roleGroupOf(role: string): RoleGroupId {
   return 'reading'
 }
 
-/** Groups lineup roles data-driven by role prefix and responsibility (spec 08, section 8). */
+/** Groups lineup roles data-driven by role prefix and responsibility (spec 08). */
 export function groupLineupRoles(roles: readonly LineupRole[]): RoleGroup[] {
   const buckets: Record<RoleGroupId, LineupRole[]> = { seats: [], writers: [], reading: [] }
   for (const r of roles) buckets[roleGroupOf(r.role)].push(r)

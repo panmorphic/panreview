@@ -2,7 +2,7 @@
 
 import httpx
 
-from protoneo.runtime.context import KernelContext
+from panreview.runtime.context import KernelContext
 
 
 async def test_ai_text_for_a_source_and_for_pasted_text(

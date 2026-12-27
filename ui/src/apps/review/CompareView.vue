@@ -2,7 +2,7 @@
 // Reviews under one program side by side: each submission's decisions as
 // score cells, sortable by any criterion, exportable as CSV for a gradebook
 // or a lab sheet. Ranking with uncertainty and calibration need ensembles
-// (S3.10); this view states that rather than inventing a spread.
+//; this view states that rather than inventing a spread.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../../kernel/api/problem'

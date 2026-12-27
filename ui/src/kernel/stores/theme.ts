@@ -10,9 +10,9 @@ export type ThemeChoice = 'system' | 'light' | 'dark'
 export type SizeChoice = 'compact' | 'default' | 'large'
 export type DensityChoice = 'comfortable' | 'compact'
 
-const KEY = 'protoneo.theme'
-const SIZE_KEY = 'protoneo.size'
-const DENSITY_KEY = 'protoneo.density'
+const KEY = 'panreview.theme'
+const SIZE_KEY = 'panreview.size'
+const DENSITY_KEY = 'panreview.density'
 
 export const SIZE_SCALES: Readonly<Record<SizeChoice, number>> = {
   compact: 0.9,

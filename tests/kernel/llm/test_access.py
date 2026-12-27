@@ -10,15 +10,15 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import GatewayUnavailable, LoginRequired, ValidationFailed
-from protoneo.core.spec import InferenceParams
-from protoneo.llm.access import ModelAccess
-from protoneo.llm.agents import custom_agent, known_agents
-from protoneo.llm.gateway_acp import AcpGateway
-from protoneo.llm.lineup import Lineup
-from protoneo.llm.lineup_edit import one_model
-from protoneo.llm.types import ChatMessage, LLMRequest, ModelInfo, ToolDef
-from protoneo.store.preferences import AgentCommand, Connection, Preferences, PreferencesFile
+from panreview.core.errors import GatewayUnavailable, LoginRequired, ValidationFailed
+from panreview.core.spec import InferenceParams
+from panreview.llm.access import ModelAccess
+from panreview.llm.agents import custom_agent, known_agents
+from panreview.llm.gateway_acp import AcpGateway
+from panreview.llm.lineup import Lineup
+from panreview.llm.lineup_edit import one_model
+from panreview.llm.types import ChatMessage, LLMRequest, ModelInfo, ToolDef
+from panreview.store.preferences import AgentCommand, Connection, Preferences, PreferencesFile
 
 FAKE = str(Path(__file__).parents[2] / "fixtures" / "fake_agent.py")
 

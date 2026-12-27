@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.llm.cache import CachedGateway, CacheMiss, cache_key, export_cassette
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import ChatMessage, LLMRequest
-from protoneo.store import Store
+from panreview.llm.cache import CachedGateway, CacheMiss, cache_key, export_cassette
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import ChatMessage, LLMRequest
+from panreview.store import Store
 from tests.conftest import ReplayCassette
 
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from protoneo.core.errors import NotFound
-from protoneo.core.spec import Span
-from protoneo.sources.render import (
+from panreview.core.errors import NotFound
+from panreview.core.spec import Span
+from panreview.sources.render import (
     estimate_tokens,
     render_full,
     render_pack,

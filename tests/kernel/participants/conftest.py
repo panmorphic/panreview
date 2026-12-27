@@ -11,8 +11,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from protoneo.core.scale import Scale
-from protoneo.core.spec import (
+from panreview.core.scale import Scale
+from panreview.core.spec import (
     Citation,
     Criterion,
     ParticipantSpec,
@@ -20,14 +20,14 @@ from protoneo.core.spec import (
     RunSpec,
     Span,
 )
-from protoneo.core.turns import AgendaItem, TurnKind, TurnRequest
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.state import LedgerState
-from protoneo.ledger.types import LedgerEvent
-from protoneo.participants import TurnContext
-from protoneo.policy import GenericPolicy, Policy
-from protoneo.store import Store
-from protoneo.tools.registry import default_tool_registry
+from panreview.core.turns import AgendaItem, TurnKind, TurnRequest
+from panreview.ledger.reducer import reduce
+from panreview.ledger.state import LedgerState
+from panreview.ledger.types import LedgerEvent
+from panreview.participants import TurnContext
+from panreview.policy import GenericPolicy, Policy
+from panreview.store import Store
+from panreview.tools.registry import default_tool_registry
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 MODEL = "local/model-x"

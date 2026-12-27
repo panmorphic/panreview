@@ -35,7 +35,7 @@ const props = defineProps<{
   who: Roster | null
   /** The chair can act on this passage. */
   actions: boolean
-  /** The run has finished, so only a question still works (D-33). */
+  /** The run has finished, so only a question still works. */
   closed: boolean
   /** The composer is open under this passage and quotes it itself. */
   composing: boolean

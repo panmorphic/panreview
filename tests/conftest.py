@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.llm.cache import CachedGateway, import_cassette
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.store import Store
+from panreview.llm.cache import CachedGateway, import_cassette
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.store import Store
 
 ReplayCassette = Callable[[Path], AbstractAsyncContextManager[CachedGateway]]
 
@@ -29,11 +29,11 @@ def _no_operator_lineup(request: pytest.FixtureRequest, monkeypatch: pytest.Monk
     """Unit tests never read the operator's lineup.
 
     litellm loads the working directory's .env on import, so in a checkout with
-    one PROTONEO_LINEUP would point every kernel a test builds at a real lineup
+    one PANREVIEW_LINEUP would point every kernel a test builds at a real lineup
     file the test's home does not have.
     """
     if request.node.get_closest_marker("live") is None:
-        monkeypatch.delenv("PROTONEO_LINEUP", raising=False)
+        monkeypatch.delenv("PANREVIEW_LINEUP", raising=False)
 
 
 @pytest.fixture

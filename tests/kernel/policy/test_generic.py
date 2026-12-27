@@ -8,11 +8,11 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from protoneo.core.errors import ContractViolation
-from protoneo.core.spec import RunSpec
-from protoneo.core.turns import TurnKind, TurnRequest
-from protoneo.ledger.views import LedgerView
-from protoneo.policy import ALLOWED_KINDS, GenericPolicy, validate_drafts
+from panreview.core.errors import ContractViolation
+from panreview.core.spec import RunSpec
+from panreview.core.turns import TurnKind, TurnRequest
+from panreview.ledger.views import LedgerView
+from panreview.policy import ALLOWED_KINDS, GenericPolicy, validate_drafts
 
 
 def _objects(node: Any) -> Iterator[dict[str, Any]]:

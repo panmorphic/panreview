@@ -1,9 +1,9 @@
-"""Live: a chaired review of a real PDF against the gateway (rule 19, D-36).
+"""Live: a chaired review of a real PDF against the gateway.
 
 The run holds at the agenda gate, the chair puts one question to the whole panel, the
 debate answers it, and the report builds. The record lands in the real store under
-``$PROTONEO_HOME``. The input is ``PROTONEO_LIVE_INPUT`` and the program is
-``PROTONEO_LIVE_PROGRAM`` (default ``venuex27``).
+``$PANREVIEW_HOME``. The input is ``PANREVIEW_LIVE_INPUT`` and the program is
+``PANREVIEW_LIVE_PROGRAM`` (default ``venuex27``).
 """
 
 from __future__ import annotations
@@ -15,28 +15,28 @@ from pathlib import Path
 
 import pytest
 
-from apps.review.analysis.worker import analysis_worker
-from apps.review.chair import CHAIR_ID
-from apps.review.intake.submissions import compute_compliance
-from apps.review.jobs import LaunchRequest, launch
-from apps.review.manifest import ReviewApp
-from apps.review.orchestrate import finish_run
-from apps.review.programs.store import ProgramStore
-from protoneo.api.v1.schemas import InterventionRequest
-from protoneo.runtime.context import build_context
-from protoneo.sdk import IngestOptions, vision_options
-from protoneo.store.paths import protoneo_home
+from panreview.api.v1.schemas import InterventionRequest
+from panreview.apps.review.analysis.worker import analysis_worker
+from panreview.apps.review.chair import CHAIR_ID
+from panreview.apps.review.intake.submissions import compute_compliance
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.orchestrate import finish_run
+from panreview.apps.review.programs.store import ProgramStore
+from panreview.runtime.context import build_context
+from panreview.sdk import IngestOptions, vision_options
+from panreview.store.paths import panreview_home
 
 MIN_VERIFIED = 0.9
 
 
 async def test_chaired_review_live() -> None:
-    chosen = os.environ.get("PROTONEO_LIVE_INPUT")
+    chosen = os.environ.get("PANREVIEW_LIVE_INPUT")
     if not chosen:
-        pytest.skip("set PROTONEO_LIVE_INPUT to a PDF")
+        pytest.skip("set PANREVIEW_LIVE_INPUT to a PDF")
     path = Path(chosen).expanduser()
-    program_id = os.environ.get("PROTONEO_LIVE_PROGRAM", "venuex27")
-    ctx = await build_context(protoneo_home(), None, manifests=[ReviewApp().manifest()])
+    program_id = os.environ.get("PANREVIEW_LIVE_PROGRAM", "venuex27")
+    ctx = await build_context(panreview_home(), None, manifests=[ReviewApp().manifest()])
     try:
         started = time.monotonic()
         program = await ProgramStore(ctx).get(program_id)

@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import NotFound, ValidationFailed
-from protoneo.core.spec import ProtocolSpec, RunSpec
-from protoneo.ledger.state import LedgerState
-from protoneo.protocols.base import Step, Stop, TurnKind, make_turn_id
-from protoneo.protocols.registry import default_registry
-from protoneo.protocols.state import RunState, StepSummary, TurnSummary
+from panreview.core.errors import NotFound, ValidationFailed
+from panreview.core.spec import ProtocolSpec, RunSpec
+from panreview.ledger.state import LedgerState
+from panreview.protocols.base import Step, Stop, TurnKind, make_turn_id
+from panreview.protocols.registry import default_registry
+from panreview.protocols.state import RunState, StepSummary, TurnSummary
 
 
 def _person(pid: str, *caps: str) -> dict[str, Any]:

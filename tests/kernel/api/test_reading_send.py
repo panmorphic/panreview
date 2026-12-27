@@ -7,11 +7,11 @@ from typing import Any
 
 import httpx
 
-from protoneo.core.canonical import canonical_json, sha256_hex
-from protoneo.core.clock import now_iso
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import KernelContext
-from protoneo.store import RunRow
+from panreview.core.canonical import canonical_json, sha256_hex
+from panreview.core.clock import now_iso
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import KernelContext
+from panreview.store import RunRow
 
 LONG = " ".join(f"step{i} of the long procedure" for i in range(40))
 TEXT = f"""# Method

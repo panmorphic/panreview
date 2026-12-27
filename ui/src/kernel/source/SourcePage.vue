@@ -14,7 +14,7 @@ import { captioned } from './printed'
 import { rememberedLayers, saveLayers, type SourceLayer, type SpanMark } from './layers'
 import { factsOf } from './sourcesList'
 
-const LAYER_KEY = 'protoneo.source.layers'
+const LAYER_KEY = 'panreview.source.layers'
 
 const props = defineProps<{ sourceId: string; focusSpanId: string | null; focusQuote?: string | null; runId?: string | null }>()
 const room = ref<InstanceType<typeof ReadingRoom> | null>(null)
@@ -70,7 +70,7 @@ function toggle(id: string): void {
       :layers="layers"
       :marks="marks"
       :focus-span-id="focusSpanId"
-      storage-key="protoneo.source"
+      storage-key="panreview.source"
       @toggle-layer="toggle"
     />
   </PPage>

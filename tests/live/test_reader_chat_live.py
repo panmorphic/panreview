@@ -10,29 +10,29 @@ to done, attempts and grounding, which are the numbers the reading room needs.
 
 from __future__ import annotations
 
-import os
 import sqlite3
 import time
 from pathlib import Path
 
 import pytest
 
-from protoneo.core.reading import ReaderDone, ReaderError, ReaderExchange
-from protoneo.core.spec import RunSpec
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.lineup import Lineup
-from protoneo.probes.reader import Reader
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.core.reading import ReaderDone, ReaderError, ReaderExchange
+from panreview.core.spec import RunSpec
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.lineup import Lineup
+from panreview.probes.reader import Reader
+from panreview.sources.service import SourceService
+from panreview.store import Store
+from panreview.store.paths import panreview_home
 
-REAL_DB = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser() / "data/protoneo.db"
+REAL_DB = panreview_home() / "data/panreview.db"
 
 
 def _copy_store(dest: Path) -> Path:
     if not REAL_DB.is_file():
         pytest.skip(f"no store at {REAL_DB}")
     dest.mkdir(parents=True, exist_ok=True)
-    target = dest / "protoneo.db"
+    target = dest / "panreview.db"
     src = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
     dst = sqlite3.connect(target)
     try:

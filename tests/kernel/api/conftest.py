@@ -19,15 +19,15 @@ import pytest
 from fastapi import APIRouter, FastAPI, WebSocket
 from starlette.types import ASGIApp, Message
 
-from protoneo.api.factory import create_app
-from protoneo.core.errors import NotFound
-from protoneo.llm.gateway import TokenCallback
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest, LLMResult, ModelInfo
-from protoneo.policy.generic import GenericPolicy
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.runtime.manifest import AppManifest, UIPlugin
-from protoneo.sources.parsers import parse
+from panreview.api.factory import create_app
+from panreview.core.errors import NotFound
+from panreview.llm.gateway import TokenCallback
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest, LLMResult, ModelInfo
+from panreview.policy.generic import GenericPolicy
+from panreview.runtime.context import KernelContext, build_context
+from panreview.runtime.manifest import AppManifest, UIPlugin
+from panreview.sources.parsers import parse
 
 BASE = "http://127.0.0.1:5002"
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "sources"
@@ -228,10 +228,10 @@ def llm() -> ScriptedLLM:
 
 @pytest.fixture
 def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    for var in ("PROTONEO_LINEUP", "PROTONEO_CORS_ORIGINS", "PROTONEO_DB", "PROTONEO_APPS"):
+    for var in ("PANREVIEW_LINEUP", "PANREVIEW_CORS_ORIGINS", "PANREVIEW_DB", "PANREVIEW_APPS"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("PROTONEO_HOME", str(tmp_path))
-    monkeypatch.setattr("protoneo.llm.access.LOCAL_SERVERS", ())
+    monkeypatch.setenv("PANREVIEW_HOME", str(tmp_path))
+    monkeypatch.setattr("panreview.llm.access.LOCAL_SERVERS", ())
     return tmp_path
 
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Standard page frame (spec 08, section 4): breadcrumb, title and one meta
+// Standard page frame (spec 08): breadcrumb, title and one meta
 // line, secondary `actions` then the one ink-filled `primary` action at the top
 // right, an optional `route` (PRoute, full width, with whatever rides beside it),
 // or a `rail` (PStageRail) and `tabs`, then the body. `flush` removes

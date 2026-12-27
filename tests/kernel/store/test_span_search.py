@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from protoneo.core.clock import now_iso
-from protoneo.store import SourceRow, SpanRow, Store
+from panreview.core.clock import now_iso
+from panreview.store import SourceRow, SpanRow, Store
 
 
 async def test_search_ranks_and_sanitizes(store: Store) -> None:

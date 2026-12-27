@@ -15,7 +15,7 @@ describe('nav store', () => {
     expect(nav.rail).toBe(false)
     nav.toggle()
     await nextTick()
-    expect(window.localStorage.getItem('protoneo.nav.rail')).toBe('1')
+    expect(window.localStorage.getItem('panreview.nav.rail')).toBe('1')
 
     nav.toggle()
     nav.enter(true)

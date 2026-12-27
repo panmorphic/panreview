@@ -1,16 +1,16 @@
-# ProtoNeo
+# PanReview
 
-Structured deliberation with auditable evidence. ProtoNeo runs panels of language models over your documents on your own machine. Findings cite quotes that ProtoNeo checks against the source, and every run keeps a ledger of what each participant said.
+Structured deliberation with auditable evidence. PanReview runs panels of language models over your documents on your own machine. Findings cite quotes that PanReview checks against the source, and every run keeps a ledger of what each participant said.
 
 One local process serves a web UI, an HTTP API and a CLI for these apps:
 
 | App | What it does | CLI |
 | --- | --- | --- |
-| Review | Panel review of papers, theses, proposals, reports and assignments under reusable review programs, with verified citations, a reading room with Ask, and an author report exported as Markdown or PDF. | `protoneo review` |
+| Review | Panel review of papers, theses, proposals, reports and assignments under reusable review programs, with verified citations, a reading room with Ask, and an author report exported as Markdown or PDF. | `panreview review` |
 | Write | Local manuscript revision driven by Review findings and author tasks. [PanCode](https://pancode.dev) edits a manuscript workspace you allow, one turn at a time, with PanWrite's section writer when that plugin is installed or PanCode's main agent otherwise. Each turn shows its diff and can be verified. Requires `pancode` on `PATH`. | |
-| Decide | Weighs a decision record: assessors, one advocate per option and a judge decide which option the evidence favors. | `protoneo decide` |
+| Decide | Weighs a decision record: assessors, one advocate per option and a judge decide which option the evidence favors. | `panreview decide` |
 
-The kernel also offers `protoneo run` for a run spec, `protoneo ai-text` for a style-pattern estimate of AI-written prose, and `protoneo cassette` to record and replay model responses offline. Models come from any OpenAI-compatible endpoint, such as a LiteLLM proxy, LM Studio or Ollama, configured through `LLM_BASE_URL` or `--provider-url`.
+The kernel also offers `panreview run` for a run spec, `panreview ai-text` for a style-pattern estimate of AI-written prose, and `panreview cassette` to record and replay model responses offline. Models come from any OpenAI-compatible endpoint, such as a LiteLLM proxy, LM Studio or Ollama, configured through `LLM_BASE_URL` or `--provider-url`.
 
 **uv is the only tool you need to install yourself.** It manages Python 3.12, project dependencies, isolated maintenance scripts, the frontend build runtime, release builds, and installed application environments. Use uv 0.9.2 or newer.
 
@@ -19,7 +19,7 @@ The kernel also offers `protoneo run` for a run spec, `protoneo ai-text` for a s
 ```bash
 uv python install 3.12
 uv sync --locked
-uv run --locked protoneo serve
+uv run --locked panreview serve
 ```
 
 A clean checkout builds its frontend automatically during the initial package installation. No separate Node installation is required. Open the local access URL printed by the server.
@@ -27,15 +27,15 @@ A clean checkout builds its frontend automatically during the initial package in
 For development environment variables:
 
 ```bash
-uv run --locked --env-file .env protoneo serve
+uv run --locked --env-file .env panreview serve
 ```
 
 The default bind address is `127.0.0.1:5002`. Configure a different address or port explicitly:
 
 ```bash
-uv run --locked protoneo serve --host 127.0.0.1 --port 5002
-uv run --locked protoneo serve --show-config
-uv run --locked protoneo data
+uv run --locked panreview serve --host 127.0.0.1 --port 5002
+uv run --locked panreview serve --show-config
+uv run --locked panreview data
 ```
 
 ## Daily development
@@ -49,7 +49,7 @@ The project lock, `uv.lock`, covers Python dependencies. The default `dev` group
 | Run all repository checks | `uv run --locked scripts/check.py` |
 | Run Python checks only | `uv run --locked scripts/check.py --skip-ui` |
 | Run backend tests | `uv run --locked pytest -q` |
-| Lint Python | `uv run --locked ruff check protoneo apps tests scripts hatch_build.py` |
+| Lint Python | `uv run --locked ruff check panreview apps tests scripts hatch_build.py` |
 | Check Python types | `uv run --locked mypy` |
 | Check architectural imports | `uv run --locked lint-imports` |
 | Check module sizes | `uv run --locked scripts/check_sizes.py` |
@@ -119,38 +119,38 @@ uv run --locked scripts/check_install.py --temp-dir /path/with/enough/space
 After building or obtaining a release wheel:
 
 ```bash
-uv tool install --python 3.12 ./dist/protoneo-0.3.1-py3-none-any.whl
-uv tool run --python 3.12 --from ./dist/protoneo-0.3.1-py3-none-any.whl protoneo serve
-uv tool run --python 3.12 --from ./dist/protoneo-0.3.1-py3-none-any.whl protoneo data
+uv tool install --python 3.12 ./dist/panreview-0.3.1-py3-none-any.whl
+uv tool run --python 3.12 --from ./dist/panreview-0.3.1-py3-none-any.whl panreview serve
+uv tool run --python 3.12 --from ./dist/panreview-0.3.1-py3-none-any.whl panreview data
 uv tool list
 ```
 
 Replace the filename with the release you obtained. The explicit `--from` keeps execution tied to your local wheel rather than resolving a package of the same name from a registry. To install a newly built replacement wheel, use `uv tool install --force --python 3.12 /path/to/new.whl`. For temporary execution without a persistent tool installation:
 
 ```bash
-uv tool run --python 3.12 --from ./dist/protoneo-0.3.1-py3-none-any.whl protoneo serve
+uv tool run --python 3.12 --from ./dist/panreview-0.3.1-py3-none-any.whl panreview serve
 ```
 
 Remove the installed code with:
 
 ```bash
-uv tool uninstall protoneo
+uv tool uninstall panreview
 ```
 
 Uninstalling removes the application environment and executable while preserving the data root and Write workspaces. Package publishing, when a release is ready and registry credentials are configured, uses `uv publish dist/*`; building and testing never publish automatically.
 
 ## Local state and configuration
 
-New installations use the platform data location: `~/.local/share/protoneo` on Linux, `~/Library/Application Support/protoneo` on macOS, and `%LOCALAPPDATA%/protoneo` on Windows. Existing `~/.protoneo` roots remain in use for compatibility. Set `--data-root` or `PROTONEO_HOME` to choose another root. The `data` command prints the root and database path.
+New installations use the platform data location: `~/.local/share/panreview` on Linux, `~/Library/Application Support/panreview` on macOS, and `%LOCALAPPDATA%/panreview` on Windows. Existing `~/.panreview` roots remain in use for compatibility. Set `--data-root` or `PANREVIEW_HOME` to choose another root. The `data` command prints the root and database path.
 
-Server configuration precedence is CLI arguments, environment variables, a TOML config file, then defaults. The default config file is `$XDG_CONFIG_HOME/protoneo/config.toml` (normally `~/.config/protoneo/config.toml`) on Linux, the application support directory on macOS, and `%APPDATA%/protoneo/config.toml` on Windows. Select another file with `--config` or `PROTONEO_CONFIG`. Unknown keys and invalid ports are rejected before startup.
+Server configuration precedence is CLI arguments, environment variables, a TOML config file, then defaults. The default config file is `$XDG_CONFIG_HOME/panreview/config.toml` (normally `~/.config/panreview/config.toml`) on Linux, the application support directory on macOS, and `%APPDATA%/panreview/config.toml` on Windows. Select another file with `--config` or `PANREVIEW_CONFIG`. Unknown keys and invalid ports are rejected before startup.
 
 ```toml
 host = "127.0.0.1"
 port = 5002
 allow_remote = false
-data_root = "~/Documents/protoneo-data"
-apps = ["apps.review.manifest:manifest", "apps.write.manifest:manifest"]
+data_root = "~/Documents/panreview-data"
+apps = ["panreview.apps.review.manifest:manifest", "panreview.apps.write.manifest:manifest"]
 # lineup = "my-lineup"
 # provider_url = "http://127.0.0.1:1234/v1"
 ```
@@ -161,11 +161,11 @@ Database migrations run transactionally. Unsupported schema versions are rejecte
 
 ## Citing
 
-To cite ProtoNeo in your work, use GitHub's **Cite this repository** button on [the repository page](https://github.com/panmorphic/protoneo). It gives APA and BibTeX entries from the repository's `CITATION.cff`.
+To cite PanReview in your work, use GitHub's **Cite this repository** button on [the repository page](https://github.com/panmorphic/panreview). It gives APA and BibTeX entries from the repository's `CITATION.cff`.
 
 ## License
 
-ProtoNeo is source-available under the [Panmorphic License 1.0](LICENSE), the Apache License 2.0 with additional conditions. It is free for individuals, for organizations with fewer than 100 people and less than 1,000,000 US dollars in yearly revenue, and for noncommercial research and teaching. Other use needs a separate license, and nobody may sell it.
+PanReview is source-available under the [Panmorphic License 1.0](LICENSE), the Apache License 2.0 with additional conditions. It is free for individuals, for organizations with fewer than 100 people and less than 1,000,000 US dollars in yearly revenue, and for noncommercial research and teaching. Other use needs a separate license, and nobody may sell it.
 
 Copyright 2026 Anthony Kougkas; see [NOTICE](NOTICE).
 

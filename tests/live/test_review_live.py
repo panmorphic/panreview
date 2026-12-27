@@ -1,10 +1,10 @@
-"""Live: ``protoneo review`` on a real PDF against the gateway, through the CLI (M1).
+"""Live: ``panreview review`` on a real PDF against the gateway, through the CLI (M1).
 
 Runs the whole path in a subprocess: Docling ingest, casting from the lineup,
 sequence[independent, moderated_debate, synthesize], kernel decisions, the
 author report and the metrics. The record lands in the real store under
-``$PROTONEO_HOME``. The input is ``PROTONEO_LIVE_INPUT`` or the first PDF in
-``$PROTONEO_HOME/inputs/``. Expect several minutes.
+``$PANREVIEW_HOME``. The input is ``PANREVIEW_LIVE_INPUT`` or the first PDF in
+``$PANREVIEW_HOME/inputs/``. Expect several minutes.
 """
 
 from __future__ import annotations
@@ -19,17 +19,17 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.llm.lineup import Lineup
-from protoneo.runtime.record import RunRecord, load_record
-from protoneo.store import Store
-from protoneo.store.paths import db_path
+from panreview.llm.lineup import Lineup
+from panreview.runtime.record import RunRecord, load_record
+from panreview.store import Store
+from panreview.store.paths import db_path, panreview_home
 
 TIMEOUT_S = 3600
 CRITERIA = ["overall_merit", "soundness", "novelty", "presentation"]
 
 
 def _input(live_inputs: Path) -> Path:
-    chosen = os.environ.get("PROTONEO_LIVE_INPUT")
+    chosen = os.environ.get("PANREVIEW_LIVE_INPUT")
     if chosen:
         return Path(chosen).expanduser()
     pdfs = sorted(live_inputs.glob("*.pdf"))
@@ -54,8 +54,8 @@ def _table(markdown: str) -> dict[str, str]:
 
 
 def test_review_cli_live(live_inputs: Path) -> None:
-    lineup_name = os.environ["PROTONEO_LINEUP"]
-    cmd = [sys.executable, "-m", "protoneo.cli", "review", str(_input(live_inputs)),
+    lineup_name = os.environ["PANREVIEW_LINEUP"]
+    cmd = [sys.executable, "-m", "panreview.cli", "review", str(_input(live_inputs)),
            "--program", "adaptive_venue", "--lineup", lineup_name]  # fmt: skip
     done = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False)
     print(done.stdout)
@@ -72,7 +72,7 @@ def test_review_cli_live(live_inputs: Path) -> None:
     assert debated or "moderated_debate:consensus" in (record.run.stop_reason or "")
     assert record.metrics.citation_verification_rate is not None
 
-    out = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser() / "reports"
+    out = panreview_home() / "reports"
     report = (out / record.run.run_id / "author_report.md").read_text(encoding="utf-8")
     table = _table(report)
     for cid, ev in decisions.items():

@@ -1,4 +1,4 @@
-"""Tool contracts, the registry and the built-in local tools (architecture §8.3, I-11)."""
+"""Tool contracts, the registry and the built-in local tools."""
 
 from __future__ import annotations
 
@@ -10,15 +10,15 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from protoneo.core.spec import ParticipantSpec
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.types import LedgerEvent
-from protoneo.ledger.views import LedgerView, Visibility
-from protoneo.sources.parsers import parse
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
-from protoneo.tools.base import BuiltinTool, ToolContext, ToolResult, ToolSpec
-from protoneo.tools.registry import ToolRegistry, default_tool_registry
+from panreview.core.spec import ParticipantSpec
+from panreview.ledger.reducer import reduce
+from panreview.ledger.types import LedgerEvent
+from panreview.ledger.views import LedgerView, Visibility
+from panreview.sources.parsers import parse
+from panreview.sources.service import SourceService
+from panreview.store import Store
+from panreview.tools.base import BuiltinTool, ToolContext, ToolResult, ToolSpec
+from panreview.tools.registry import ToolRegistry, default_tool_registry
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 PANEL = [
@@ -30,7 +30,7 @@ DOC = "# Intro\n\nAlpha systems store checkpoints.\n\n## Method\n\nWe measure th
 
 @pytest.fixture
 async def store(tmp_path: Path) -> AsyncIterator[Store]:
-    s = await Store.open(tmp_path / "data" / "protoneo.db")
+    s = await Store.open(tmp_path / "data" / "panreview.db")
     try:
         yield s
     finally:

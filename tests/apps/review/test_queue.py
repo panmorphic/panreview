@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from apps.review.manifest import ReviewApp
-from apps.review.programs import FormField, ReviewForm, load_program
-from apps.review.queue.items import _your_scores, queue_overview, queue_view
-from apps.review.queue.packets import PacketStore, packets_root
-from apps.review.queue.scheduler import STATE_KEY, QueueScheduler
-from apps.review.queue.stages import PaperFacts, needs_you, next_action, stage_of
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import ParseRequest, parse
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.programs import FormField, ReviewForm, load_program
+from panreview.apps.review.queue.items import _your_scores, queue_overview, queue_view
+from panreview.apps.review.queue.packets import PacketStore, packets_root
+from panreview.apps.review.queue.scheduler import STATE_KEY, QueueScheduler
+from panreview.apps.review.queue.stages import PaperFacts, needs_you, next_action, stage_of
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import ParseRequest, parse
 from tests.apps.review.conftest import review_respond
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
@@ -179,9 +179,7 @@ async def _gates_held_in_order(ctx: KernelContext, n: int) -> None:
     runs = await _rows(ctx)
     held = []
     for _, run_id, _status in runs:
-        gate = next(
-            t for t in await ctx.store.turns.list_for_run(run_id) if t.phase == "gate"
-        )
+        gate = next(t for t in await ctx.store.turns.list_for_run(run_id) if t.phase == "gate")
         run = await ctx.store.runs.get(run_id)
         assert run is not None and run.started_at is not None
         held.append((run.started_at, gate.created_at))
@@ -207,7 +205,7 @@ async def _ready(ctx: KernelContext, n: int) -> None:
 async def test_scan_is_idempotent_and_reports_unreadable_packets(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     _packet(lineup_home, "pap2")
     _packet(lineup_home, "pap10")
     _packet(lineup_home, "nope", form=False)
@@ -238,7 +236,7 @@ async def test_scan_is_idempotent_and_reports_unreadable_packets(
 async def test_panels_run_one_at_a_time_and_a_job_is_not_started_twice(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     for key in ("a1", "a2", "a3"):
         _packet(lineup_home, key)
     review = ReviewApp()
@@ -263,7 +261,7 @@ async def test_panels_run_one_at_a_time_and_a_job_is_not_started_twice(
 async def test_a_restart_starts_what_was_queued_and_not_yet_started(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     for key in ("r1", "r2", "r3"):
         _packet(lineup_home, key)
     review = ReviewApp()

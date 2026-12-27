@@ -8,9 +8,9 @@ import sys
 import httpx
 import pytest
 
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.types import LLMRequest, LLMResult, ModelInfo
-from protoneo.runtime.context import KernelContext
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.types import LLMRequest, LLMResult, ModelInfo
+from panreview.runtime.context import KernelContext
 
 DESK = {"name": "Desk", "url": "http://127.0.0.1:9/v1", "api_key": "sk-live-123"}
 
@@ -29,7 +29,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> list[LLMRequest]:
             raise RuntimeError("no grammar support")
         return LLMResult(content='{"word": "ready"}', model_served=req.model)
 
-    monkeypatch.setattr("protoneo.llm.gateway_discovery.fetch_model_info", discover)
+    monkeypatch.setattr("panreview.llm.gateway_discovery.fetch_model_info", discover)
     monkeypatch.setattr(LiteLLMGateway, "generate", generate)
     return asked
 

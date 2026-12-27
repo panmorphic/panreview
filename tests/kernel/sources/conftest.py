@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.sources.parsers import ParseOutput, ParseRequest, parse
-from protoneo.store import Store
+from panreview.sources.parsers import ParseOutput, ParseRequest, parse
+from panreview.store import Store
 
 
 class CountingParser:
@@ -24,7 +24,7 @@ class CountingParser:
 
 @pytest.fixture
 async def store(tmp_path: Path) -> AsyncIterator[Store]:
-    s = await Store.open(tmp_path / "data" / "protoneo.db")
+    s = await Store.open(tmp_path / "data" / "panreview.db")
     try:
         yield s
     finally:

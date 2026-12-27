@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Where the panel split: every crux it left open, each with who holds which
-// position, side by side. Disagreement is shown, never averaged away (rule 8);
+// position, side by side. Disagreement is shown, never averaged away;
 // the vermilion is the diamond alone, so the list reads calm.
 import { reactive } from 'vue'
 import { useRecord } from '../../../kernel/record/context'

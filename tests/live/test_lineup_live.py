@@ -1,4 +1,4 @@
-"""The active lineup against the live gateway (D-24).
+"""The active lineup against the live gateway.
 
 Every route the lineup names must be served by the gateway, and the
 declared capabilities must reach ``LiteLLMGateway``. Then one call on the
@@ -14,10 +14,10 @@ import time
 
 import pytest
 
-from protoneo.core.errors import NotFound
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.lineup import Lineup, ModelBinding
-from protoneo.llm.types import ChatMessage, LLMRequest
+from panreview.core.errors import NotFound
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.lineup import Lineup, ModelBinding
+from panreview.llm.types import ChatMessage, LLMRequest
 
 
 def _lineup() -> Lineup:
@@ -52,8 +52,10 @@ async def test_lineup_routes_and_bindings_on_gateway() -> None:
     assert problems == []
     for key, model in lineup.models.items():
         info = gw.capabilities(model.route)
-        print(f"  {key}: {model.route} family={info.family} ctx={info.context_window} "
-              f"locality={info.locality} tools={info.tool_calling} json={info.json_schema}")
+        print(
+            f"  {key}: {model.route} family={info.family} ctx={info.context_window} "
+            f"locality={info.locality} tools={info.tool_calling} json={info.json_schema}"
+        )
         assert info.context_window == model.context_window
         assert info.family == model.family
 
@@ -63,7 +65,9 @@ async def test_lineup_routes_and_bindings_on_gateway() -> None:
     assert lineup.order_conflicts(phases) == []
     for binding in (panel, synth):
         served, content, seconds = await _call(gw, binding)
-        print(f"  {binding.role} -> {binding.route}: served={served} thinking={binding.thinking} "
-              f"{seconds:.1f}s content={content[:40]!r}")
+        print(
+            f"  {binding.role} -> {binding.route}: served={served} thinking={binding.thinking} "
+            f"{seconds:.1f}s content={content[:40]!r}"
+        )
         assert served == binding.route
         assert content

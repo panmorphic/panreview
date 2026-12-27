@@ -6,14 +6,21 @@ from pathlib import Path
 
 import pytest
 
-from apps.review.intake.compliance import CHECKS_VERSION, ComplianceResult, check_compliance
-from apps.review.intake.submissions import SubmissionStore, create_submission, ensure_compliance
-from apps.review.manifest import ReviewApp
-from apps.review.policy.policy import compliance_rules
-from protoneo.core.spec import Locator, Span
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import build_context
-from protoneo.sources.parsers import parse
+from panreview.apps.review.intake.compliance import (
+    CHECKS_VERSION,
+    check_compliance,
+)
+from panreview.apps.review.intake.submissions import (
+    SubmissionStore,
+    create_submission,
+    ensure_compliance,
+)
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.policy.policy import compliance_rules
+from panreview.core.spec import Locator, Span
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import build_context
+from panreview.sources.parsers import parse
 
 FILLER = (
     "We measure the latency of the allocator on each node and report the median of ten runs. "
@@ -89,7 +96,7 @@ def test_a_tool_named_at_two_versions_is_a_lead_and_sizes_units_and_series_are_n
     assert "says how far the comparison's conclusion depends on it" in rules
 
 
-def test_the_panel_sees_consistency_leads_and_never_an_ai_writing_estimate() -> None:
+def test_the_panel_sees_consistency_leads() -> None:
     ack = "Claude assisted with drafting and editing; the authors reviewed all text."
     spans = _paper(
         ("We evaluate on 375k production jobs.", ["I. Introduction"]),
@@ -97,16 +104,9 @@ def test_the_panel_sees_consistency_leads_and_never_an_ai_writing_estimate() -> 
         (ack, ["Acknowledgments"]),
     )
     result = check_compliance("p", None, [("src_x", spans)])
-    assert "ai_writing" not in {c.check for c in result.checks}
     rules = compliance_rules(result.model_dump())
     assert "'production job' stated as 375k and 395k (span src_x:00020)" in rules
     assert "raise a concern that cites both" in rules
-    # A result stored when compliance still estimated AI writing reads, and stays hidden.
-    stored = result.model_dump()
-    legacy_ai = {"check": "ai_writing", "status": "warn", "detail": "AI 90/100", "score": 90}
-    stored["checks"].append({**legacy_ai, "confidence": "high", "ai": {"disclosed": True}})
-    legacy = ComplianceResult.model_validate(stored)
-    assert "ai_writing" not in compliance_rules(legacy.model_dump())
 
 
 @pytest.mark.asyncio
@@ -120,7 +120,7 @@ async def test_a_result_stored_before_the_current_checks_is_rerun(lineup_home: P
         submission = await create_submission(ctx, "adaptive_venue", [row.source_id])
         fresh = await ensure_compliance(ctx, submission)
         assert fresh.version == CHECKS_VERSION
-        old = fresh.model_copy(update={"version": 1, "checks": fresh.checks[:1]})
+        old = fresh.model_copy(update={"version": 0, "checks": fresh.checks[:1]})
         await SubmissionStore(ctx).set_compliance(submission.submission_id, old)
         rerun = await ensure_compliance(ctx, submission)
     finally:

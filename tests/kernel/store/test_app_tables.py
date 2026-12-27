@@ -1,4 +1,4 @@
-"""Rule 4: apps reach only their own app_<name>_* tables through AppTables."""
+"""Apps reach only their own app_<name>_* tables through AppTables."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.store import AppSchemaViolation, Store
+from panreview.store import AppSchemaViolation, Store
 
 
 @pytest.fixture

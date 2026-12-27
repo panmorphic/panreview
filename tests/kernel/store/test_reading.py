@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from protoneo.core.clock import now_iso
-from protoneo.store import (
+from panreview.core.clock import now_iso
+from panreview.store import (
     READING_SCOPE,
     ConversationRow,
     ExchangeRow,
@@ -26,7 +26,7 @@ async def _source(store: Store) -> str:
 
 
 async def test_reading_scope_is_separate_and_idempotent(tmp_path: Path) -> None:
-    path = tmp_path / "protoneo.db"
+    path = tmp_path / "panreview.db"
     first = await Store.open(path)
     await first.close()
     again = await Store.open(path)

@@ -15,7 +15,7 @@ import { placeOf, useWaitingStore } from '../stores/waiting'
 import PIcon from '../ui/PIcon.vue'
 import PPopover from '../ui/PPopover.vue'
 import PWorking from '../ui/PWorking.vue'
-import ProtoNeoMark from './ProtoNeoMark.vue'
+import PanReviewMark from './PanReviewMark.vue'
 
 defineEmits<{ openPalette: []; openShortcuts: []; openNav: [] }>()
 const apps = useAppsStore()
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
 <template>
   <header class="drive">
     <button type="button" class="tool burger" aria-label="Open navigation" @click="$emit('openNav')"><PIcon name="menu" :size="20" /></button>
-    <RouterLink to="/" class="brand" aria-label="ProtoNeo home"><ProtoNeoMark /></RouterLink>
+    <RouterLink to="/" class="brand" aria-label="PanReview home"><PanReviewMark /></RouterLink>
     <button type="button" class="jump" aria-label="Jump to a place, a run or a setting" aria-keyshortcuts="Control+K Meta+K" @click="$emit('openPalette')">
       <PIcon name="search" :size="16" />
       <span class="ph">Jump to a place, a run or a setting</span>

@@ -35,14 +35,14 @@ function fakeWindow(href: string) {
 describe('parseProblem', () => {
   it('reads RFC 9457 fields and keeps extensions', async () => {
     const res = problem(409, {
-      type: 'https://protoneo.dev/problems/run-state',
+      type: 'https://panreview.dev/problems/run-state',
       title: 'Run is not paused',
       status: 409,
       detail: 'Run r1 is running',
       run_id: 'r1',
     })
     expect(await parseProblem(res)).toEqual({
-      type: 'https://protoneo.dev/problems/run-state',
+      type: 'https://panreview.dev/problems/run-state',
       title: 'Run is not paused',
       status: 409,
       detail: 'Run r1 is running',
@@ -142,7 +142,7 @@ describe('createApiClient', () => {
       throw new TypeError('Failed to fetch')
     }) as unknown as typeof globalThis.fetch
     const api = createApiClient({ fetch })
-    await expect(api.get('/api/v1/health')).rejects.toMatchObject({ status: 0, type: NETWORK_ERROR_TYPE, detail: undefined, message: 'The ProtoNeo server does not answer' })
+    await expect(api.get('/api/v1/health')).rejects.toMatchObject({ status: 0, type: NETWORK_ERROR_TYPE, detail: undefined, message: 'The PanReview server does not answer' })
   })
 
   it('says whether a request reached the server: a proxy\'s empty 5xx did not, a refusal did', async () => {
@@ -151,7 +151,7 @@ describe('createApiClient', () => {
     const { fetch } = fakeFetch([
       new Response('', { status: 502, headers: { 'content-type': 'text/html' } }),
       new Response(null, { status: 500 }),
-      json({ type: 'urn:protoneo:error:not-found', title: 'Not Found', status: 404, detail: 'no run' }, 404, 'application/problem+json'),
+      json({ type: 'urn:panreview:error:not-found', title: 'Not Found', status: 404, detail: 'no run' }, 404, 'application/problem+json'),
       new Response('Internal Server Error', { status: 500, headers: { 'content-type': 'text/plain' } }),
     ])
     const api = createApiClient({ fetch, onUnreachable, onReached })

@@ -1,4 +1,4 @@
-"""Interview probe (§10.1): as-of views, answer-only output, decisions never change."""
+"""Interview probe: as-of views, answer-only output, decisions never change."""
 
 from __future__ import annotations
 
@@ -10,27 +10,27 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import Conflict
-from protoneo.core.scale import Scale
-from protoneo.core.spec import Criterion, ParticipantSpec, ProtocolSpec, RunSpec, Span
-from protoneo.core.turns import TurnRequest
-from protoneo.ledger.types import LedgerEventDraft
-from protoneo.ledger.views import LedgerView
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.policy.generic import GenericPolicy
-from protoneo.probes.interview import InterviewProbe
-from protoneo.protocols.aggregate import aggregate_decisions
-from protoneo.protocols.registry import default_registry
-from protoneo.runtime.events import EventService
-from protoneo.runtime.loop import load_run_state
-from protoneo.runtime.record import load_record
-from protoneo.runtime.service import RunService
-from protoneo.runtime.tokens import TokenHub
-from protoneo.sources.parsers import parse
-from protoneo.sources.service import SourceService
-from protoneo.store import EventRow, Store
-from protoneo.tools.registry import default_tool_registry
+from panreview.core.errors import Conflict
+from panreview.core.scale import Scale
+from panreview.core.spec import Criterion, ParticipantSpec, ProtocolSpec, RunSpec, Span
+from panreview.core.turns import TurnRequest
+from panreview.ledger.types import LedgerEventDraft
+from panreview.ledger.views import LedgerView
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.policy.generic import GenericPolicy
+from panreview.probes.interview import InterviewProbe
+from panreview.protocols.aggregate import aggregate_decisions
+from panreview.protocols.registry import default_registry
+from panreview.runtime.events import EventService
+from panreview.runtime.loop import load_run_state
+from panreview.runtime.record import load_record
+from panreview.runtime.service import RunService
+from panreview.runtime.tokens import TokenHub
+from panreview.sources.parsers import parse
+from panreview.sources.service import SourceService
+from panreview.store import EventRow, Store
+from panreview.tools.registry import default_tool_registry
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_proposal.md"
 QUOTE = "Two of the three districts, Asheru and Kobbe Valley, have no reliable cellular coverage"
@@ -110,7 +110,7 @@ def spec(source_id: str) -> RunSpec:
 
 
 async def open_env(tmp: Path, interview: dict[str, Any] | None = None, **policies: Any) -> Env:
-    store = await Store.open(tmp / "protoneo.db")
+    store = await Store.open(tmp / "panreview.db")
     sources = SourceService(store, parse_fn=parse)
     source_id = (await sources.ingest_file(FIXTURE)).source_id
     spans = await sources.spans(source_id)

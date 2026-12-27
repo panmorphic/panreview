@@ -20,16 +20,16 @@ describe('theme store', () => {
     theme.toggle()
     await nextTick()
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
-    expect(window.localStorage.getItem('protoneo.theme')).toBe('dark')
+    expect(window.localStorage.getItem('panreview.theme')).toBe('dark')
 
     theme.choice = 'system'
     await nextTick()
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
-    expect(window.localStorage.getItem('protoneo.theme')).toBeNull()
+    expect(window.localStorage.getItem('panreview.theme')).toBeNull()
   })
 
   it('restores a stored pick on load', () => {
-    window.localStorage.setItem('protoneo.theme', 'light')
+    window.localStorage.setItem('panreview.theme', 'light')
     useThemeStore()
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
@@ -42,7 +42,7 @@ describe('theme store', () => {
     theme.size = 'large'
     await nextTick()
     expect(document.documentElement.style.getPropertyValue('--pn-scale')).toBe('1.15')
-    expect(window.localStorage.getItem('protoneo.size')).toBe('large')
+    expect(window.localStorage.getItem('panreview.size')).toBe('large')
 
     theme.size = 'compact'
     await nextTick()
@@ -51,7 +51,7 @@ describe('theme store', () => {
     theme.size = 'default'
     await nextTick()
     expect(document.documentElement.style.getPropertyValue('--pn-scale')).toBe('')
-    expect(window.localStorage.getItem('protoneo.size')).toBeNull()
+    expect(window.localStorage.getItem('panreview.size')).toBeNull()
   })
 
   it('persists layout density on data-density via useStorage', async () => {
@@ -62,6 +62,6 @@ describe('theme store', () => {
     theme.density = 'compact'
     await nextTick()
     expect(document.documentElement.getAttribute('data-density')).toBe('compact')
-    expect(window.localStorage.getItem('protoneo.density')).toBe('compact')
+    expect(window.localStorage.getItem('panreview.density')).toBe('compact')
   })
 })

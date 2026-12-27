@@ -1,12 +1,12 @@
-"""``adversarial`` scheduling: alternating advocates, then ruling before decision (§7.2)."""
+"""``adversarial`` scheduling: alternating advocates, then ruling before decision."""
 
 from __future__ import annotations
 
 import pytest
 
-from protoneo.core.errors import ValidationFailed
-from protoneo.core.turns import TurnKind
-from protoneo.protocols.base import Step, Stop
+from panreview.core.errors import ValidationFailed
+from panreview.core.turns import TurnKind
+from panreview.protocols.base import Step, Stop
 from tests.kernel.protocols.scripted import build, ev, execute, person, speakers, stance
 
 PANEL = [

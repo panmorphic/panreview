@@ -1,13 +1,13 @@
-"""The chair in the schedule (D-31): gates hold, a chair's item outranks a stop, and a
+"""The chair in the schedule: gates hold, a chair's item outranks a stop, and a
 sequence comes back through the debate and the synthesis after the chair has spoken."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from protoneo.ledger.reducer import reduce
-from protoneo.ledger.views import LedgerView
-from protoneo.protocols.base import Step, Stop
+from panreview.ledger.reducer import reduce
+from panreview.ledger.views import LedgerView
+from panreview.protocols.base import Step, Stop
 from tests.kernel.protocols.scripted import build, ev, execute, person, stance
 
 

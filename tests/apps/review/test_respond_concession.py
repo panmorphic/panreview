@@ -12,15 +12,15 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from apps.review.policy import ReviewPolicy
-from apps.review.policy import contracts as c
-from protoneo.core.errors import ContractViolation
-from protoneo.core.spec import RunSpec
-from protoneo.core.turns import TurnKind, TurnRequest
-from protoneo.ledger.state import LedgerState
-from protoneo.ledger.views import LedgerView
-from protoneo.policy import validate_drafts
-from protoneo.protocols.moderated_debate import debate_agendas
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.apps.review.policy import contracts as c
+from panreview.core.errors import ContractViolation
+from panreview.core.spec import RunSpec
+from panreview.core.turns import TurnKind, TurnRequest
+from panreview.ledger.state import LedgerState
+from panreview.ledger.views import LedgerView
+from panreview.policy import validate_drafts
+from panreview.protocols.moderated_debate import debate_agendas
 
 
 def _concession(target: str) -> dict[str, Any]:

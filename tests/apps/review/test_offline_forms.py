@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from apps.review.export.offline_forms import MissingFields, form_answers
-from apps.review.linklings import Fill, block_for, fill, parse, parse_linklings
-from apps.review.programs import FormField, ReviewForm
+from panreview.apps.review.export.offline_forms import MissingFields, form_answers
+from panreview.apps.review.linklings import Fill, block_for, fill, parse, parse_linklings
+from panreview.apps.review.programs import FormField, ReviewForm
 
 FORM = Path(__file__).parents[2] / "fixtures" / "forms" / "linklings_synthetic.txt"
 

@@ -9,11 +9,11 @@ from typing import Any
 import httpx
 import pytest
 
-from apps.review.manifest import ReviewApp
-from apps.review.programs import Program, builtin_program_ids
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.runtime.context import build_context
+from panreview.api.factory import create_app
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.programs import Program, builtin_program_ids
+from panreview.llm.testing import ScriptedLLM
+from panreview.runtime.context import build_context
 from tests.apps.review.conftest import LINEUP_YAML
 
 BASE = "http://127.0.0.1:5002"
@@ -43,7 +43,7 @@ async def _client(home: Path, lineup: str | None) -> AsyncIterator[httpx.AsyncCl
 async def client(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[httpx.AsyncClient]:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     async for c in _client(lineup_home, "synthetic"):
         yield c
 
@@ -133,7 +133,7 @@ async def test_casting_names_who_works_after_the_panel(
     judged = LINEUP_YAML.replace("  report_writer: big\n", "  report_writer: big\n  judge: mid\n")
     judged = judged.replace("synthesize, report]", "synthesize, report, judge]")
     (lineup_home / "lineups" / "synthetic.yaml").write_text(judged, encoding="utf-8")
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     async for c in _client(lineup_home, "synthetic"):
         venue = (await c.get(f"{PREFIX}/programs/adaptive_venue")).json()
         reports = ["author_report", "reviewer_report"]
@@ -154,8 +154,8 @@ async def test_casting_names_who_works_after_the_panel(
 async def test_casting_without_lineup_is_a_conflict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(tmp_path))
-    monkeypatch.delenv("PROTONEO_LINEUP", raising=False)
+    monkeypatch.setenv("PANREVIEW_HOME", str(tmp_path))
+    monkeypatch.delenv("PANREVIEW_LINEUP", raising=False)
     async for c in _client(tmp_path, None):
         got = await c.get(f"{PREFIX}/programs/adaptive_venue/casting")
         assert got.status_code == 409

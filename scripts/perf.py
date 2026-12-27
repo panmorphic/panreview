@@ -84,11 +84,12 @@ def measure_bundles() -> dict[str, Any]:
 def _snapshot_home(source_home: Path, target: Path) -> str:
     data_dir = target / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    src_db = source_home / "data" / "protoneo.db"
+    src_db = source_home / "data" / "panreview.db"
     if not src_db.exists():
         raise RuntimeError(f"no database at {src_db}")
-    with sqlite3.connect(str(src_db)) as src_c, sqlite3.connect(str(data_dir / "protoneo.db")) as d:
-        src_c.backup(d)
+    copy = data_dir / src_db.name
+    with sqlite3.connect(str(src_db)) as source, sqlite3.connect(str(copy)) as target_db:
+        source.backup(target_db)
     for sub in ("artifacts", "batches", "sessions"):
         if (source_home / "data" / sub).exists():
             os.symlink(source_home / "data" / sub, data_dir / sub)
@@ -120,7 +121,7 @@ def _wait_ready(base_url: str, token: str, proc: subprocess.Popen[str]) -> None:
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             out = proc.stdout.read() if proc.stdout else ""
-            raise RuntimeError(f"protoneo serve exited ({proc.returncode}):\n{out}")
+            raise RuntimeError(f"panreview serve exited ({proc.returncode}):\n{out}")
         try:
             req = urllib.request.Request(f"{base_url}/api/v1/health", headers=headers)
             with urllib.request.urlopen(req, timeout=2.0) as resp:
@@ -128,7 +129,7 @@ def _wait_ready(base_url: str, token: str, proc: subprocess.Popen[str]) -> None:
                     return
         except (OSError, urllib.error.URLError):
             time.sleep(0.25)
-    raise RuntimeError("timed out waiting for protoneo serve to become ready")
+    raise RuntimeError("timed out waiting for panreview serve to become ready")
 
 
 def _http_get(
@@ -342,9 +343,9 @@ def _route_budgets(r: dict[str, Any]) -> list[str]:
     if not r["expectPdf"] and (r["tti_ms"] > 1500 or r["lcp_ms"] > 1500):
         failures.append(f"route {name} LCP={r['lcp_ms']}ms TTI={r['tti_ms']}ms > 1500 ms")
     if r["cached"] and r["tti_ms"] > 1500:
-        failures.append(f"cached {name} TTI {r['tti_ms']} ms > 1500 ms (D-40)")
+        failures.append(f"cached {name} TTI {r['tti_ms']} ms > 1500 ms")
     if r["cached"] and (r["pdf_paint_ms"] is None or r["pdf_paint_ms"] > 1000):
-        failures.append(f"cached {name} PDF paint {r['pdf_paint_ms']} ms > 1000 ms (D-40)")
+        failures.append(f"cached {name} PDF paint {r['pdf_paint_ms']} ms > 1000 ms")
     if r["netidle_ms"] > NETIDLE_MS or not r["reached_idle"]:
         failures.append(f"route {name} network idle {r['netidle_ms']} ms > {NETIDLE_MS} ms")
     if r["fcp_ms"] > FCP_MS:
@@ -435,7 +436,7 @@ def _run_with_server(args: argparse.Namespace, bundles: dict[str, Any]) -> dict[
         return _measure_against(args.url, token, args, bundles)
     port = _pick_port(args.port)
     base_url = f"http://127.0.0.1:{port}"
-    with tempfile.TemporaryDirectory(prefix="protoneo-perf-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="panreview-perf-") as tmp:
         snap = Path(tmp)
         token = _snapshot_home(source_home, snap)
         env_file = args.env_file.resolve()
@@ -445,7 +446,7 @@ def _run_with_server(args: argparse.Namespace, bundles: dict[str, Any]) -> dict[
             "run",
             "--locked",
             *env_args,
-            "protoneo",
+            "panreview",
             "serve",
             "--host",
             "127.0.0.1",
@@ -474,7 +475,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", help="Existing server base URL")
     parser.add_argument("--token", help="Bearer token when --url is used")
-    default_home = str(Path.home() / ".protoneo")
+    default_home = os.environ.get("PANREVIEW_HOME", str(Path.home() / ".local/share/panreview"))
     parser.add_argument("--home", default=default_home, help="Data directory to snapshot")
     parser.add_argument("--port", type=int, default=5024, help="Local port for spawned server")
     parser.add_argument(

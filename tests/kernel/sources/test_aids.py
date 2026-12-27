@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.core.errors import Conflict
-from protoneo.core.spec import Locator, Span
-from protoneo.sources.aids.build import build_aids
-from protoneo.sources.aids.excerpts import excerpts
-from protoneo.sources.aids.service import SourceAidsService, cache_key
-from protoneo.sources.parsers import parse
-from protoneo.sources.service import SourceService
-from protoneo.sources.verify import unsupported_numbers
-from protoneo.store import Store
+from panreview.core.errors import Conflict
+from panreview.core.spec import Locator, Span
+from panreview.sources.aids.build import build_aids
+from panreview.sources.aids.excerpts import excerpts
+from panreview.sources.aids.service import SourceAidsService, cache_key
+from panreview.sources.parsers import parse
+from panreview.sources.service import SourceService
+from panreview.sources.verify import unsupported_numbers
+from panreview.store import Store
 
 
 def span(seq: int, text: str, kind: str = "paragraph", path: list[str] | None = None) -> Span:

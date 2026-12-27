@@ -16,14 +16,14 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from apps.review.policy import ReviewPolicy
-from apps.review.policy import contracts as c
-from apps.review.programs import builtin_program_ids, load_program
-from protoneo.core.errors import ContractViolation
-from protoneo.core.spec import Criterion, RunSpec
-from protoneo.core.turns import TurnKind, TurnRequest
-from protoneo.ledger.views import LedgerView
-from protoneo.policy import ALLOWED_KINDS, validate_drafts
+from panreview.apps.review.policy import ReviewPolicy
+from panreview.apps.review.policy import contracts as c
+from panreview.apps.review.programs import builtin_program_ids, load_program
+from panreview.core.errors import ContractViolation
+from panreview.core.spec import Criterion, RunSpec
+from panreview.core.turns import TurnKind, TurnRequest
+from panreview.ledger.views import LedgerView
+from panreview.policy import ALLOWED_KINDS, validate_drafts
 
 GOLDEN = sorted((Path(__file__).parent / "golden").glob("*.json"))
 
@@ -193,7 +193,7 @@ def test_a_score_below_the_top_needs_no_flaw_and_is_never_changed(
 
 
 def test_the_instructions_set_no_target_rate_and_no_reject_case(spec: RunSpec) -> None:
-    from apps.review.policy.rules import venue_rules
+    from panreview.apps.review.policy.rules import venue_rules
 
     text = c.assess_instructions(spec.criteria, "skeptic").split("Criteria:")[0]
     assert "reject" not in text.lower()

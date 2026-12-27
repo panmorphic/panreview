@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Fills the venue's offline review file from this review's worksheet: only the
-// answers that are yours go into the file (D-37). The panel's decisions and
+// answers that are yours go into the file. The panel's decisions and
 // report show beside each question as drafts you can take.
 import { computed, ref } from 'vue'
 import { useToastsStore } from '../../../kernel/stores/toasts'
@@ -56,7 +56,7 @@ function close(): void {
 
       <section class="step">
         <h3>Offline review file</h3>
-        <p class="hint">The file the venue lets you download for offline reviewing. It is read in this browser and sent only to this ProtoNeo server.</p>
+        <p class="hint">The file the venue lets you download for offline reviewing. It is read in this browser and sent only to this PanReview server.</p>
         <div class="row">
           <label class="file">
             <input type="file" accept=".txt,text/plain" aria-label="Offline review file" @change="pickFile" />

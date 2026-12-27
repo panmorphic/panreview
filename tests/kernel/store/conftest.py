@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from protoneo.core.clock import now_iso
-from protoneo.store import RunRow, Store
+from panreview.core.clock import now_iso
+from panreview.store import RunRow, Store
 
 
 @pytest.fixture
 async def store(tmp_path: Path) -> AsyncIterator[Store]:
-    s = await Store.open(tmp_path / "data" / "protoneo.db")
+    s = await Store.open(tmp_path / "data" / "panreview.db")
     try:
         yield s
     finally:

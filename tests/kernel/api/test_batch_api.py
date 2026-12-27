@@ -1,4 +1,4 @@
-"""§16: ``GET /api/v1/batch`` answers each read as it would alone, as soon as it is ready."""
+"""``GET /api/v1/batch`` answers each read as it would alone, as soon as it is ready."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.types import Message
 
-from protoneo.api.caching import HttpCacheMiddleware
-from protoneo.api.problems import install_problem_handlers
-from protoneo.api.v1.batch import batch_router
+from panreview.api.caching import HttpCacheMiddleware
+from panreview.api.problems import install_problem_handlers
+from panreview.api.v1.batch import batch_router
 
 
 def frames(body: bytes) -> list[dict[str, object]]:
@@ -37,7 +37,7 @@ async def test_each_part_matches_its_own_read(api: httpx.AsyncClient) -> None:
     )
 
     assert res.status_code == 200
-    assert res.headers["content-type"] == "application/x-protoneo-batch"
+    assert res.headers["content-type"] == "application/x-panreview-batch"
     assert "etag" not in res.headers and res.headers["content-encoding"] == "gzip"
     parts = sorted(frames(res.content), key=lambda f: int(str(f["i"])))
     assert [p["i"] for p in parts] == list(range(len(paths)))

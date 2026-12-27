@@ -1,4 +1,4 @@
-"""Cancel, pause and resume, and budget stops (§12.2)."""
+"""Cancel, pause and resume, and budget stops."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 async def test_cancel_during_step_cancels_in_flight_turns(kit: Any, tmp_path: Path) -> None:
     llm = kit.Gated(kit.scripted(), block=lambda req: True)
-    h = await kit.open(tmp_path / "protoneo.db", llm)
+    h = await kit.open(tmp_path / "panreview.db", llm)
     run = await h.svc.create(kit.with_source(kit.spec(kit.INDEPENDENT), h.source_id), app="generic")
     await h.svc.start(run.run_id)
     await kit.until(lambda: llm.waiting == 3)
@@ -29,7 +29,7 @@ async def test_cancel_during_step_cancels_in_flight_turns(kit: Any, tmp_path: Pa
 async def test_pause_after_step_blocks_new_steps_until_resume(kit: Any, tmp_path: Path) -> None:
     inner = kit.scripted()
     llm = kit.Gated(inner, block=lambda req: req.tags["kind"] == "assess")
-    h = await kit.open(tmp_path / "protoneo.db", llm)
+    h = await kit.open(tmp_path / "panreview.db", llm)
     run = await h.svc.create(kit.with_source(kit.spec(kit.SEQUENCE), h.source_id), app="generic")
     await h.svc.start(run.run_id)
     await kit.until(lambda: llm.waiting == 3)
@@ -55,7 +55,7 @@ async def test_max_turns_stops_with_budget_and_keeps_partial_record(
     kit: Any, tmp_path: Path
 ) -> None:
     llm = kit.scripted()
-    h = await kit.open(tmp_path / "protoneo.db", llm)
+    h = await kit.open(tmp_path / "panreview.db", llm)
     spec = kit.with_source(kit.spec(kit.INDEPENDENT, max_turns=2), h.source_id)
     run = await h.svc.create(spec, app="generic")
 

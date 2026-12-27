@@ -1,4 +1,4 @@
-// Human edits of a report (rule 9). A structured path or a section a person
+// Human edits of a report. A structured path or a section a person
 // edited is protected: later builds keep the human value. The server records
 // protection; this module tells the UI what is protected and builds the PUT
 // body from the fields that actually changed.

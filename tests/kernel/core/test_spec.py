@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from protoneo.core.errors import NotFound
-from protoneo.core.spec import (
+from panreview.core.errors import NotFound
+from panreview.core.spec import (
     Criterion,
     ParticipantSpec,
     ProtocolSpec,
@@ -114,9 +114,7 @@ def test_decision_rule_must_fit_scale() -> None:
             scale=Scale(kind="text"),
             decision_rule="majority",
         )
-    Criterion(
-        criterion_id="t", title="T", scale=Scale(kind="text"), decision_rule="none"
-    )
+    Criterion(criterion_id="t", title="T", scale=Scale(kind="text"), decision_rule="none")
 
 
 # Participants
@@ -137,9 +135,7 @@ def test_reserved_participant_id_rejected() -> None:
 
 def test_participant_ids_unique() -> None:
     with pytest.raises(ValidationError, match="duplicate participant_id"):
-        RunSpec.model_validate(
-            _spec(participants=[_participant("p_one"), _participant("p_one")])
-        )
+        RunSpec.model_validate(_spec(participants=[_participant("p_one"), _participant("p_one")]))
     RunSpec.model_validate(_spec())
 
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One ledger event: kind, text, stance value and citations. Flagged
-// verification is always visible (rule 6).
+// verification is always visible.
 import { computed } from 'vue'
 import { formatValue, type CitationSelection, type LedgerEntry } from './adapters'
 import { eventText, isFlagged, verificationLabel, verificationTone, type Roster } from './display'

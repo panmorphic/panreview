@@ -1,7 +1,7 @@
 """LiteLLMGateway against the live gateway, for every model in the active lineup.
 
 The lineup file names private infrastructure, so it stays outside the repo
-(D-24). Models are called in lineup role order so that a single-resident node
+. Models are called in lineup role order so that a single-resident node
 swaps at most once.
 """
 
@@ -11,15 +11,14 @@ import json
 import os
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
-from protoneo.core.spec import InferenceParams
-from protoneo.llm.gateway_litellm import LiteLLMGateway
-from protoneo.llm.types import (
+from panreview.core.spec import InferenceParams
+from panreview.llm.gateway_litellm import LiteLLMGateway
+from panreview.llm.types import (
     ChatMessage,
     JsonSchemaFormat,
     LLMRequest,
@@ -27,6 +26,7 @@ from protoneo.llm.types import (
     ModelInfo,
     ToolDef,
 )
+from panreview.store.paths import panreview_home
 
 OFF = InferenceParams(max_tokens=512)
 TOOL = ToolDef(
@@ -71,8 +71,8 @@ class Outcome:
 
 
 def _lineup() -> dict[str, Any]:
-    name = os.environ.get("PROTONEO_LINEUP")
-    home = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser()
+    name = os.environ.get("PANREVIEW_LINEUP")
+    home = panreview_home()
     path = home / "lineups" / f"{name}.yaml"
     if not name or not path.is_file():
         pytest.skip(f"no lineup file at {path}")

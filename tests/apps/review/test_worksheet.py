@@ -1,4 +1,4 @@
-"""The reviewer's worksheet (D-37): only the human's values reach the venue form."""
+"""The reviewer's worksheet: only the human's values reach the venue form."""
 
 from __future__ import annotations
 
@@ -9,20 +9,20 @@ from typing import Any
 import httpx
 import pytest
 
-from apps.review.jobs import JobStore
-from apps.review.manifest import ReviewApp
-from apps.review.programs import FormField, builtin_program_ids, load_program
-from apps.review.queue import details as queue_details
-from apps.review.queue.packets import Packet, PacketStore
-from apps.review.worksheet import section_reviser
-from apps.review.worksheet.model import panel_position
-from apps.review.worksheet.service import Worksheets
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sdk import NotFound, RunSpec, now_iso
-from protoneo.sources.parsers import IngestOptions, parse
+from panreview.api.factory import create_app
+from panreview.apps.review.jobs import JobStore
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.programs import FormField, builtin_program_ids, load_program
+from panreview.apps.review.queue import details as queue_details
+from panreview.apps.review.queue.packets import Packet, PacketStore
+from panreview.apps.review.worksheet import section_reviser
+from panreview.apps.review.worksheet.model import panel_position
+from panreview.apps.review.worksheet.service import Worksheets
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sdk import NotFound, RunSpec, now_iso
+from panreview.sources.parsers import IngestOptions, parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 FORM = Path(__file__).parents[2] / "fixtures" / "forms" / "linklings_synthetic.txt"
@@ -110,7 +110,7 @@ async def _finished_job(
 async def test_form_is_the_reviewers_until_export(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, _with_revision(review_responder), review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -190,7 +190,7 @@ async def test_form_is_the_reviewers_until_export(
                 await section_reviser(ctx).idle()
 
                 # Taking a fresh suggestion is an edit: the human owns it from there.
-                taken = (await client.put(field, json={"value": "Revised strengths, as asked."}))
+                taken = await client.put(field, json={"value": "Revised strengths, as asked."})
                 strengths = next(f for f in taken.json()["fields"] if f["field_id"] == "strengths")
                 assert strengths["origin"] == "you" and strengths["confirmed"]
                 assert strengths["suggestion"] is None
@@ -218,7 +218,7 @@ async def test_form_is_the_reviewers_until_export(
                 ours = next(b for b in block if "(syn001)" in b)
                 assert MERIT[2] in ours and "Revised strengths, as asked." in ours
                 # No provenance, and the unconfirmed optional draft stays out of the file.
-                assert "ProtoNeo" not in done.text and "The panel was split" not in done.text
+                assert "PanReview" not in done.text and "The panel was split" not in done.text
                 exported = (await client.get(url)).json()
                 assert exported["status"] == "exported" and exported["export"]["current"]
                 # The file and the document of the same answers carry the same snapshot id.
@@ -255,7 +255,7 @@ async def test_form_is_the_reviewers_until_export(
 async def test_rulings_checks_and_approval(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, _with_holdout(review_responder), review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -328,6 +328,7 @@ async def test_rulings_checks_and_approval(
                 # With no venue form to export, the signature is the last step: lists say done.
                 listed = (await client.get(f"{PREFIX}/jobs")).json()
                 assert next(j for j in listed if j["job_id"] == job_id)["review_done"] is True
+
                 # The worksheet and the Papers row say so too, so the job asks nothing more.
                 async def standing() -> Any:
                     got = await client.get(f"{PREFIX}/queue/details", params={"job_id": job_id})
@@ -373,7 +374,7 @@ async def test_rulings_checks_and_approval(
 async def test_queue_details_match_the_reads_they_stand_in_for(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, _with_holdout(review_responder), review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -431,7 +432,8 @@ async def test_queue_details_match_the_reads_they_stand_in_for(
                     assert standing[key] == sheet[key], key
                 # The ruling set the rating in the same write.
                 assert {f["field_id"] for f in standing["fields"] if f["confirmed"]} == {
-                    "expertise", "overall_merit"
+                    "expertise",
+                    "overall_merit",
                 }
                 assert (await client.get(f"{PREFIX}/queue/details")).status_code == 422
     finally:
@@ -442,7 +444,7 @@ async def test_queue_details_match_the_reads_they_stand_in_for(
 async def test_queue_details_keep_the_jobs_whose_program_reads(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -495,9 +497,9 @@ def test_a_send_back_carries_the_reviewers_ratings_and_rulings() -> None:
     to the writer with the request, and the instructions forbid inventing reasons."""
     from types import SimpleNamespace
 
-    from apps.review.programs import FormField, ReviewForm
-    from apps.review.worksheet.model import FieldState, Ruling, StoredWorksheet
-    from apps.review.worksheet.revise import _REWRITE, reviewer_context
+    from panreview.apps.review.programs import FormField, ReviewForm
+    from panreview.apps.review.worksheet.model import FieldState, Ruling, StoredWorksheet
+    from panreview.apps.review.worksheet.revise import _REWRITE, reviewer_context
 
     form = ReviewForm(format="linklings", fields=[
         FormField(field_id="merit", question="Overall Merit", kind="choice", required=True,

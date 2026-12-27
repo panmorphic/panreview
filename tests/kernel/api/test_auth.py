@@ -1,4 +1,4 @@
-"""§17: every /api/v1 route needs the token; the ?token= exchange sets the session cookie."""
+"""Every /api/v1 route needs the token; the ?token= exchange sets the session cookie."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from protoneo.api.auth import COOKIE_NAME
-from protoneo.runtime.context import KernelContext
+from panreview.api.auth import COOKIE_NAME
+from panreview.runtime.context import KernelContext
 
 
 def _v1_get_paths(app: FastAPI) -> list[str]:

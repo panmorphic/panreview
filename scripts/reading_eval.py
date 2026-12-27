@@ -24,8 +24,8 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
-from protoneo.api.factory import create_app
-from protoneo.core.reading import (
+from panreview.api.factory import create_app
+from panreview.core.reading import (
     Conversation,
     ReaderDelta,
     ReaderDone,
@@ -35,8 +35,8 @@ from protoneo.core.reading import (
     ReaderStreamEvent,
     ReaderUnstated,
 )
-from protoneo.core.spec import Span
-from protoneo.eval.reading import (
+from panreview.core.spec import Span
+from panreview.eval.reading import (
     ReadingCase,
     ReadingDataset,
     ReadingSample,
@@ -46,7 +46,8 @@ from protoneo.eval.reading import (
     summarize,
     summarize_by_case,
 )
-from protoneo.runtime.context import build_context
+from panreview.runtime.context import build_context
+from panreview.store.paths import panreview_home
 
 
 async def _json(client: httpx.AsyncClient, path: str, **kwargs: Any) -> Any:
@@ -291,7 +292,7 @@ async def main() -> int:
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
-    home = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser()
+    home = panreview_home()
     if args.cases.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
         raise ValueError("real question sets must stay outside the repository")
     dataset = ReadingDataset.model_validate_json(args.cases.read_text())

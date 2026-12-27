@@ -1,4 +1,4 @@
-"""Paper analysis invariants (D-27, D-33) with ScriptedLLM: anchors, counts, retries, resume."""
+"""Paper analysis invariants with ScriptedLLM: anchors, counts, retries, resume."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ from typing import Any
 
 import pytest
 
-from apps.review.analysis import AnalysisWorker, analysis_worker
-from apps.review.analysis.models import AnalysisNode, PaperAnalysis
-from apps.review.analysis.store import AnalysisStore
-from apps.review.batch import create_batch, run_batch
-from apps.review.manifest import ReviewApp
-from protoneo.llm.testing import Rule, ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import IngestOptions, parse
+from panreview.apps.review.analysis import AnalysisWorker, analysis_worker
+from panreview.apps.review.analysis.models import AnalysisNode, PaperAnalysis
+from panreview.apps.review.analysis.store import AnalysisStore
+from panreview.apps.review.batch import create_batch, run_batch
+from panreview.apps.review.manifest import ReviewApp
+from panreview.llm.testing import Rule, ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import IngestOptions, parse
 from tests.apps.review.conftest import LINEUP_YAML, analysis_claims, review_respond
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"

@@ -4,7 +4,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
-const KEY = 'protoneo.nav.rail'
+const KEY = 'panreview.nav.rail'
 
 function readRail(): boolean {
   try {

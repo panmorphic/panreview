@@ -246,6 +246,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/review/jobs/search-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Terms
+         * @description Terms the lineup's model suggests for the document. Nothing is searched yet: the
+         *     user sees them, changes them and launches with the ones that stay.
+         */
+        post: operations["search_terms_api_v1_apps_review_jobs_search_terms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/review/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -999,26 +1020,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/apps/write/sessions/{session_id}/writers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Writers
-         * @description PanCode agents that may edit this session's manuscript, and the default for its turns.
-         */
-        get: operations["list_writers_api_v1_apps_write_sessions__session_id__writers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/apps/write/turns": {
         parameters: {
             query?: never;
@@ -1175,6 +1176,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Connections
+         * @description Model servers and coding agents with what each said last.
+         */
+        get: operations["list_connections_api_v1_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Connections
+         * @description Ask every server for its models; with ``agents`` also start each installed agent.
+         */
+        post: operations["check_connections_api_v1_connections_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look For Servers
+         * @description Model servers answering on this machine that Settings does not have yet.
+         */
+        get: operations["look_for_servers_api_v1_connections_local_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Server
+         * @description Add or change a model server and ask it for its models.
+         */
+        put: operations["save_server_api_v1_connections__id__put"];
+        post?: never;
+        /** Delete Server */
+        delete: operations["delete_server_api_v1_connections__id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}": {
         parameters: {
             query?: never;
@@ -1300,7 +1382,11 @@ export interface paths {
         /** List Lineups */
         get: operations["list_lineups_api_v1_lineups_get"];
         put?: never;
-        post?: never;
+        /**
+         * Create Lineup
+         * @description Put every seat on one model, save it and make it active.
+         */
+        post: operations["create_lineup_api_v1_lineups_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1316,7 +1402,7 @@ export interface paths {
         };
         /**
          * List Choices
-         * @description Every route the gateway serves, asked again, plus the subscription models.
+         * @description Every model known now. ``fresh`` asks the servers and the agents again first.
          */
         get: operations["list_choices_api_v1_lineups_choices_get"];
         put?: never;
@@ -1368,27 +1454,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Models
-         * @description The settings catalog, the lineup's role bindings and the subscription models.
-         */
-        get: operations["list_models_api_v1_models_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/models/discover": {
+    "/api/v1/models/test": {
         parameters: {
             query?: never;
             header?: never;
@@ -1398,112 +1464,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Discover Models
-         * @description Probe the configured endpoints and providers, and refresh the discovery cache.
+         * Test Model
+         * @description Send one short prompt and see whether the model answers and keeps to a schema.
          */
-        post: operations["discover_models_api_v1_models_discover_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Providers
-         * @description Configured endpoints and subscription providers with their login status.
-         *
-         *     The Claude login comes from its CLI, which takes a second or two to
-         *     ask. A read answers with the last answer and refreshes it in
-         *     the background once it is old; ``fresh=true`` asks the CLIs again and
-         *     waits, for an explicit re-check after signing in or out.
-         */
-        get: operations["list_providers_api_v1_providers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/providers/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start Login
-         * @description Start a subscription login; open ``authorize_url`` in a browser.
-         */
-        post: operations["start_login_api_v1_providers_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/providers/{name}/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Complete Login
-         * @description Finish a login with the pasted redirect URL or authorization code.
-         */
-        post: operations["complete_login_api_v1_providers__name__callback_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/providers/{name}/login-status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Login Status */
-        get: operations["login_status_api_v1_providers__name__login_status_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/providers/{name}/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Logout
-         * @description Delete the stored credentials of a subscription provider.
-         */
-        post: operations["logout_api_v1_providers__name__logout_post"];
+        post: operations["test_model_api_v1_models_test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1536,7 +1500,7 @@ export interface paths {
         };
         /**
          * Readiness
-         * @description ``/health``, ``/lineups`` and ``/providers`` in one response.
+         * @description ``/health``, ``/lineups`` and ``/connections`` in one response.
          */
         get: operations["readiness_api_v1_readiness_get"];
         put?: never;
@@ -1799,7 +1763,7 @@ export interface paths {
         };
         /**
          * Metrics
-         * @description The §10.3 metrics over the run's deliberation turns.
+         * @description The metrics over the run's deliberation turns.
          */
         get: operations["metrics_api_v1_runs__id__metrics_get"];
         put?: never;
@@ -1990,37 +1954,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Settings
-         * @description Provider endpoints, model selections and parsing options, secrets masked.
-         */
+        /** Get Settings */
         get: operations["get_settings_api_v1_settings_get"];
         /**
          * Put Settings
-         * @description Merge a partial update, save it and return the result, secrets masked.
+         * @description Replace the parts given and keep the others.
          */
         put: operations["put_settings_api_v1_settings_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/vlm/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Test Vlm
-         * @description Describe a synthetic chart with the vision endpoint. Failures come back as ``error``.
-         */
-        post: operations["test_vlm_api_v1_settings_vlm_test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2406,7 +2347,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "contested" | "weakness" | "strength" | "reject_case" | "unverified";
+            kind: "contested" | "weakness" | "strength" | "unverified";
             /**
              * Qualifier
              * @default
@@ -2440,6 +2381,36 @@ export interface components {
             gate_turn_id: string | null;
             /** Items */
             items: components["schemas"]["AgendaItem"][];
+        };
+        /** AgentView */
+        AgentView: {
+            /**
+             * Command
+             * @default []
+             */
+            command: string[];
+            /** Detail */
+            detail?: string | null;
+            /** Editable */
+            editable: boolean;
+            /** Id */
+            id: string;
+            /** Installed */
+            installed: boolean;
+            /**
+             * Models
+             * @default 0
+             */
+            models: number;
+            /** Name */
+            name: string;
+            /** Sign In */
+            sign_in: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "signed_out" | "missing" | "failed" | "unchecked" | "off";
         };
         /**
          * AiTextPassage
@@ -2817,24 +2788,6 @@ export interface components {
              */
             span_ids: string[];
         };
-        /**
-         * AuthStatus
-         * @description What the UI may know about a login. No token, no account id.
-         */
-        AuthStatus: {
-            /** Account Email */
-            account_email?: string | null;
-            /** Display Name */
-            display_name: string;
-            /** Expires At */
-            expires_at?: string | null;
-            /** Logged In */
-            logged_in: boolean;
-            /** Plan */
-            plan?: string | null;
-            /** Provider */
-            provider: string;
-        };
         /** BatchItemView */
         BatchItemView: {
             /** Error */
@@ -2898,7 +2851,7 @@ export interface components {
         };
         /**
          * Budget
-         * @description Run limits (§12.2). ``None`` means unlimited.
+         * @description Run limits. ``None`` means unlimited.
          */
         Budget: {
             /**
@@ -2929,13 +2882,6 @@ export interface components {
         BuildRequest: {
             /** Template Id */
             template_id?: string | null;
-        };
-        /** CallbackRequest */
-        CallbackRequest: {
-            /** Code Or Url */
-            code_or_url: string;
-            /** Flow Id */
-            flow_id: string;
         };
         /** CastingPreview */
         CastingPreview: {
@@ -3196,13 +3142,17 @@ export interface components {
             program_id: string;
             /** Source Ids */
             source_ids: string[];
-            /**
-             * Version
-             * @default 1
-             */
+            /** Version */
             version: number;
             /** Words */
             words: number;
+        };
+        /** Connections */
+        Connections: {
+            /** Agents */
+            agents: components["schemas"]["AgentView"][];
+            /** Servers */
+            servers: components["schemas"]["ServerView"][];
         };
         /** ContinueRequest */
         ContinueRequest: {
@@ -3284,12 +3234,12 @@ export interface components {
         };
         /** CreateTurn */
         CreateTurn: {
+            /** Route */
+            route: string;
             /** Session Id */
             session_id: string;
             /** Task */
             task: string;
-            /** Writer */
-            writer?: string | null;
         };
         /**
          * Criterion
@@ -3386,7 +3336,7 @@ export interface components {
         };
         /**
          * DecisionBrief
-         * @description One criterion decision copied from the latest report (rule 7).
+         * @description One criterion decision copied from the latest report.
          */
         DecisionBrief: {
             /** Criterion Id */
@@ -3501,6 +3451,19 @@ export interface components {
              */
             status: "corrected" | "accepted" | "rejected" | "unresolved";
         };
+        /** DocumentReading */
+        DocumentReading: {
+            /**
+             * Formulas
+             * @default false
+             */
+            formulas: boolean;
+            /**
+             * Ocr
+             * @default false
+             */
+            ocr: boolean;
+        };
         /** EnsembleCreate */
         EnsembleCreate: {
             /**
@@ -3602,7 +3565,7 @@ export interface components {
         /** FilledForm */
         FilledForm: {
             /** Fields */
-            fields: components["schemas"]["apps__review__api__forms__FieldView"][];
+            fields: components["schemas"]["panreview__apps__review__api__forms__FieldView"][];
             /** Filename */
             filename: string;
             /** Submission */
@@ -3700,7 +3663,7 @@ export interface components {
             /** Blocks */
             blocks: components["schemas"]["FormBlock"][];
             /** Fields */
-            fields: components["schemas"]["apps__review__api__forms__FieldView"][];
+            fields: components["schemas"]["panreview__apps__review__api__forms__FieldView"][];
             /** Missing */
             missing: string[];
             /** Submission */
@@ -3715,20 +3678,18 @@ export interface components {
         };
         /** FromReview */
         FromReview: {
-            /** Expected File Sha256 */
-            expected_file_sha256: string;
+            /** Route */
+            route: string;
             /** Run Id */
             run_id: string;
             /** Session Id */
             session_id: string;
             /** Weakness Ids */
             weakness_ids: string[];
-            /** Writer */
-            writer?: string | null;
         };
         /**
          * GatewayHealth
-         * @description How the model gateway came up. ``ok`` unless startup had to degrade.
+         * @description Whether the seats of the lineup in use can be filled now.
          */
         GatewayHealth: {
             /** Detail */
@@ -3743,7 +3704,7 @@ export interface components {
              * @default ok
              * @enum {string}
              */
-            state: "ok" | "degraded" | "unavailable";
+            state: "ok" | "degraded" | "unavailable" | "unset";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4043,11 +4004,6 @@ export interface components {
             job_id: string;
             /** Lineup */
             lineup?: string | null;
-            /**
-             * Lineup Pinned
-             * @default true
-             */
-            lineup_pinned: boolean;
             /** Program Id */
             program_id: string;
             /**
@@ -4249,6 +4205,11 @@ export interface components {
              */
             role: "author" | "advisor" | "reviewer" | "organizer" | "instructor";
             /**
+             * Search Terms
+             * @default []
+             */
+            search_terms: string[];
+            /**
              * Seed
              * @default 0
              */
@@ -4413,10 +4374,25 @@ export interface components {
         };
         /** LineupChoices */
         LineupChoices: {
-            /** Gateway Error */
-            gateway_error?: string | null;
+            /**
+             * Errors
+             * @default []
+             */
+            errors: string[];
             /** Models */
             models: components["schemas"]["ModelChoice"][];
+        };
+        /** LineupCreate */
+        LineupCreate: {
+            /** Context Window */
+            context_window?: number | null;
+            /**
+             * Name
+             * @default default
+             */
+            name: string;
+            /** Route */
+            route: string;
         };
         /** LineupRole */
         LineupRole: {
@@ -4427,6 +4403,11 @@ export interface components {
              * @default
              */
             family: string;
+            /**
+             * Locality
+             * @default cloud
+             */
+            locality: string;
             /** Model Key */
             model_key: string;
             /**
@@ -4477,6 +4458,17 @@ export interface components {
             warnings: string[];
         };
         /**
+         * Literature
+         * @description Looking up related work outside the machine. Off until the user turns it on.
+         */
+        Literature: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+        };
+        /**
          * LiveRuns
          * @description The runs awaiting a human and the runs at work, newest first, one page each.
          *     Each ``next_cursor`` continues ``GET /runs`` filtered by that status.
@@ -4484,6 +4476,24 @@ export interface components {
         LiveRuns: {
             running: components["schemas"]["Page_RunOut_"];
             waiting: components["schemas"]["Page_RunOut_"];
+        };
+        /** LocalServer */
+        LocalServer: {
+            /** Id */
+            id: string;
+            /** Models */
+            models: number;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** LocalServers */
+        LocalServers: {
+            /** Found */
+            found: components["schemas"]["LocalServer"][];
+            /** Looked At */
+            looked_at: string[];
         };
         /**
          * Locator
@@ -4519,48 +4529,10 @@ export interface components {
              */
             section_path: string[];
         };
-        /** LoginRequest */
-        LoginRequest: {
-            /** Provider */
-            provider: string;
-        };
-        /** LoginStart */
-        LoginStart: {
-            /** Authorize Url */
-            authorize_url: string;
-            /** Flow Id */
-            flow_id: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "callback" | "paste";
-            /** Provider */
-            provider: string;
-        };
-        /** LoginStatus */
-        LoginStatus: {
-            /** Error */
-            error?: string | null;
-            /** Flow Id */
-            flow_id: string;
-            /** Provider */
-            provider: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "pending" | "complete" | "failed";
-            status: components["schemas"]["AuthStatus"];
-        };
-        /** LogoutResult */
-        LogoutResult: {
-            /** Logged In */
-            logged_in: boolean;
-            /** Provider */
-            provider: string;
-        };
-        /** ModelChoice */
+        /**
+         * ModelChoice
+         * @description A model any seat can take.
+         */
         ModelChoice: {
             /** Context Window */
             context_window?: number | null;
@@ -4573,11 +4545,18 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "gateway" | "subscription";
-            /** Node */
-            node: string;
+            kind: "server" | "agent";
+            /**
+             * Locality
+             * @enum {string}
+             */
+            locality: "local" | "lan" | "cloud";
+            /** Name */
+            name: string;
             /** Route */
             route: string;
+            /** Source */
+            source: string;
             /**
              * Thinking
              * @default false
@@ -4603,6 +4582,25 @@ export interface components {
             families: string[];
             /** Herfindahl */
             herfindahl?: number | null;
+        };
+        /** ModelTest */
+        ModelTest: {
+            /** Route */
+            route: string;
+        };
+        /** ModelTestResult */
+        ModelTestResult: {
+            /** Error */
+            error?: string | null;
+            /**
+             * Json Schema
+             * @default false
+             */
+            json_schema: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Seconds */
+            seconds: number;
         };
         /** Note */
         Note: {
@@ -5464,12 +5462,9 @@ export interface components {
         };
         /** Readiness */
         Readiness: {
+            connections: components["schemas"]["Connections"];
             health: components["schemas"]["Health"];
             lineups: components["schemas"]["Page_LineupSummary_"];
-            /** Providers */
-            providers: {
-                [key: string]: unknown;
-            };
         };
         /** ReferenceAid */
         ReferenceAid: {
@@ -5636,7 +5631,7 @@ export interface components {
         };
         /**
          * ReportSection
-         * @description One written section. ``citations`` carry kernel verification statuses (§8.7).
+         * @description One written section. ``citations`` carry kernel verification statuses.
          */
         ReportSection: {
             /**
@@ -5733,8 +5728,6 @@ export interface components {
         ReviewPreview: {
             /** Active File */
             active_file: string;
-            /** Active File Sha256 */
-            active_file_sha256: string;
             /** Review Source Ids */
             review_source_ids: string[];
             /** Run Id */
@@ -5767,7 +5760,7 @@ export interface components {
          * RoleTemplate
          * @description One panel seat. Casting turns it into a ``ParticipantSpec``.
          *
-         *     ``persona_file`` names a template under ``apps/review/policy/prompts``.
+         *     ``persona_file`` names a template under ``policy/prompts``.
          *     ``lineup_role`` is the lineup key that picks the model, such as
          *     ``panel.technical`` or ``synthesizer``.
          */
@@ -5949,8 +5942,8 @@ export interface components {
          * RunSpec
          * @description The immutable definition of one deliberation.
          *
-         *     ``llm_cache`` of ``None`` defers to ``PROTONEO_LLM_CACHE``. ``lineup`` of
-         *     ``None`` defers to ``PROTONEO_LINEUP``. ``sources`` holds source IDs.
+         *     ``llm_cache`` of ``None`` defers to ``PANREVIEW_LLM_CACHE``. ``lineup`` of
+         *     ``None`` defers to ``PANREVIEW_LINEUP``. ``sources`` holds source IDs.
          */
         "RunSpec-Input": {
             /** App */
@@ -6009,8 +6002,8 @@ export interface components {
          * RunSpec
          * @description The immutable definition of one deliberation.
          *
-         *     ``llm_cache`` of ``None`` defers to ``PROTONEO_LLM_CACHE``. ``lineup`` of
-         *     ``None`` defers to ``PROTONEO_LINEUP``. ``sources`` holds source IDs.
+         *     ``llm_cache`` of ``None`` defers to ``PANREVIEW_LLM_CACHE``. ``lineup`` of
+         *     ``None`` defers to ``PANREVIEW_LINEUP``. ``sources`` holds source IDs.
          */
         "RunSpec-Output": {
             /** App */
@@ -6135,6 +6128,18 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** SearchTerms */
+        SearchTerms: {
+            /** Service */
+            service: string;
+            /** Terms */
+            terms: string[];
+        };
+        /** SearchTermsRequest */
+        SearchTermsRequest: {
+            /** Source Ids */
+            source_ids: string[];
+        };
         /** SeatPreview */
         SeatPreview: {
             /** Capabilities */
@@ -6178,12 +6183,63 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ServerSave */
+        ServerSave: {
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Api Key Env
+             * @default
+             */
+            api_key_env: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** ServerView */
+        ServerView: {
+            /** Api Key Env */
+            api_key_env: string;
+            /** Detail */
+            detail?: string | null;
+            /** Editable */
+            editable: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Has Key */
+            has_key: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Locality
+             * @enum {string}
+             */
+            locality: "local" | "lan" | "cloud";
+            /**
+             * Models
+             * @default 0
+             */
+            models: number;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "failed" | "unchecked" | "off";
+            /** Url */
+            url: string;
+        };
         /** Session */
         Session: {
             /** Active File */
             active_file: string;
-            /** Agent Session Id */
-            agent_session_id?: string | null;
             /** Created At */
             created_at: string;
             /** Origin Review Run Id */
@@ -6203,8 +6259,6 @@ export interface components {
             active?: components["schemas"]["TurnBrief"] | null;
             /** Active File */
             active_file: string;
-            /** Agent Session Id */
-            agent_session_id?: string | null;
             /** Created At */
             created_at: string;
             /** Edits */
@@ -6225,11 +6279,22 @@ export interface components {
         };
         /**
          * SetVerdict
-         * @description Your word on a proposed edit; ``null`` takes it back.
+         * @description Your word on a proposed edit. ``kept`` puts it in your files, and anything else takes a
+         *     kept edit out of them again.
          */
         SetVerdict: {
             /** Verdict */
             verdict: ("kept" | "set_aside") | null;
+        };
+        /** Settings */
+        Settings: {
+            documents: components["schemas"]["DocumentReading"];
+            literature: components["schemas"]["Literature"];
+        };
+        /** SettingsChange */
+        SettingsChange: {
+            documents?: components["schemas"]["DocumentReading"] | null;
+            literature?: components["schemas"]["Literature"] | null;
         };
         /** SheetField */
         SheetField: {
@@ -6480,18 +6545,10 @@ export interface components {
         };
         /** Turn */
         Turn: {
-            /**
-             * Agent Model Id
-             * @default
-             */
-            agent_model_id: string;
+            /** Agent */
+            agent: string;
             /** Agent Session Id */
             agent_session_id?: string | null;
-            /**
-             * Agent Target Id
-             * @default
-             */
-            agent_target_id: string;
             /**
              * Changed Files
              * @default []
@@ -6508,17 +6565,15 @@ export interface components {
             diff_text: string;
             /** Error */
             error?: string | null;
-            /** Exit Code */
-            exit_code?: number | null;
-            /** Expected File Sha256 */
-            expected_file_sha256?: string | null;
             /**
              * Model Locality
-             * @default
+             * @enum {string}
              */
-            model_locality: string;
+            model_locality: "local" | "lan" | "cloud";
             /** Outcome */
             outcome?: string | null;
+            /** Route */
+            route: string;
             /** Session Id */
             session_id: string;
             /**
@@ -6539,8 +6594,6 @@ export interface components {
              * @default []
              */
             weakness_ids: string[];
-            /** Writer */
-            writer?: string | null;
         };
         /**
          * TurnBrief
@@ -6874,31 +6927,6 @@ export interface components {
              */
             program_id: "self_check" | "advisor_feedback";
         };
-        /**
-         * VlmTest
-         * @description Overrides for the stored ``vlm_endpoint``, so the UI can test before saving.
-         */
-        VlmTest: {
-            /** Model */
-            model?: string | null;
-            /** Prompt */
-            prompt?: string | null;
-            /** Url */
-            url?: string | null;
-        };
-        /** VlmTestResult */
-        VlmTestResult: {
-            /** Description */
-            description: string;
-            /** Error */
-            error: string;
-            /** Model */
-            model: string;
-            /** Ok */
-            ok: boolean;
-            /** Seconds */
-            seconds: number;
-        };
         /** Weakness */
         Weakness: {
             /** Event Id */
@@ -6944,7 +6972,7 @@ export interface components {
             cruxes: string[];
             export?: components["schemas"]["ExportView"] | null;
             /** Fields */
-            fields: components["schemas"]["apps__review__worksheet__model__FieldView"][];
+            fields: components["schemas"]["panreview__apps__review__worksheet__model__FieldView"][];
             /** Missing */
             missing: string[];
             /** Packet Key */
@@ -6975,22 +7003,6 @@ export interface components {
             /** Turn Id */
             turn_id: string;
         };
-        /** WriterView */
-        WriterView: {
-            /** Description */
-            description: string;
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
-        /** Writers */
-        Writers: {
-            /** Default */
-            default: string;
-            /** Writers */
-            writers: components["schemas"]["WriterView"][];
-        };
         /** YourScore */
         YourScore: {
             /** Criterion Id */
@@ -6999,7 +7011,7 @@ export interface components {
             value: boolean | number | string | null;
         };
         /** FieldView */
-        apps__review__api__forms__FieldView: {
+        panreview__apps__review__api__forms__FieldView: {
             /**
              * Draft
              * @default false
@@ -7033,7 +7045,7 @@ export interface components {
             value: string | boolean | null;
         };
         /** FieldView */
-        apps__review__worksheet__model__FieldView: {
+        panreview__apps__review__worksheet__model__FieldView: {
             /** Citations */
             citations: components["schemas"]["CitationView"][];
             /** Confirmed */
@@ -7522,6 +7534,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_terms_api_v1_apps_review_jobs_search_terms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchTerms"];
                 };
             };
             /** @description Validation Error */
@@ -9041,37 +9086,6 @@ export interface operations {
             };
         };
     };
-    list_writers_api_v1_apps_write_sessions__session_id__writers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Writers"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     create_turn_api_v1_apps_write_turns_post: {
         parameters: {
             query?: never;
@@ -9363,7 +9377,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/x-protoneo-batch": unknown;
+                    "application/x-panreview-batch": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_connections_api_v1_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+        };
+    };
+    check_connections_api_v1_connections_check_post: {
+        parameters: {
+            query?: {
+                agents?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_for_servers_api_v1_connections_local_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalServers"];
+                };
+            };
+        };
+    };
+    save_server_api_v1_connections__id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_server_api_v1_connections__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
                 };
             };
             /** @description Validation Error */
@@ -9612,9 +9763,44 @@ export interface operations {
             };
         };
     };
-    list_choices_api_v1_lineups_choices_get: {
+    create_lineup_api_v1_lineups_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineupSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_choices_api_v1_lineups_choices_get: {
+        parameters: {
+            query?: {
+                fresh?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9628,6 +9814,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineupChoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -9698,84 +9893,7 @@ export interface operations {
             };
         };
     };
-    list_models_api_v1_models_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    discover_models_api_v1_models_discover_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    list_providers_api_v1_providers_get: {
-        parameters: {
-            query?: {
-                fresh?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_login_api_v1_providers_login_post: {
+    test_model_api_v1_models_test_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9784,7 +9902,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginRequest"];
+                "application/json": components["schemas"]["ModelTest"];
             };
         };
         responses: {
@@ -9794,106 +9912,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginStart"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    complete_login_api_v1_providers__name__callback_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CallbackRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginStatus"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    login_status_api_v1_providers__name__login_status_get: {
-        parameters: {
-            query: {
-                flow_id: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginStatus"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    logout_api_v1_providers__name__logout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogoutResult"];
+                    "application/json": components["schemas"]["ModelTestResult"];
                 };
             };
             /** @description Validation Error */
@@ -10795,9 +10814,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Settings"];
                 };
             };
         };
@@ -10811,9 +10828,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["SettingsChange"];
             };
         };
         responses: {
@@ -10823,42 +10838,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    test_vlm_api_v1_settings_vlm_test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VlmTest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VlmTestResult"];
+                    "application/json": components["schemas"]["Settings"];
                 };
             };
             /** @description Validation Error */

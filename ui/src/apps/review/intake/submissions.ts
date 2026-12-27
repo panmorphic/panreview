@@ -43,7 +43,7 @@ export function failedChecks(result: ComplianceResult | null): CheckResult[] {
 }
 
 // What the papers' AI-text hints mean for the models on the panel. Local
-// models are ProtoNeo's default; any model is the reviewer's call. When the
+// models are PanReview's default; any model is the reviewer's call. When the
 // authors disclose using an AI vendor, a cloud seat sends the paper where they
 // already sent it. The style-pattern signal is not an authorship probability,
 // and the hint itself never reaches the panel.

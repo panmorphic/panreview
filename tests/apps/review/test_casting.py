@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from apps.review.casting import cast_from_lineup
-from apps.review.programs import load_program
-from protoneo.llm.lineup import Lineup
+from panreview.apps.review.casting import cast_from_lineup
+from panreview.apps.review.programs import load_program
+from panreview.llm.lineup import Lineup
 
 
 def test_cast_from_lineup_follows_roles(lineup_home: Path) -> None:

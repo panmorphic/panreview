@@ -1,4 +1,4 @@
-"""The per-node model gate (D-43): no two routes overlap on a single-resident node, a
+"""The per-node model gate: no two routes overlap on a single-resident node, a
 step swaps once per model, waiting does not count against the request, and other
 routes pass through."""
 
@@ -7,10 +7,10 @@ from __future__ import annotations
 import asyncio
 import random
 
-from protoneo.llm.gateway import TokenCallback
-from protoneo.llm.node_gate import PLAN_POSITION, GateWait, NodeGate, NodeSlot
-from protoneo.llm.testing import default_model_info
-from protoneo.llm.types import ChatMessage, LLMRequest, LLMResult, ModelInfo
+from panreview.llm.gateway import TokenCallback
+from panreview.llm.node_gate import PLAN_POSITION, GateWait, NodeGate, NodeSlot
+from panreview.llm.testing import default_model_info
+from panreview.llm.types import ChatMessage, LLMRequest, LLMResult, ModelInfo
 
 A, B, C = "dyn/a", "dyn/b", "dyn/c"
 CLOUD = "claude/x"

@@ -1,4 +1,4 @@
-"""§17 bind rule: a non-loopback address without --allow-remote exits non-zero.
+"""A non-loopback address without --allow-remote exits non-zero.
 And the server freezes its startup heap, so full collections stay short."""
 
 from __future__ import annotations
@@ -13,15 +13,15 @@ from typing import Any
 import pytest
 import uvicorn
 
-from protoneo.api.serve import _server, is_loopback
+from panreview.api.serve import _server, is_loopback
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.10", "::"])
 def test_serve_refuses_remote_bind_without_flag(host: str, tmp_path: Path) -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "protoneo.cli", "serve", "--host", host],
+        [sys.executable, "-m", "panreview.cli", "serve", "--host", host],
         capture_output=True, text=True, timeout=60, cwd=tmp_path,
-        env={"PATH": "", "PROTONEO_HOME": str(tmp_path)},
+        env={"PATH": "", "PANREVIEW_HOME": str(tmp_path)},
     )  # fmt: skip
     assert result.returncode == 2
     assert "refusing to bind non-loopback address" in result.stderr

@@ -1,7 +1,7 @@
 """Live: a reviewer-role review under review policy version 2, through the audit.
 
 Runs the synthetic systems paper under ``measurement_venue`` with the reviewer report in a
-scratch data root, against the gateway and the lineup in ``PROTONEO_LINEUP``. Checks the
+scratch data root, against the gateway and the lineup in ``PANREVIEW_LINEUP``. Checks the
 record's shape, not prose quality (that is the eval harness's job): concerns carry their
 kind and only limiting kinds are weaknesses, no case for rejection is recorded, the
 synthesis disposes of every major concern, the report reaches the writer through the
@@ -19,14 +19,15 @@ from pathlib import Path
 
 import pytest
 
-from apps.review.audit import unresolved
-from apps.review.judge import judgments
-from apps.review.manifest import manifest
-from apps.review.orchestrate import build_spec, finish_run
-from apps.review.policy.contracts import LIMITING_KINDS
-from apps.review.programs import load_program
-from apps.review.programs.store import ProgramStore
-from protoneo.sdk import IngestOptions, open_kernel
+from panreview.apps.review.audit import unresolved
+from panreview.apps.review.judge import judgments
+from panreview.apps.review.manifest import manifest
+from panreview.apps.review.orchestrate import build_spec, finish_run
+from panreview.apps.review.policy.contracts import LIMITING_KINDS
+from panreview.apps.review.programs import load_program
+from panreview.apps.review.programs.store import ProgramStore
+from panreview.sdk import IngestOptions, open_kernel
+from panreview.store.paths import panreview_home
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 
@@ -35,13 +36,13 @@ FIXTURE = Path(__file__).parents[1] / "fixtures" / "sources" / "synthetic_system
 async def test_reviewer_review_records_kinds_dispositions_and_an_acting_audit(
     tmp_path: Path,
 ) -> None:
-    name = os.environ["PROTONEO_LINEUP"]
-    real = Path(os.environ.get("PROTONEO_HOME", "~/.protoneo")).expanduser()
+    name = os.environ["PANREVIEW_LINEUP"]
+    real = panreview_home()
     (tmp_path / "lineups").mkdir()
     shutil.copy(real / "lineups" / f"{name}.yaml", tmp_path / "lineups" / f"{name}.yaml")
     started = time.monotonic()
     ctx = await open_kernel(policies={}, manifests=[manifest], lineup=name, home=tmp_path,
-                            db_path=tmp_path / "data" / "protoneo.db")  # fmt: skip
+                            db_path=tmp_path / "data" / "panreview.db")  # fmt: skip
     try:
         base = load_program("measurement_venue").model_dump(mode="json")
         program = await ProgramStore(ctx).create(

@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from protoneo.core.errors import ValidationFailed
-from protoneo.core.turns import TurnKind
-from protoneo.ledger.views import LedgerView
-from protoneo.protocols.base import Step, Stop
-from protoneo.protocols.state import RunState
+from panreview.core.errors import ValidationFailed
+from panreview.core.turns import TurnKind
+from panreview.ledger.views import LedgerView
+from panreview.protocols.base import Step, Stop
+from panreview.protocols.state import RunState
 from tests.kernel.protocols.scripted import build, ev, execute, person, speakers, stance
 
 PANEL = [*(person(p, "assess", "respond") for p in "abc"), person("m", "moderate")]

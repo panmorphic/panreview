@@ -1,4 +1,4 @@
-// The worksheet API (D-37) and the one place that maps its bodies.
+// The worksheet API and the one place that maps its bodies.
 export type Answer = string | boolean
 export type WorksheetStatus = 'draft' | 'ready' | 'exported'
 export type FieldKind = 'choice' | 'text' | 'confirm'

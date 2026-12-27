@@ -1,4 +1,4 @@
-"""Lineup profiles (D-24) on a synthetic lineup in a tmp dir: no network."""
+"""Lineup profiles on a synthetic lineup in a tmp dir: no network."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from typing import Any
 import pytest
 import yaml
 
-from protoneo.core.errors import NotFound, ValidationFailed
-from protoneo.llm.gateway_litellm import LiteLLMGateway, thinking_controls
-from protoneo.llm.lineup import Lineup
-from protoneo.llm.types import ModelCapability
+from panreview.core.errors import NotFound, ValidationFailed
+from panreview.llm.gateway_litellm import LiteLLMGateway, thinking_controls
+from panreview.llm.lineup import Lineup
+from panreview.llm.types import ModelCapability
 
 FAST = "alpha/fast-model"
 DEEP = "alpha/deep-model@q5"
@@ -32,19 +32,32 @@ def _data() -> dict[str, Any]:
         },
         "models": {
             "fast": {
-                "route": FAST, "node": "alpha", "family": "fam_a", "context_window": 100000,
+                "route": FAST,
+                "node": "alpha",
+                "family": "fam_a",
+                "context_window": 100000,
                 "capabilities": {"tools": True, "json_schema": True, "vision": False},
                 "measured": {"decode_tps": 300, "anything": [1, 2]},
             },
             "deep": {
-                "route": DEEP, "node": "alpha", "family": "fam_b", "context_window": 131328,
-                "capabilities": {"tools": True, "json_schema": True, "vision": True,
-                                 "reasoning": True},
+                "route": DEEP,
+                "node": "alpha",
+                "family": "fam_b",
+                "context_window": 131328,
+                "capabilities": {
+                    "tools": True,
+                    "json_schema": True,
+                    "vision": True,
+                    "reasoning": True,
+                },
                 "thinking": {"reasoning_effort": "medium"},
                 "max_tokens": 16384,
             },
             "side": {
-                "route": SIDE, "node": "beta", "family": "fam_c", "context_window": 50000,
+                "route": SIDE,
+                "node": "beta",
+                "family": "fam_c",
+                "context_window": 50000,
                 "capabilities": {"tools": True, "json_schema": False, "vision": False},
                 "server_args": "--parallel 1",
             },
@@ -70,15 +83,16 @@ def lineup(tmp_path: Path) -> Lineup:
     return Lineup.load("fake", home=_write(tmp_path, _data()))
 
 
-def test_loads_from_env_and_flattens_roles(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(_write(tmp_path, _data())))
-    monkeypatch.setenv("PROTONEO_LINEUP", "fake")
+def test_loads_from_env_and_flattens_roles(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PANREVIEW_HOME", str(_write(tmp_path, _data())))
+    monkeypatch.setenv("PANREVIEW_LINEUP", "fake")
     loaded = Lineup.load()
     assert loaded.roles() == {
-        "dev": "fast", "panel.first": "fast", "panel.second": "side",
-        "panel.third": "fast", "synthesizer": "deep",
+        "dev": "fast",
+        "panel.first": "fast",
+        "panel.second": "side",
+        "panel.third": "fast",
+        "synthesizer": "deep",
     }
     assert list(loaded.panel_roles()) == ["first", "second", "third"]
     assert loaded.panel_roles()["second"].route == SIDE
@@ -155,8 +169,8 @@ def test_order_conflicts_flags_interleaving_on_single_resident_node(lineup: Line
 
 
 def test_switching_the_active_lineup_adds_and_never_drops_routes(tmp_path: Path) -> None:
-    from protoneo.llm.active import ActiveLineup
-    from protoneo.llm.node_gate import NodeGate
+    from panreview.llm.active import ActiveLineup
+    from panreview.llm.node_gate import NodeGate
 
     first = Lineup.load("fake", home=_write(tmp_path, _data()))
     data = _data()
@@ -175,7 +189,7 @@ def test_switching_the_active_lineup_adds_and_never_drops_routes(tmp_path: Path)
 
 
 def test_swap_warnings_count_intake_before_the_panel(tmp_path: Path) -> None:
-    from protoneo.llm.lineup_edit import phase_plan
+    from panreview.llm.lineup_edit import phase_plan
 
     data = _data()
     data["roles"] = {"vision": "deep", "analysis": "fast", "panel": {"first": "fast"},

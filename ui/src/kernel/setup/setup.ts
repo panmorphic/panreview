@@ -1,5 +1,5 @@
 // Pure state derivation and persistence for first-run setup (/setup) and the
-// embeddable SetupChecklist card. Contains zero domain vocabulary (rule 2).
+// embeddable SetupChecklist card. Contains zero domain vocabulary.
 import { groupLineupRoles, modelName, seatDiversityNotice, signInsWanted, type Lineup, type Subscription, type SystemHealth } from '../settings/adapters'
 import type { AppRegistry } from '../shell/registry'
 
@@ -35,8 +35,8 @@ export interface SetupInputs {
   apps: AppRegistry
 }
 
-const VISITED_KEY = 'protoneo.setup.visited'
-const DONE_KEY = 'protoneo.setup.done'
+const VISITED_KEY = 'panreview.setup.visited'
+const DONE_KEY = 'panreview.setup.done'
 
 export function hasVisitedSetup(storage: Pick<Storage, 'getItem'> | null = safeStorage()): boolean {
   try {

@@ -1,6 +1,6 @@
 """The decision app end to end on synthetic_adr.md with ScriptedLLM and no network.
 
-sequence[independent, adversarial, vote] runs through ``apps.decision.orchestrate`` as the
+sequence[independent, adversarial, vote] runs through ``panreview.apps.decision.orchestrate`` as the
 CLI drives it. The cost assessor finds the appendix line that excludes cross-region
 replication from Option B's $1,700, and the kernel verifies that quote against the source.
 """
@@ -13,13 +13,13 @@ from typing import Any
 
 import pytest
 
-from apps.decision.manifest import manifest
-from apps.decision.orchestrate import decide_file
-from apps.decision.program import parse_options
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import open_kernel
-from protoneo.sources.parsers import parse
+from panreview.apps.decision.manifest import manifest
+from panreview.apps.decision.orchestrate import decide_file
+from panreview.apps.decision.program import parse_options
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import open_kernel
+from panreview.sources.parsers import parse
 
 ADR = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_adr.md"
 HIDDEN = "it is not included in the $1,700 figure"
@@ -103,12 +103,24 @@ class Panel:
         if kind == "adjudicate" and "Rule on each" in text:
             found = re.search(r"^(e\d+) \|[^\n]*\| claim \|[^\n]*#cost", text, flags=re.M)
             assert found, text
-            ruling = _event("ruling", targets=[found.group(1)], ext={"outcome": "upheld"},
-                            text="The appendix excludes replication from B's figure.")
+            ruling = _event(
+                "ruling",
+                targets=[found.group(1)],
+                ext={"outcome": "upheld"},
+                text="The appendix excludes replication from B's figure.",
+            )
             return {"events": [ruling]}  # fmt: skip
         if kind == "adjudicate":
-            return {"events": [_event("decision", criterion_id="choice", value="A",
-                                      text="With replication counted, B is the dearest.")]}
+            return {
+                "events": [
+                    _event(
+                        "decision",
+                        criterion_id="choice",
+                        value="A",
+                        text="With replication counted, B is the dearest.",
+                    )
+                ]
+            }
         if kind == "vote":
             return {"events": _stances(VOTE, pid, 1)}
         return {"body_md": "Option B's cost leaves out replication.",
@@ -122,11 +134,11 @@ async def test_decision_surfaces_the_hidden_appendix_cost(
 ) -> None:
     (tmp_path / "lineups").mkdir()
     (tmp_path / "lineups" / "synthetic.yaml").write_text(LINEUP, encoding="utf-8")
-    monkeypatch.setenv("PROTONEO_HOME", str(tmp_path))
+    monkeypatch.setenv("PANREVIEW_HOME", str(tmp_path))
     panel = Panel()
     ctx = await open_kernel(
         policies={}, manifests=[manifest], lineup="synthetic", home=tmp_path,
-        db_path=tmp_path / "data" / "protoneo.db", llm=ScriptedLLM(default=panel),
+        db_path=tmp_path / "data" / "panreview.db", llm=ScriptedLLM(default=panel),
         parse_fn=parse,
     )  # fmt: skip
     try:

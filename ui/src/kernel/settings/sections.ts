@@ -35,7 +35,7 @@ export const SECTIONS: readonly SettingsSection[] = [
     id: 'endpoints',
     label: 'Endpoints',
     title: 'Endpoints',
-    lede: 'Model servers on this machine or your local network that ProtoNeo may ask for models. Nothing reaches the cloud through them.',
+    lede: 'Model servers on this machine or your local network that PanReview may ask for models. Nothing reaches the cloud through them.',
   },
   {
     id: 'subscriptions',

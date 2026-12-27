@@ -1,5 +1,5 @@
 // State of one venue form export: the offline file, the chosen block, and the
-// server's preview. Answers are the job's worksheet (D-37): each one you give is
+// server's preview. Answers are the job's worksheet: each one you give is
 // written there, and the file carries only those; the panel's drafts are shown to read.
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { ApiError } from '../../../kernel/api/problem'

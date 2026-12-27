@@ -1,4 +1,4 @@
-// Ensemble results (architecture section 11): k panels over the same sources,
+// Ensemble results: k panels over the same sources,
 // their per-criterion decisions side by side, and the agreement statistics.
 // One place maps the server body; flags become plain sentences here so the
 // view never shows a raw flag code.

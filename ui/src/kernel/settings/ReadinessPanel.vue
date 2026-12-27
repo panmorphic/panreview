@@ -60,7 +60,7 @@ const gatewayText = computed(() => {
           <b>Subscriptions</b><span class="pn-muted">{{ signedIn.map((s) => s.name).join(', ') }}</span>
         </div>
       </div>
-      <p v-if="!system.lineup" class="warn">No lineup is active. Set PROTONEO_LINEUP or pick one in Settings.</p>
+      <p v-if="!system.lineup" class="warn">No lineup is active. Set PANREVIEW_LINEUP or pick one in Settings.</p>
       <div class="foot">
         <span class="pn-faint">Lineup</span>
         <span class="pn-mono">{{ system.lineup?.name ?? 'none' }}</span>

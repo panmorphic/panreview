@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Compact setup strip that Home embeds (spec 08, section 8): the four steps
+// Compact setup strip that Home embeds (spec 08): the four steps
 // across one line, the next one marked as yours. Shows only while a step is
 // incomplete or a readiness check regresses.
 import { computed, onMounted, ref } from 'vue'

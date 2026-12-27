@@ -1,5 +1,5 @@
 // Run feed: the reducer behind the run console's event store. It folds durable
-// run events (architecture section 12.3) into run status, steps and turns, and
+// run events into run status, steps and turns, and
 // ephemeral token frames into per-turn streams. Durable events apply strictly
 // in seq order: a replayed seq is dropped, and a seq past the next expected one
 // is refused as a gap so the caller can reconnect with `after=lastSeq`.
@@ -35,7 +35,7 @@ export interface StepView {
 export interface TurnView extends TurnRow {
   /** Seq of the turn_started event, used for ordering. */
   startedSeq: number | null
-  /** "gpu to load <model>" while the node gate holds the turn's call (D-43). */
+  /** "gpu to load <model>" while the node gate holds the turn's call. */
   waitingFor?: string | null
 }
 

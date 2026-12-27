@@ -8,7 +8,7 @@ import { headingReadKey, type HeadingRead } from '../source/navigator'
 import { useSourceStore } from '../stores/source'
 import { sectionsOf, shareOf, stateOf, type Sections } from './sections'
 
-const KEY = 'protoneo.reading.time'
+const KEY = 'panreview.reading.time'
 const KEEP = 100
 /** No input for this long and the reader has stepped away. */
 export const IDLE_MS = 180_000

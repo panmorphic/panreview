@@ -1,5 +1,5 @@
 [project]
-name = "protoneo"
+name = "panreview"
 version = "0.3.1"
 description = "Local-first multi-agent deliberation: panels of language models review documents, weigh decisions and revise manuscripts with auditable evidence."
 readme = "README.md"
@@ -50,22 +50,22 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/panmorphic/protoneo"
-Repository = "https://github.com/panmorphic/protoneo"
-Issues = "https://github.com/panmorphic/protoneo/issues"
-Changelog = "https://github.com/panmorphic/protoneo/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/panmorphic/panreview"
+Repository = "https://github.com/panmorphic/panreview"
+Issues = "https://github.com/panmorphic/panreview/issues"
+Changelog = "https://github.com/panmorphic/panreview/blob/main/CHANGELOG.md"
 
 [project.scripts]
-protoneo = "protoneo.cli:main"
+panreview = "panreview.cli:main"
 
-[project.entry-points."protoneo.apps"]
-review = "apps.review.manifest:manifest"
-decision = "apps.decision.manifest:manifest"
-write = "apps.write.manifest:manifest"
+[project.entry-points."panreview.apps"]
+review = "panreview.apps.review.manifest:manifest"
+decision = "panreview.apps.decision.manifest:manifest"
+write = "panreview.apps.write.manifest:manifest"
 
-[project.entry-points."protoneo.cli"]
-review = "apps.review.cli:command"
-decide = "apps.decision.cli:command"
+[project.entry-points."panreview.cli"]
+review = "panreview.apps.review.cli:command"
+decide = "panreview.apps.decision.cli:command"
 
 [build-system]
 requires = ["hatchling"]
@@ -94,7 +94,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "--disable-socket --allow-unix-socket --import-mode=importlib -m 'not slow'"
 markers = [
-    "live: runs a real pipeline against the LLM gateway (needs PROTONEO_LIVE=1 and LLM_BASE_URL)",
+    "live: runs a real pipeline against the LLM gateway (needs PANREVIEW_LIVE=1 and LLM_BASE_URL)",
     "slow: slow test, such as one that exercises Docling",
     "perf: performance budget check",
     "eval: evaluation harness run, never part of the unit suite",
@@ -108,7 +108,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["protoneo", "apps"]
+files = ["panreview"]
 strict = true
 
 # Packages without type information. A module of our own that is missing stays an error.
@@ -117,47 +117,17 @@ module = ["docling.*", "docling_core.*", "litellm.*", "jsonschema.*", "markdown.
 ignore_missing_imports = true
 
 [tool.importlinter]
-root_packages = ["protoneo", "apps"]
+root_packages = ["panreview"]
 include_external_packages = false
 
 [[tool.importlinter.contracts]]
-id = "kernel-independent"
-name = "The kernel does not import apps"
-type = "forbidden"
-source_modules = ["protoneo"]
-forbidden_modules = ["apps"]
-
-[[tool.importlinter.contracts]]
-id = "apps-use-sdk"
-name = "Apps import the kernel only through protoneo.sdk (D-01)"
-type = "forbidden"
-source_modules = ["apps.review", "apps.write", "apps.decision"]
-forbidden_modules = [
-    "protoneo.core",
-    "protoneo.store",
-    "protoneo.sources",
-    "protoneo.ledger",
-    "protoneo.llm",
-    "protoneo.tools",
-    "protoneo.participants",
-    "protoneo.protocols",
-    "protoneo.policy",
-    "protoneo.probes",
-    "protoneo.ensemble",
-    "protoneo.runtime",
-    "protoneo.eval",
-    "protoneo.api",
-    "protoneo.cli",
-]
-# Chains through protoneo.sdk reach the kernel by design; only direct imports are forbidden.
-allow_indirect_imports = true
-
-[[tool.importlinter.contracts]]
 id = "layers"
-name = "Kernel layers (architecture section 3)"
+name = "Layers: the kernel knows neither the apps nor the SDK they use"
 type = "layers"
-containers = ["protoneo"]
+containers = ["panreview"]
 layers = [
+    "apps",
+    "sdk",
     "api : cli",
     "runtime : probes : ensemble : eval",
     "participants | protocols",
@@ -168,33 +138,35 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-id = "kernel-avoids-sdk"
-name = "Nothing in the kernel imports protoneo.sdk"
+id = "apps-use-sdk"
+name = "Apps import the kernel only through panreview.sdk"
 type = "forbidden"
-source_modules = [
-    "protoneo.core",
-    "protoneo.store",
-    "protoneo.sources",
-    "protoneo.ledger",
-    "protoneo.llm",
-    "protoneo.tools",
-    "protoneo.participants",
-    "protoneo.protocols",
-    "protoneo.policy",
-    "protoneo.probes",
-    "protoneo.ensemble",
-    "protoneo.runtime",
-    "protoneo.eval",
-    "protoneo.api",
-    "protoneo.cli",
+source_modules = ["panreview.apps"]
+forbidden_modules = [
+    "panreview.core",
+    "panreview.store",
+    "panreview.sources",
+    "panreview.ledger",
+    "panreview.llm",
+    "panreview.tools",
+    "panreview.participants",
+    "panreview.protocols",
+    "panreview.policy",
+    "panreview.probes",
+    "panreview.ensemble",
+    "panreview.runtime",
+    "panreview.eval",
+    "panreview.api",
+    "panreview.cli",
 ]
-forbidden_modules = ["protoneo.sdk"]
+# Chains through panreview.sdk reach the kernel by design; only direct imports are forbidden.
+allow_indirect_imports = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["protoneo", "apps"]
+packages = ["panreview"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"ui/dist" = "protoneo/static"
+"ui/dist" = "panreview/static"
 
 [tool.hatch.build.targets.sdist]
 exclude = ["node_modules", "ui/node_modules", "data", "dist", ".env"]

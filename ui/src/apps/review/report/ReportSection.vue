@@ -4,7 +4,7 @@
 // the writer's name; once you edit it the rule is ink and it says so. Its quotes
 // follow as numbered notes behind one line that says how many match the source,
 // and a note opens its span in the source pane. An unmatched quote is struck and
-// labeled (rule 6).
+// labeled.
 import { computed } from 'vue'
 import RecordProse from '../../../kernel/record/RecordProse.vue'
 import PCite from '../../../kernel/record/PCite.vue'

@@ -7,13 +7,13 @@ from typing import Any
 
 import pytest
 
-from protoneo.runtime.loop import load_run_state
+from panreview.runtime.loop import load_run_state
 
 
 async def test_memo_state_follows_the_ledger_as_it_grows(kit: Any, tmp_path: Path) -> None:
     inner = kit.scripted()
     llm = kit.Gated(inner, block=lambda req: req.tags["kind"] == "assess")
-    h = await kit.open(tmp_path / "protoneo.db", llm)
+    h = await kit.open(tmp_path / "panreview.db", llm)
     run = await h.svc.create(kit.with_source(kit.spec(kit.SEQUENCE), h.source_id), app="generic")
     await h.svc.start(run.run_id)
     await kit.until(lambda: llm.waiting == 3)
@@ -37,7 +37,7 @@ async def test_memo_state_follows_the_ledger_as_it_grows(kit: Any, tmp_path: Pat
 async def test_record_reads_the_turns_once_and_no_steps(
     kit: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    h = await kit.open(tmp_path / "protoneo.db", kit.scripted())
+    h = await kit.open(tmp_path / "panreview.db", kit.scripted())
     run = await h.svc.create(kit.with_source(kit.spec(kit.SEQUENCE), h.source_id), app="generic")
     await h.svc.start(run.run_id)
     await h.svc.run_until_done(run.run_id)

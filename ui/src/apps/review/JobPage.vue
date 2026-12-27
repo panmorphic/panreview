@@ -174,7 +174,7 @@ onBeforeUnmount(() => run.value?.detach())
 
     <GoneState v-if="missing" what="review" />
     <PEmpty v-else-if="failure && !job" title="Could not load this review" tone="bad" icon="alert" class="pad">
-      {{ failure }} ProtoNeo tries again every few seconds.
+      {{ failure }} PanReview tries again every few seconds.
       <template #actions><PButton size="sm" :to="{ name: 'review-queue' }">Open papers</PButton></template>
     </PEmpty>
     <PSkeleton v-else-if="!job || !run" :lines="8" class="pad" />

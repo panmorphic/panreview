@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// How the work is shared, for someone who has never run ProtoNeo: the three
+// How the work is shared, for someone who has never run PanReview: the three
 // materials drawn with the real parts (a paper's words, a machine's slip in
 // pencil, the same slip once you keep it), then where the seats run, counted
 // from the lineup in use. The human drives; this says so before anything runs.

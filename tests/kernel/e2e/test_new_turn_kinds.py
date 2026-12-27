@@ -1,4 +1,4 @@
-"""GenericPolicy runs moderate, cross_examine and adjudicate turns end to end (S2.02)."""
+"""GenericPolicy runs moderate, cross_examine and adjudicate turns end to end."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ from typing import Any
 import pytest
 import yaml
 
-from protoneo.api.v1.runner import run_spec
-from protoneo.cli import run_parser
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.sources.parsers import parse
-from protoneo.store import Store
+from panreview.api.v1.runner import run_spec
+from panreview.cli import run_parser
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.sources.parsers import parse
+from panreview.store import Store
 
 SOURCE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 VALUES = {"p_adopt": 1, "p_reject": 4}
@@ -127,9 +127,9 @@ def respond(req: LLMRequest) -> dict[str, Any]:
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    for var in ("PROTONEO_LINEUP", "PROTONEO_DB"):
+    for var in ("PANREVIEW_LINEUP", "PANREVIEW_DB"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("PROTONEO_HOME", str(tmp_path))
+    monkeypatch.setenv("PANREVIEW_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -142,7 +142,7 @@ async def test_moderate_cross_examine_and_adjudicate_turns_run(home: Path) -> No
         out.getvalue()
     )
 
-    store = await Store.open(home / "data" / "protoneo.db")
+    store = await Store.open(home / "data" / "panreview.db")
     try:
         [run] = await store.runs.list()
         turns = await store.turns.list_for_run(run.run_id)

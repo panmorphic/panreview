@@ -121,7 +121,6 @@
               "contested",
               "weakness",
               "strength",
-              "reject_case",
               "unverified"
             ],
             "title": "Kind",
@@ -206,6 +205,76 @@
           "items"
         ],
         "title": "AgendaView",
+        "type": "object"
+      },
+      "AgentView": {
+        "properties": {
+          "command": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Command",
+            "type": "array"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "models": {
+            "default": 0,
+            "title": "Models",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sign_in": {
+            "title": "Sign In",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "signed_out",
+              "missing",
+              "failed",
+              "unchecked",
+              "off"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "installed",
+          "state",
+          "sign_in",
+          "editable"
+        ],
+        "title": "AgentView",
         "type": "object"
       },
       "AiTextPassage": {
@@ -1096,63 +1165,6 @@
         "title": "AskRequest",
         "type": "object"
       },
-      "AuthStatus": {
-        "description": "What the UI may know about a login. No token, no account id.",
-        "properties": {
-          "account_email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Email"
-          },
-          "display_name": {
-            "title": "Display Name",
-            "type": "string"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "logged_in": {
-            "title": "Logged In",
-            "type": "boolean"
-          },
-          "plan": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Plan"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "provider",
-          "display_name",
-          "logged_in"
-        ],
-        "title": "AuthStatus",
-        "type": "object"
-      },
       "BatchItemView": {
         "properties": {
           "error": {
@@ -1358,7 +1370,7 @@
       },
       "Budget": {
         "additionalProperties": false,
-        "description": "Run limits (\u00a712.2). ``None`` means unlimited.",
+        "description": "Run limits. ``None`` means unlimited.",
         "properties": {
           "max_attempts": {
             "default": 3,
@@ -1447,26 +1459,6 @@
         "title": "BuildRequest",
         "type": "object"
       },
-      "CallbackRequest": {
-        "properties": {
-          "code_or_url": {
-            "minLength": 1,
-            "title": "Code Or Url",
-            "type": "string"
-          },
-          "flow_id": {
-            "minLength": 1,
-            "title": "Flow Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "flow_id",
-          "code_or_url"
-        ],
-        "title": "CallbackRequest",
-        "type": "object"
-      },
       "CastingPreview": {
         "properties": {
           "after": {
@@ -1523,6 +1515,7 @@
         "type": "object"
       },
       "CheckResult": {
+        "additionalProperties": false,
         "properties": {
           "check": {
             "title": "Check",
@@ -2148,7 +2141,6 @@
             "type": "array"
           },
           "version": {
-            "default": 1,
             "title": "Version",
             "type": "integer"
           },
@@ -2162,9 +2154,34 @@
           "source_ids",
           "pages",
           "words",
-          "checks"
+          "checks",
+          "version"
         ],
         "title": "ComplianceResult",
+        "type": "object"
+      },
+      "Connections": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentView"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerView"
+            },
+            "title": "Servers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "servers",
+          "agents"
+        ],
+        "title": "Connections",
         "type": "object"
       },
       "ContinueRequest": {
@@ -2372,6 +2389,12 @@
       },
       "CreateTurn": {
         "properties": {
+          "route": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Route",
+            "type": "string"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "string"
@@ -2381,23 +2404,12 @@
             "minLength": 1,
             "title": "Task",
             "type": "string"
-          },
-          "writer": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Writer"
           }
         },
         "required": [
           "session_id",
-          "task"
+          "task",
+          "route"
         ],
         "title": "CreateTurn",
         "type": "object"
@@ -2617,7 +2629,7 @@
         "type": "object"
       },
       "DecisionBrief": {
-        "description": "One criterion decision copied from the latest report (rule 7).",
+        "description": "One criterion decision copied from the latest report.",
         "properties": {
           "criterion_id": {
             "title": "Criterion Id",
@@ -2958,6 +2970,23 @@
         "title": "Disposition",
         "type": "object"
       },
+      "DocumentReading": {
+        "additionalProperties": false,
+        "properties": {
+          "formulas": {
+            "default": false,
+            "title": "Formulas",
+            "type": "boolean"
+          },
+          "ocr": {
+            "default": false,
+            "title": "Ocr",
+            "type": "boolean"
+          }
+        },
+        "title": "DocumentReading",
+        "type": "object"
+      },
       "EnsembleCreate": {
         "properties": {
           "app": {
@@ -3224,7 +3253,7 @@
         "properties": {
           "fields": {
             "items": {
-              "$ref": "#/components/schemas/apps__review__api__forms__FieldView"
+              "$ref": "#/components/schemas/panreview__apps__review__api__forms__FieldView"
             },
             "title": "Fields",
             "type": "array"
@@ -3483,7 +3512,7 @@
           },
           "fields": {
             "items": {
-              "$ref": "#/components/schemas/apps__review__api__forms__FieldView"
+              "$ref": "#/components/schemas/panreview__apps__review__api__forms__FieldView"
             },
             "title": "Fields",
             "type": "array"
@@ -3544,9 +3573,10 @@
       },
       "FromReview": {
         "properties": {
-          "expected_file_sha256": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Expected File Sha256",
+          "route": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Route",
             "type": "string"
           },
           "run_id": {
@@ -3565,31 +3595,19 @@
             "minItems": 1,
             "title": "Weakness Ids",
             "type": "array"
-          },
-          "writer": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Writer"
           }
         },
         "required": [
           "session_id",
           "run_id",
           "weakness_ids",
-          "expected_file_sha256"
+          "route"
         ],
         "title": "FromReview",
         "type": "object"
       },
       "GatewayHealth": {
-        "description": "How the model gateway came up. ``ok`` unless startup had to degrade.",
+        "description": "Whether the seats of the lineup in use can be filled now.",
         "properties": {
           "detail": {
             "anyOf": [
@@ -3615,7 +3633,8 @@
             "enum": [
               "ok",
               "degraded",
-              "unavailable"
+              "unavailable",
+              "unset"
             ],
             "title": "State",
             "type": "string"
@@ -4294,11 +4313,6 @@
             ],
             "title": "Lineup"
           },
-          "lineup_pinned": {
-            "default": true,
-            "title": "Lineup Pinned",
-            "type": "boolean"
-          },
           "program_id": {
             "title": "Program Id",
             "type": "string"
@@ -4794,6 +4808,15 @@
             "title": "Role",
             "type": "string"
           },
+          "search_terms": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Search Terms",
+            "type": "array"
+          },
           "seed": {
             "default": 0,
             "title": "Seed",
@@ -5201,16 +5224,13 @@
       },
       "LineupChoices": {
         "properties": {
-          "gateway_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Gateway Error"
+          "errors": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
           },
           "models": {
             "items": {
@@ -5224,6 +5244,38 @@
           "models"
         ],
         "title": "LineupChoices",
+        "type": "object"
+      },
+      "LineupCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "context_window": {
+            "anyOf": [
+              {
+                "minimum": 4096.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Window"
+          },
+          "name": {
+            "default": "default",
+            "title": "Name",
+            "type": "string"
+          },
+          "route": {
+            "minLength": 1,
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "title": "LineupCreate",
         "type": "object"
       },
       "LineupRole": {
@@ -5242,6 +5294,11 @@
           "family": {
             "default": "",
             "title": "Family",
+            "type": "string"
+          },
+          "locality": {
+            "default": "cloud",
+            "title": "Locality",
             "type": "string"
           },
           "model_key": {
@@ -5355,6 +5412,19 @@
         "title": "LineupSummary",
         "type": "object"
       },
+      "Literature": {
+        "additionalProperties": false,
+        "description": "Looking up related work outside the machine. Off until the user turns it on.",
+        "properties": {
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "Literature",
+        "type": "object"
+      },
       "LiveRuns": {
         "description": "The runs awaiting a human and the runs at work, newest first, one page each.\nEach ``next_cursor`` continues ``GET /runs`` filtered by that status.",
         "properties": {
@@ -5370,6 +5440,58 @@
           "running"
         ],
         "title": "LiveRuns",
+        "type": "object"
+      },
+      "LocalServer": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "models": {
+            "title": "Models",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "models"
+        ],
+        "title": "LocalServer",
+        "type": "object"
+      },
+      "LocalServers": {
+        "properties": {
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/LocalServer"
+            },
+            "title": "Found",
+            "type": "array"
+          },
+          "looked_at": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Looked At",
+            "type": "array"
+          }
+        },
+        "required": [
+          "found",
+          "looked_at"
+        ],
+        "title": "LocalServers",
         "type": "object"
       },
       "Locator": {
@@ -5486,114 +5608,8 @@
         "title": "Locator",
         "type": "object"
       },
-      "LoginRequest": {
-        "properties": {
-          "provider": {
-            "minLength": 1,
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "provider"
-        ],
-        "title": "LoginRequest",
-        "type": "object"
-      },
-      "LoginStart": {
-        "properties": {
-          "authorize_url": {
-            "title": "Authorize Url",
-            "type": "string"
-          },
-          "flow_id": {
-            "title": "Flow Id",
-            "type": "string"
-          },
-          "mode": {
-            "enum": [
-              "callback",
-              "paste"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "flow_id",
-          "provider",
-          "authorize_url",
-          "mode"
-        ],
-        "title": "LoginStart",
-        "type": "object"
-      },
-      "LoginStatus": {
-        "properties": {
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "flow_id": {
-            "title": "Flow Id",
-            "type": "string"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
-          "state": {
-            "enum": [
-              "pending",
-              "complete",
-              "failed"
-            ],
-            "title": "State",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/AuthStatus"
-          }
-        },
-        "required": [
-          "flow_id",
-          "provider",
-          "state",
-          "status"
-        ],
-        "title": "LoginStatus",
-        "type": "object"
-      },
-      "LogoutResult": {
-        "properties": {
-          "logged_in": {
-            "title": "Logged In",
-            "type": "boolean"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "provider",
-          "logged_in"
-        ],
-        "title": "LogoutResult",
-        "type": "object"
-      },
       "ModelChoice": {
+        "description": "A model any seat can take.",
         "properties": {
           "context_window": {
             "anyOf": [
@@ -5613,18 +5629,31 @@
           },
           "kind": {
             "enum": [
-              "gateway",
-              "subscription"
+              "server",
+              "agent"
             ],
             "title": "Kind",
             "type": "string"
           },
-          "node": {
-            "title": "Node",
+          "locality": {
+            "enum": [
+              "local",
+              "lan",
+              "cloud"
+            ],
+            "title": "Locality",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
             "type": "string"
           },
           "route": {
             "title": "Route",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
             "type": "string"
           },
           "thinking": {
@@ -5635,8 +5664,10 @@
         },
         "required": [
           "route",
+          "name",
+          "source",
           "kind",
-          "node"
+          "locality"
         ],
         "title": "ModelChoice",
         "type": "object"
@@ -5674,6 +5705,55 @@
           }
         },
         "title": "ModelDiversity",
+        "type": "object"
+      },
+      "ModelTest": {
+        "additionalProperties": false,
+        "properties": {
+          "route": {
+            "minLength": 1,
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "title": "ModelTest",
+        "type": "object"
+      },
+      "ModelTestResult": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "json_schema": {
+            "default": false,
+            "title": "Json Schema",
+            "type": "boolean"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "seconds"
+        ],
+        "title": "ModelTestResult",
         "type": "object"
       },
       "Note": {
@@ -7988,22 +8068,20 @@
       },
       "Readiness": {
         "properties": {
+          "connections": {
+            "$ref": "#/components/schemas/Connections"
+          },
           "health": {
             "$ref": "#/components/schemas/Health"
           },
           "lineups": {
             "$ref": "#/components/schemas/Page_LineupSummary_"
-          },
-          "providers": {
-            "additionalProperties": true,
-            "title": "Providers",
-            "type": "object"
           }
         },
         "required": [
           "health",
           "lineups",
-          "providers"
+          "connections"
         ],
         "title": "Readiness",
         "type": "object"
@@ -8355,7 +8433,7 @@
       },
       "ReportSection": {
         "additionalProperties": false,
-        "description": "One written section. ``citations`` carry kernel verification statuses (\u00a78.7).",
+        "description": "One written section. ``citations`` carry kernel verification statuses.",
         "properties": {
           "body_md": {
             "default": "",
@@ -8580,10 +8658,6 @@
             "title": "Active File",
             "type": "string"
           },
-          "active_file_sha256": {
-            "title": "Active File Sha256",
-            "type": "string"
-          },
           "review_source_ids": {
             "items": {
               "type": "string"
@@ -8632,8 +8706,7 @@
           "task_prompt",
           "weaknesses",
           "source_match",
-          "review_source_ids",
-          "active_file_sha256"
+          "review_source_ids"
         ],
         "title": "ReviewPreview",
         "type": "object"
@@ -8675,7 +8748,7 @@
       },
       "RoleTemplate": {
         "additionalProperties": false,
-        "description": "One panel seat. Casting turns it into a ``ParticipantSpec``.\n\n``persona_file`` names a template under ``apps/review/policy/prompts``.\n``lineup_role`` is the lineup key that picks the model, such as\n``panel.technical`` or ``synthesizer``.",
+        "description": "One panel seat. Casting turns it into a ``ParticipantSpec``.\n\n``persona_file`` names a template under ``policy/prompts``.\n``lineup_role`` is the lineup key that picks the model, such as\n``panel.technical`` or ``synthesizer``.",
         "properties": {
           "capabilities": {
             "items": {
@@ -9253,7 +9326,7 @@
       },
       "RunSpec-Input": {
         "additionalProperties": false,
-        "description": "The immutable definition of one deliberation.\n\n``llm_cache`` of ``None`` defers to ``PROTONEO_LLM_CACHE``. ``lineup`` of\n``None`` defers to ``PROTONEO_LINEUP``. ``sources`` holds source IDs.",
+        "description": "The immutable definition of one deliberation.\n\n``llm_cache`` of ``None`` defers to ``PANREVIEW_LLM_CACHE``. ``lineup`` of\n``None`` defers to ``PANREVIEW_LINEUP``. ``sources`` holds source IDs.",
         "properties": {
           "app": {
             "pattern": "^[a-z][a-z0-9_]*$",
@@ -9363,7 +9436,7 @@
       },
       "RunSpec-Output": {
         "additionalProperties": false,
-        "description": "The immutable definition of one deliberation.\n\n``llm_cache`` of ``None`` defers to ``PROTONEO_LLM_CACHE``. ``lineup`` of\n``None`` defers to ``PROTONEO_LINEUP``. ``sources`` holds source IDs.",
+        "description": "The immutable definition of one deliberation.\n\n``llm_cache`` of ``None`` defers to ``PANREVIEW_LLM_CACHE``. ``lineup`` of\n``None`` defers to ``PANREVIEW_LINEUP``. ``sources`` holds source IDs.",
         "properties": {
           "app": {
             "pattern": "^[a-z][a-z0-9_]*$",
@@ -9645,6 +9718,44 @@
         "title": "SearchHitOut",
         "type": "object"
       },
+      "SearchTerms": {
+        "properties": {
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "service",
+          "terms"
+        ],
+        "title": "SearchTerms",
+        "type": "object"
+      },
+      "SearchTermsRequest": {
+        "properties": {
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Source Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_ids"
+        ],
+        "title": "SearchTermsRequest",
+        "type": "object"
+      },
       "SeatPreview": {
         "properties": {
           "capabilities": {
@@ -9768,13 +9879,10 @@
         "title": "SectionState",
         "type": "object"
       },
-      "Session": {
+      "ServerSave": {
+        "additionalProperties": false,
         "properties": {
-          "active_file": {
-            "title": "Active File",
-            "type": "string"
-          },
-          "agent_session_id": {
+          "api_key": {
             "anyOf": [
               {
                 "type": "string"
@@ -9783,7 +9891,121 @@
                 "type": "null"
               }
             ],
-            "title": "Agent Session Id"
+            "title": "Api Key"
+          },
+          "api_key_env": {
+            "default": "",
+            "title": "Api Key Env",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "ServerSave",
+        "type": "object"
+      },
+      "ServerView": {
+        "properties": {
+          "api_key_env": {
+            "title": "Api Key Env",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "has_key": {
+            "title": "Has Key",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "locality": {
+            "enum": [
+              "local",
+              "lan",
+              "cloud"
+            ],
+            "title": "Locality",
+            "type": "string"
+          },
+          "models": {
+            "default": 0,
+            "title": "Models",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "failed",
+              "unchecked",
+              "off"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "locality",
+          "editable",
+          "enabled",
+          "has_key",
+          "api_key_env",
+          "state"
+        ],
+        "title": "ServerView",
+        "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "active_file": {
+            "title": "Active File",
+            "type": "string"
           },
           "created_at": {
             "title": "Created At",
@@ -9839,17 +10061,6 @@
           "active_file": {
             "title": "Active File",
             "type": "string"
-          },
-          "agent_session_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Agent Session Id"
           },
           "created_at": {
             "title": "Created At",
@@ -9915,7 +10126,7 @@
         "type": "object"
       },
       "SetVerdict": {
-        "description": "Your word on a proposed edit; ``null`` takes it back.",
+        "description": "Your word on a proposed edit. ``kept`` puts it in your files, and anything else takes a\nkept edit out of them again.",
         "properties": {
           "verdict": {
             "anyOf": [
@@ -9937,6 +10148,49 @@
           "verdict"
         ],
         "title": "SetVerdict",
+        "type": "object"
+      },
+      "Settings": {
+        "properties": {
+          "documents": {
+            "$ref": "#/components/schemas/DocumentReading"
+          },
+          "literature": {
+            "$ref": "#/components/schemas/Literature"
+          }
+        },
+        "required": [
+          "documents",
+          "literature"
+        ],
+        "title": "Settings",
+        "type": "object"
+      },
+      "SettingsChange": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "literature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Literature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SettingsChange",
         "type": "object"
       },
       "SheetField": {
@@ -10565,9 +10819,8 @@
       },
       "Turn": {
         "properties": {
-          "agent_model_id": {
-            "default": "",
-            "title": "Agent Model Id",
+          "agent": {
+            "title": "Agent",
             "type": "string"
           },
           "agent_session_id": {
@@ -10580,11 +10833,6 @@
               }
             ],
             "title": "Agent Session Id"
-          },
-          "agent_target_id": {
-            "default": "",
-            "title": "Agent Target Id",
-            "type": "string"
           },
           "changed_files": {
             "default": [],
@@ -10625,30 +10873,12 @@
             ],
             "title": "Error"
           },
-          "exit_code": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Exit Code"
-          },
-          "expected_file_sha256": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected File Sha256"
-          },
           "model_locality": {
-            "default": "",
+            "enum": [
+              "local",
+              "lan",
+              "cloud"
+            ],
             "title": "Model Locality",
             "type": "string"
           },
@@ -10662,6 +10892,10 @@
               }
             ],
             "title": "Outcome"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
           },
           "session_id": {
             "title": "Session Id",
@@ -10719,23 +10953,15 @@
             },
             "title": "Weakness Ids",
             "type": "array"
-          },
-          "writer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Writer"
           }
         },
         "required": [
           "turn_id",
           "session_id",
           "task_prompt",
+          "route",
+          "agent",
+          "model_locality",
           "status",
           "created_at"
         ],
@@ -11523,79 +11749,6 @@
         "title": "VerifyRequest",
         "type": "object"
       },
-      "VlmTest": {
-        "description": "Overrides for the stored ``vlm_endpoint``, so the UI can test before saving.",
-        "properties": {
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
-          },
-          "prompt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Prompt"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "title": "VlmTest",
-        "type": "object"
-      },
-      "VlmTestResult": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "error": {
-            "title": "Error",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "ok": {
-            "title": "Ok",
-            "type": "boolean"
-          },
-          "seconds": {
-            "title": "Seconds",
-            "type": "number"
-          }
-        },
-        "required": [
-          "ok",
-          "model",
-          "description",
-          "error",
-          "seconds"
-        ],
-        "title": "VlmTestResult",
-        "type": "object"
-      },
       "Weakness": {
         "properties": {
           "event_id": {
@@ -11716,7 +11869,7 @@
           },
           "fields": {
             "items": {
-              "$ref": "#/components/schemas/apps__review__worksheet__model__FieldView"
+              "$ref": "#/components/schemas/panreview__apps__review__worksheet__model__FieldView"
             },
             "title": "Fields",
             "type": "array"
@@ -11795,50 +11948,6 @@
         "title": "WriteEvent",
         "type": "object"
       },
-      "WriterView": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "description"
-        ],
-        "title": "WriterView",
-        "type": "object"
-      },
-      "Writers": {
-        "properties": {
-          "default": {
-            "title": "Default",
-            "type": "string"
-          },
-          "writers": {
-            "items": {
-              "$ref": "#/components/schemas/WriterView"
-            },
-            "title": "Writers",
-            "type": "array"
-          }
-        },
-        "required": [
-          "writers",
-          "default"
-        ],
-        "title": "Writers",
-        "type": "object"
-      },
       "YourScore": {
         "properties": {
           "criterion_id": {
@@ -11873,7 +11982,7 @@
         "title": "YourScore",
         "type": "object"
       },
-      "apps__review__api__forms__FieldView": {
+      "panreview__apps__review__api__forms__FieldView": {
         "properties": {
           "draft": {
             "default": false,
@@ -11978,7 +12087,7 @@
         "title": "FieldView",
         "type": "object"
       },
-      "apps__review__worksheet__model__FieldView": {
+      "panreview__apps__review__worksheet__model__FieldView": {
         "properties": {
           "citations": {
             "items": {
@@ -12174,7 +12283,7 @@
     }
   },
   "info": {
-    "title": "ProtoNeo",
+    "title": "PanReview",
     "version": "0.3.1"
   },
   "openapi": "3.1.0",
@@ -12484,7 +12593,7 @@
         },
         "summary": "List Batches",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       },
@@ -12505,7 +12614,7 @@
         },
         "summary": "Create",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -12548,7 +12657,7 @@
         },
         "summary": "Get",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -12607,7 +12716,7 @@
         },
         "summary": "Cohort",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -12666,7 +12775,7 @@
         },
         "summary": "Cohort Csv",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -12726,7 +12835,7 @@
         },
         "summary": "Resume",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -12776,7 +12885,7 @@
         },
         "summary": "List Jobs",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       },
       "post": {
@@ -12815,7 +12924,49 @@
         },
         "summary": "Create Job",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
+        ]
+      }
+    },
+    "/api/v1/apps/review/jobs/search-terms": {
+      "post": {
+        "description": "Terms the lineup's model suggests for the document. Nothing is searched yet: the\nuser sees them, changes them and launches with the ones that stay.",
+        "operationId": "search_terms_api_v1_apps_review_jobs_search_terms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchTermsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchTerms"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Terms",
+        "tags": [
+          "PanReview Review"
         ]
       }
     },
@@ -12857,7 +13008,7 @@
         },
         "summary": "Get Job",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -12899,7 +13050,7 @@
         },
         "summary": "Get Agenda",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -12952,7 +13103,7 @@
         },
         "summary": "Continue Gate",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13006,7 +13157,7 @@
         },
         "summary": "Fill",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13059,7 +13210,7 @@
         },
         "summary": "Preview",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13119,7 +13270,7 @@
         },
         "summary": "Build Report",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -13161,7 +13312,7 @@
         },
         "summary": "Worksheet",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13204,7 +13355,7 @@
         },
         "summary": "Approve",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13267,7 +13418,7 @@
         },
         "summary": "Check",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13318,7 +13469,7 @@
         },
         "summary": "Document",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13359,7 +13510,7 @@
         },
         "summary": "Export",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13421,7 +13572,7 @@
         },
         "summary": "Set Field",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13483,7 +13634,7 @@
         },
         "summary": "Revise",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13536,7 +13687,7 @@
         },
         "summary": "Set Form",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13599,7 +13750,7 @@
         },
         "summary": "Rule",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13646,7 +13797,7 @@
         },
         "summary": "Verify",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -13672,7 +13823,7 @@
         },
         "summary": "List Programs",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       },
       "post": {
@@ -13711,7 +13862,7 @@
         },
         "summary": "Create Program",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -13752,7 +13903,7 @@
         },
         "summary": "Import Program Route",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -13794,7 +13945,7 @@
         },
         "summary": "Get Program",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       },
       "put": {
@@ -13844,7 +13995,7 @@
         },
         "summary": "Update Program",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -13902,7 +14053,7 @@
         },
         "summary": "Program Casting",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -13954,7 +14105,7 @@
         },
         "summary": "Clone Program",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -13996,7 +14147,7 @@
         },
         "summary": "Confirm Program",
         "tags": [
-          "ProtoNeo Review"
+          "PanReview Review"
         ]
       }
     },
@@ -14038,7 +14189,7 @@
         },
         "summary": "Scan",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14082,7 +14233,7 @@
         },
         "summary": "Upload",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14125,7 +14276,7 @@
         },
         "summary": "Queue",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14178,7 +14329,7 @@
         },
         "summary": "Retry",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14231,7 +14382,7 @@
         },
         "summary": "Start",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14275,7 +14426,7 @@
         },
         "summary": "Create",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14324,7 +14475,7 @@
         },
         "summary": "Details",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14347,7 +14498,7 @@
         },
         "summary": "Overview",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14413,7 +14564,7 @@
         },
         "summary": "Claims",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14456,7 +14607,7 @@
         },
         "summary": "Get Analysis",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       },
@@ -14497,7 +14648,7 @@
         },
         "summary": "Start Analysis",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14540,7 +14691,7 @@
         },
         "summary": "Get",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14583,7 +14734,7 @@
         },
         "summary": "Compliance",
         "tags": [
-          "ProtoNeo Review",
+          "PanReview Review",
           "review"
         ]
       }
@@ -14633,7 +14784,7 @@
         },
         "summary": "List Workspace",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14674,7 +14825,7 @@
         },
         "summary": "From Review",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14715,7 +14866,7 @@
         },
         "summary": "Preview",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14761,7 +14912,7 @@
         },
         "summary": "Get Weaknesses",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14810,7 +14961,7 @@
         },
         "summary": "List Sessions",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       },
       "post": {
@@ -14849,7 +15000,7 @@
         },
         "summary": "Create Session",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14898,7 +15049,7 @@
         },
         "summary": "List Session Summaries",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14940,7 +15091,7 @@
         },
         "summary": "Get Session",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -14986,7 +15137,7 @@
         },
         "summary": "List Turns",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15032,50 +15183,7 @@
         },
         "summary": "List Verifications",
         "tags": [
-          "ProtoNeo Write"
-        ]
-      }
-    },
-    "/api/v1/apps/write/sessions/{session_id}/writers": {
-      "get": {
-        "description": "PanCode agents that may edit this session's manuscript, and the default for its turns.",
-        "operationId": "list_writers_api_v1_apps_write_sessions__session_id__writers_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "session_id",
-            "required": true,
-            "schema": {
-              "title": "Session Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Writers"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Writers",
-        "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15116,7 +15224,7 @@
         },
         "summary": "Create Turn",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15158,7 +15266,7 @@
         },
         "summary": "Get Turn",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15200,7 +15308,7 @@
         },
         "summary": "Cancel",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15242,7 +15350,7 @@
         },
         "summary": "Get Diff",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15299,7 +15407,7 @@
         },
         "summary": "Get Events",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15381,7 +15489,7 @@
         },
         "summary": "Stream",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15433,7 +15541,7 @@
         },
         "summary": "Set Verdict",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15485,7 +15593,7 @@
         },
         "summary": "Verify Turn",
         "tags": [
-          "ProtoNeo Write"
+          "PanReview Write"
         ]
       }
     },
@@ -15511,7 +15619,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/x-protoneo-batch": {}
+              "application/x-panreview-batch": {}
             },
             "description": "One framed reply per part"
           },
@@ -15529,6 +15637,187 @@
         "summary": "Batch",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/connections": {
+      "get": {
+        "description": "Model servers and coding agents with what each said last.",
+        "operationId": "list_connections_api_v1_connections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Connections",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/connections/check": {
+      "post": {
+        "description": "Ask every server for its models; with ``agents`` also start each installed agent.",
+        "operationId": "check_connections_api_v1_connections_check_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "agents",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Agents",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Connections",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/connections/local": {
+      "get": {
+        "description": "Model servers answering on this machine that Settings does not have yet.",
+        "operationId": "look_for_servers_api_v1_connections_local_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalServers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Look For Servers",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/connections/{id}": {
+      "delete": {
+        "operationId": "delete_server_api_v1_connections__id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Server",
+        "tags": [
+          "models"
+        ]
+      },
+      "put": {
+        "description": "Add or change a model server and ask it for its models.",
+        "operationId": "save_server_api_v1_connections__id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Server",
+        "tags": [
+          "models"
         ]
       }
     },
@@ -15862,12 +16151,64 @@
         "tags": [
           "models"
         ]
+      },
+      "post": {
+        "description": "Put every seat on one model, save it and make it active.",
+        "operationId": "create_lineup_api_v1_lineups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineupCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Lineup",
+        "tags": [
+          "models"
+        ]
       }
     },
     "/api/v1/lineups/choices": {
       "get": {
-        "description": "Every route the gateway serves, asked again, plus the subscription models.",
+        "description": "Every model known now. ``fresh`` asks the servers and the agents again first.",
         "operationId": "list_choices_api_v1_lineups_choices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Fresh",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -15878,6 +16219,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Choices",
@@ -15982,109 +16333,15 @@
         ]
       }
     },
-    "/api/v1/models": {
-      "get": {
-        "description": "The settings catalog, the lineup's role bindings and the subscription models.",
-        "operationId": "list_models_api_v1_models_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Models Api V1 Models Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List Models",
-        "tags": [
-          "models"
-        ]
-      }
-    },
-    "/api/v1/models/discover": {
+    "/api/v1/models/test": {
       "post": {
-        "description": "Probe the configured endpoints and providers, and refresh the discovery cache.",
-        "operationId": "discover_models_api_v1_models_discover_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Discover Models Api V1 Models Discover Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Discover Models",
-        "tags": [
-          "models"
-        ]
-      }
-    },
-    "/api/v1/providers": {
-      "get": {
-        "description": "Configured endpoints and subscription providers with their login status.\n\nThe Claude login comes from its CLI, which takes a second or two to\nask. A read answers with the last answer and refreshes it in\nthe background once it is old; ``fresh=true`` asks the CLIs again and\nwaits, for an explicit re-check after signing in or out.",
-        "operationId": "list_providers_api_v1_providers_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "fresh",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Fresh",
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Providers Api V1 Providers Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Providers",
-        "tags": [
-          "providers"
-        ]
-      }
-    },
-    "/api/v1/providers/login": {
-      "post": {
-        "description": "Start a subscription login; open ``authorize_url`` in a browser.",
-        "operationId": "start_login_api_v1_providers_login_post",
+        "description": "Send one short prompt and see whether the model answers and keeps to a schema.",
+        "operationId": "test_model_api_v1_models_test_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
+                "$ref": "#/components/schemas/ModelTest"
               }
             }
           },
@@ -16095,7 +16352,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoginStart"
+                  "$ref": "#/components/schemas/ModelTestResult"
                 }
               }
             },
@@ -16112,157 +16369,9 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Start Login",
+        "summary": "Test Model",
         "tags": [
-          "providers"
-        ]
-      }
-    },
-    "/api/v1/providers/{name}/callback": {
-      "post": {
-        "description": "Finish a login with the pasted redirect URL or authorization code.",
-        "operationId": "complete_login_api_v1_providers__name__callback_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "name",
-            "required": true,
-            "schema": {
-              "title": "Name",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CallbackRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginStatus"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Complete Login",
-        "tags": [
-          "providers"
-        ]
-      }
-    },
-    "/api/v1/providers/{name}/login-status": {
-      "get": {
-        "operationId": "login_status_api_v1_providers__name__login_status_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "name",
-            "required": true,
-            "schema": {
-              "title": "Name",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "flow_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "title": "Flow Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginStatus"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Login Status",
-        "tags": [
-          "providers"
-        ]
-      }
-    },
-    "/api/v1/providers/{name}/logout": {
-      "post": {
-        "description": "Delete the stored credentials of a subscription provider.",
-        "operationId": "logout_api_v1_providers__name__logout_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "name",
-            "required": true,
-            "schema": {
-              "title": "Name",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LogoutResult"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Logout",
-        "tags": [
-          "providers"
+          "models"
         ]
       }
     },
@@ -16289,7 +16398,7 @@
     },
     "/api/v1/readiness": {
       "get": {
-        "description": "``/health``, ``/lineups`` and ``/providers`` in one response.",
+        "description": "``/health``, ``/lineups`` and ``/connections`` in one response.",
         "operationId": "readiness_api_v1_readiness_get",
         "responses": {
           "200": {
@@ -17084,7 +17193,7 @@
     },
     "/api/v1/runs/{id}/metrics": {
       "get": {
-        "description": "The \u00a710.3 metrics over the run's deliberation turns.",
+        "description": "The metrics over the run's deliberation turns.",
         "operationId": "metrics_api_v1_runs__id__metrics_get",
         "parameters": [
           {
@@ -17702,16 +17811,13 @@
     },
     "/api/v1/settings": {
       "get": {
-        "description": "Provider endpoints, model selections and parsing options, secrets masked.",
         "operationId": "get_settings_api_v1_settings_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Settings Api V1 Settings Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/Settings"
                 }
               }
             },
@@ -17724,15 +17830,13 @@
         ]
       },
       "put": {
-        "description": "Merge a partial update, save it and return the result, secrets masked.",
+        "description": "Replace the parts given and keep the others.",
         "operationId": "put_settings_api_v1_settings_put",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "title": "Body",
-                "type": "object"
+                "$ref": "#/components/schemas/SettingsChange"
               }
             }
           },
@@ -17743,9 +17847,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Put Settings Api V1 Settings Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/Settings"
                 }
               }
             },
@@ -17763,48 +17865,6 @@
           }
         },
         "summary": "Put Settings",
-        "tags": [
-          "settings"
-        ]
-      }
-    },
-    "/api/v1/settings/vlm/test": {
-      "post": {
-        "description": "Describe a synthetic chart with the vision endpoint. Failures come back as ``error``.",
-        "operationId": "test_vlm_api_v1_settings_vlm_test_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VlmTest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VlmTestResult"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Test Vlm",
         "tags": [
           "settings"
         ]

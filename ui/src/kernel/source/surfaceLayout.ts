@@ -29,7 +29,7 @@ export function useSurfaceLayout(root: Ref<HTMLElement | null>) {
   return { width, layout }
 }
 
-const FOLD_KEY = 'protoneo.reading.contents'
+const FOLD_KEY = 'panreview.reading.contents'
 /** Below this width the contents start folded to their edge, so the page has the room. */
 export const ROOMY = 1560
 

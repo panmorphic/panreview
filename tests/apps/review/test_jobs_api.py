@@ -14,17 +14,17 @@ from typing import Any
 import httpx
 import pytest
 
-import apps.review.api.jobs as jobs_api
-from apps.review.jobs import LaunchRequest, launch
-from apps.review.manifest import ReviewApp
-from apps.review.programs import builtin_program_ids
-from apps.review.report_worker import ReportWorker
-from apps.review.reports.author_report import AUTHOR_REPORT
-from protoneo.api.factory import create_app
-from protoneo.llm.testing import ScriptedLLM
-from protoneo.llm.types import LLMRequest
-from protoneo.runtime.context import KernelContext, build_context
-from protoneo.sources.parsers import IngestOptions, parse
+import panreview.apps.review.api.jobs as jobs_api
+from panreview.api.factory import create_app
+from panreview.apps.review.jobs import LaunchRequest, launch
+from panreview.apps.review.manifest import ReviewApp
+from panreview.apps.review.programs import builtin_program_ids
+from panreview.apps.review.report_worker import ReportWorker
+from panreview.apps.review.reports.author_report import AUTHOR_REPORT
+from panreview.llm.testing import ScriptedLLM
+from panreview.llm.types import LLMRequest
+from panreview.runtime.context import KernelContext, build_context
+from panreview.sources.parsers import IngestOptions, parse
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "sources" / "synthetic_systems_paper.md"
 PREFIX = "/api/v1/apps/review"
@@ -52,7 +52,7 @@ async def _finish(ctx: KernelContext, run_id: str) -> str:
 async def test_launch_gate_run_and_report(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -114,7 +114,7 @@ async def _events(home: Path, responder: Responder, run_id: str) -> list[Any]:
 async def test_startup_builds_missing_reports(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await _context(lineup_home, review_responder, ReviewApp())
     try:
         source = await ctx.sources.ingest_file(FIXTURE, IngestOptions())
@@ -142,7 +142,7 @@ async def test_every_builtin_program_runs(
     monkeypatch: pytest.MonkeyPatch,
     review_responder: Responder,
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     ctx = await _context(lineup_home, review_responder, ReviewApp())
     try:
         source = await ctx.sources.ingest_file(FIXTURE, IngestOptions())
@@ -162,7 +162,7 @@ async def test_every_builtin_program_runs(
 async def test_job_builds_its_role_report_and_another_on_request(
     lineup_home: Path, monkeypatch: pytest.MonkeyPatch, review_responder: Responder
 ) -> None:
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -210,7 +210,7 @@ async def test_k_panel_job_runs_an_ensemble_and_reports_once(
 ) -> None:
     import asyncio
 
-    monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
+    monkeypatch.setenv("PANREVIEW_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
     app = create_app(ctx, [], token="t", cors_origins=[])
@@ -244,8 +244,8 @@ async def test_k_panel_job_runs_an_ensemble_and_reports_once(
 
 
 def test_a_job_decision_carries_each_seat_and_the_spread() -> None:
-    """Rule 8: the job view shows where the seats split, not only the decided value."""
-    from apps.review.api.jobs import _decisions
+    """The job view shows where the seats split, not only the decided value."""
+    from panreview.apps.review.api.jobs import _decisions
 
     structured = {
         "decisions": {

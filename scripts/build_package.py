@@ -6,7 +6,7 @@
 """Build and validate release artifacts from a clean UI build.
 
 uv provisions the frontend toolchain in an isolated script environment. The wheel
-contains the compiled frontend, so installing ProtoNeo does not require Node.
+contains the compiled frontend, so installing PanReview does not require Node.
 """
 
 from __future__ import annotations
@@ -42,39 +42,38 @@ def version() -> str:
 
 
 def validate(out_dir: Path, version: str) -> None:
-    wheels = list(out_dir.glob(f"protoneo-{version}-*.whl"))
-    sdists = list(out_dir.glob(f"protoneo-{version}.tar.gz"))
+    wheels = list(out_dir.glob(f"panreview-{version}-*.whl"))
+    sdists = list(out_dir.glob(f"panreview-{version}.tar.gz"))
     if len(wheels) != 1 or len(sdists) != 1:
         raise RuntimeError(f"expected one wheel and one sdist in {out_dir}")
 
     required_wheel = {
-        "protoneo/static/index.html",
-        "apps/review/manifest.py",
-        "apps/write/manifest.py",
-        "protoneo/store/migrations/0001_kernel.sql",
-        "apps/review/migrations/0001_review.sql",
-        "apps/review/programs/builtins/self_check.yaml",
-        "apps/review/policy/prompts/shared.md",
-        "apps/write/migrations/0001_write.sql",
+        "panreview/static/index.html",
+        "panreview/apps/review/manifest.py",
+        "panreview/apps/write/manifest.py",
+        "panreview/store/migrations/0001_kernel.sql",
+        "panreview/apps/review/migrations/0001_review.sql",
+        "panreview/apps/review/programs/builtins/self_check.yaml",
+        "panreview/apps/review/policy/prompts/shared.md",
+        "panreview/apps/write/migrations/0001_write.sql",
     }
-    for package in ("protoneo", "apps"):
-        for path in (ROOT / package).rglob("*"):
-            if path.is_file() and path.suffix in {".sql", ".yaml", ".yml", ".md", ".json"}:
-                required_wheel.add(path.relative_to(ROOT).as_posix())
+    for path in (ROOT / "panreview").rglob("*"):
+        if path.is_file() and path.suffix in {".sql", ".yaml", ".yml", ".md", ".json"}:
+            required_wheel.add(path.relative_to(ROOT).as_posix())
     with zipfile.ZipFile(wheels[0]) as archive:
         names = set(archive.namelist())
         missing = sorted(required_wheel - names)
         if missing:
             raise RuntimeError(f"wheel is missing runtime assets: {', '.join(missing)}")
-        if not any(name.startswith("protoneo/static/assets/") for name in names):
+        if not any(name.startswith("panreview/static/assets/") for name in names):
             raise RuntimeError("wheel contains no compiled frontend assets")
 
-    prefix = f"protoneo-{version}/"
+    prefix = f"panreview-{version}/"
     with tarfile.open(sdists[0]) as archive:
         names = set(archive.getnames())
         required_sdist = {prefix + name for name in required_wheel}
         # The sdist keeps the frontend at ui/dist; the wheel relocates it.
-        required_sdist.remove(prefix + "protoneo/static/index.html")
+        required_sdist.remove(prefix + "panreview/static/index.html")
         required_sdist.add(prefix + "ui/dist/index.html")
         required_sdist.add(prefix + "hatch_build.py")
         required_sdist.add(prefix + "LICENSE")
@@ -100,14 +99,14 @@ def main() -> int:
     if out_dir == ROOT or out_dir == UI or ROOT.is_relative_to(out_dir):
         parser.error("output directory must not contain the source checkout")
     out_dir.mkdir(parents=True, exist_ok=True)
-    for pattern in ("protoneo-*.whl", "protoneo-*.tar.gz"):
+    for pattern in ("panreview-*.whl", "panreview-*.tar.gz"):
         for artifact in out_dir.glob(pattern):
             artifact.unlink()
     run("uv", "run", "--locked", "scripts/ui.py", "install")
     run("uv", "run", "--locked", "scripts/ui.py", "build")
     run("uv", "build", "--python", "3.12", "--out-dir", str(out_dir))
     validate(out_dir, python_version)
-    print(f"validated ProtoNeo {python_version} wheel and sdist in {out_dir}")
+    print(f"validated PanReview {python_version} wheel and sdist in {out_dir}")
     return 0
 
 

@@ -3,10 +3,10 @@ Panmorphic License 1.0
 Copyright 2026 Anthony Kougkas
 
 PREAMBLE
-ProtoNeo is made available under the Apache License, Version 2.0 (the "Apache License", reproduced below), as modified
+PanReview is made available under the Apache License, Version 2.0 (the "Apache License", reproduced below), as modified
 by the Additional Conditions in this file. Where the Additional Conditions and the Apache License conflict, the
 Additional Conditions govern. Third-party code that a file header or NOTICE marks with another license remains under
-that license. The "Licensor" is Anthony Kougkas. The "Software" is ProtoNeo.
+that license. The "Licensor" is Anthony Kougkas. The "Software" is PanReview.
 
 ADDITIONAL CONDITIONS
 
@@ -29,14 +29,14 @@ ADDITIONAL CONDITIONS
    provide to third parties, for a fee or other consideration (including without limitation fees for hosting or
    consulting/support services related to the Software), a product or service whose value derives, entirely or
    substantially, from the functionality of the Software. Any license notice or attribution required by the License
-   must also include this Commons Clause License Condition notice. Software: ProtoNeo. License: Apache License,
+   must also include this Commons Clause License Condition notice. Software: PanReview. License: Apache License,
    Version 2.0, with these Additional Conditions. Licensor: Anthony Kougkas.
    Using the Software as a tool to produce your own work, such as code, documents or research results, including
    work you are paid for, is not selling the Software.
 
 4. Attribution. Every copy and every derivative work of the Software must keep LICENSE, NOTICE and all copyright
-   notices intact, and a derivative work must state prominently that it is based on ProtoNeo by Anthony Kougkas. A
-   derivative work may not be named ProtoNeo or use the ProtoNeo name or marks except to state that origin.
+   notices intact, and a derivative work must state prominently that it is based on PanReview by Anthony Kougkas. A
+   derivative work may not be named PanReview or use the PanReview name or marks except to state that origin.
 
 5. Ending. If you use the Software outside these conditions, your license ends. It is restored if you come into
    compliance within 30 days after the Licensor tells you of the breach, once per 12 months.

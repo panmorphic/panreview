@@ -1,4 +1,4 @@
-"""LaTeX archive guards (S2.11, D-21): unsafe member paths, symlinks and size caps."""
+"""LaTeX archive guards: unsafe member paths, symlinks and size caps."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from protoneo.sources.latex import ArchiveTooLarge, UnsafeArchive
-from protoneo.sources.latex.archive import MAX_MEMBERS, read_zip
-from protoneo.sources.parsers import UnsupportedFormat, detect_format
-from protoneo.sources.service import SourceService
-from protoneo.store import Store
+from panreview.sources.latex import ArchiveTooLarge, UnsafeArchive
+from panreview.sources.latex.archive import MAX_MEMBERS, read_zip
+from panreview.sources.parsers import UnsupportedFormat, detect_format
+from panreview.sources.service import SourceService
+from panreview.store import Store
 
 MAIN = "\\documentclass{article}\n\\begin{document}\nHello.\n\\end{document}\n"
 
