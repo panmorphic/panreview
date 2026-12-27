@@ -614,7 +614,7 @@ def _build_docling_pipeline_options(
     docling_options = docling_options or {}
     opts = PdfPipelineOptions()
     opts.images_scale = float(docling_options.get("images_scale", 2.0))
-    # Docling 2.96 uses page images for reliable FloatingItem crops; this
+    # Docling uses page images for reliable FloatingItem crops; this
     # materially improves table image survival compared with the old setup.
     opts.generate_page_images = bool(docling_options.get("generate_page_images", True))
     opts.generate_picture_images = bool(docling_options.get("generate_picture_images", True))

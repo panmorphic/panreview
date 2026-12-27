@@ -3,6 +3,8 @@
 ## Unreleased
 
 - ProtoNeo is now source-available under the Panmorphic License 1.0. Releases up to v0.3.1 stay under AGPL-3.0.
+- A task cancelled while a database transaction begins no longer makes the next write fail.
+- Dependencies are updated for known vulnerabilities, among them Docling 2.159, LiteLLM, Pillow 13, Transformers 5, FastAPI, WeasyPrint 70, Vite and pdf.js 6. PyTorch stays below 2.16, which breaks OCR.
 
 ## v0.3.1 — 2026-12-02
 

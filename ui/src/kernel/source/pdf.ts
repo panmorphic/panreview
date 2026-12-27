@@ -141,7 +141,7 @@ export function closePdf(doc: PDFDocumentProxy): void {
   const url = urls.get(doc)
   dropKept()
   if (!url) {
-    void doc.destroy()
+    void doc.loadingTask.destroy()
     return
   }
   kept = { url, doc, timer: setTimeout(dropKept, KEEP_MS) }
@@ -150,7 +150,7 @@ export function closePdf(doc: PDFDocumentProxy): void {
 function dropKept(): void {
   if (!kept) return
   clearTimeout(kept.timer)
-  void kept.doc.destroy()
+  void kept.doc.loadingTask.destroy()
   kept = null
 }
 

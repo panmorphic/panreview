@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from typing import Any
 
 import pytest
 
@@ -65,3 +66,29 @@ async def test_concurrent_reads_share_one_reader_thread(store: Store) -> None:
         *(store.db.read(lambda _: threading.current_thread().name) for _ in range(8))
     )
     assert set(names) == {"store-reader_0"}
+
+
+async def test_a_begin_cancelled_midway_is_rolled_back(
+    store: Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loop, begun, release = asyncio.get_running_loop(), asyncio.Event(), threading.Event()
+    call = store.db._call_writer
+
+    def held(fn: Any) -> Any:
+        result = call(fn)
+        loop.call_soon_threadsafe(begun.set)
+        release.wait(5)
+        return result
+
+    async def transact() -> None:
+        async with store.tx():
+            pass
+
+    monkeypatch.setattr(store.db, "_call_writer", held)
+    task = asyncio.create_task(transact())
+    await begun.wait()
+    task.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await transact()
