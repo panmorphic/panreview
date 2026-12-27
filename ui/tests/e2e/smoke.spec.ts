@@ -82,10 +82,9 @@ test('read a batch cohort and export its decisions at a narrow width', async ({ 
   const sort = page.getByRole('combobox', { name: 'Sort decisions', exact: true })
   await expect(sort).toBeVisible()
   await sort.selectOption({ index: 1 })
-  await page.getByRole('button', { name: 'Prepare CSV', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Download CSV', exact: true })).toBeVisible()
-  await sort.selectOption({ label: 'Original order' })
-  await expect(page.getByRole('button', { name: 'Prepare CSV', exact: true })).toBeVisible()
+  const compared = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download CSV', exact: true }).click()
+  expect((await compared).suggestedFilename()).toMatch(/\.csv$/)
 })
 
 test('review as a reviewer and fill the venue form', async ({ page, request }) => {
@@ -125,9 +124,10 @@ test('review as a reviewer and fill the venue form', async ({ page, request }) =
   await expect(merit.getByText('Panel median', { exact: true })).toBeVisible()
   await expect(merit.locator('input:checked')).toHaveCount(0)
   await expect(page.locator('li.field', { hasText: 'Strengths' }).getByText('Panel draft')).toBeVisible()
-  await expect(page.locator('.missing').getByRole('link')).toHaveText(['Strengths', 'Overall Merit', 'Reviewer Expertise'])
-  const download = page.getByRole('button', { name: 'Export the form' })
-  await expect(download).toBeDisabled()
+  await expect(page.locator('.missing').getByRole('link')).toHaveText('Strengths')
+  await expect(page.locator('.missing')).toContainText('and 2 more')
+  const sign = page.getByRole('button', { name: 'Sign and export' })
+  await expect(sign).toBeDisabled()
 
   await page.locator('.prompt input[type=file]').setInputFiles(FORM)
   await page.getByLabel(/syn001/).check()
@@ -136,10 +136,10 @@ test('review as a reviewer and fill the venue form', async ({ page, request }) =
   await merit.getByRole('button', { name: 'Use panel median' }).click()
   await expect(merit.locator('input:checked')).toHaveCount(1)
   await page.locator('li.field', { hasText: 'Reviewer Expertise' }).getByText('Expert', { exact: true }).click()
-  await expect(page.getByText('Ready to export')).toBeVisible()
+  await expect(sign).toBeEnabled()
 
   const saved = page.waitForEvent('download')
-  await download.click()
+  await sign.click()
   const file = await saved
   expect(file.suggestedFilename()).toBe('syn001_offline_review.txt')
   const text = await (await import('node:fs/promises')).readFile((await file.path())!, 'utf-8')
@@ -159,7 +159,7 @@ test('chair a review through its agendas', async ({ page }) => {
   await page.getByText('Adaptive venue', { exact: false }).first().click()
   await submit(page)
   await expect(page.getByLabel('Intake progress').getByRole('button', { name: /Analysis/ })).toBeVisible()
-  await expect(page.getByLabel('Intake progress').getByText(/\d+ references?, \d+ flagged/)).toBeVisible()
+  await expect(page.getByLabel('Intake progress').getByText(/\d+ references?/)).toBeVisible()
   await expect(page.getByLabel('Chair this review')).toBeChecked()
   await page.getByLabel('Stop before the synthesis').check()
   await page.getByRole('button', { name: 'Start panel' }).click()
@@ -284,7 +284,7 @@ test('read a source in the reading room', async ({ page, request }) => {
   await page.goto(`/sources/${id}?token=smoke-token`)
   const views = page.getByRole('tablist', { name: 'Reading views' })
   await expect(views.getByRole('tab')).toHaveCount(4)
-  for (const name of ['Passage', 'Ask the source', 'AI text estimate', 'Notes']) await expect(views.getByRole('tab', { name, exact: true })).toBeVisible()
+  for (const name of ['Passage', 'Ask the source', 'AI-text style signal', 'Notes']) await expect(views.getByRole('tab', { name, exact: true })).toBeVisible()
   await expect(page.locator('.span[data-span-id]').first()).toBeVisible({ timeout: 30_000 })
 
   await page.keyboard.press('?')

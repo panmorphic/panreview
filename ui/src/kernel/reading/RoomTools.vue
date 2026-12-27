@@ -20,7 +20,7 @@ defineExpose({ focus: () => search.value?.focus() })
     <SourceSearch ref="search" class="find" :source-id="sourceId" :active-span-id="activeSpanId" @open="(id, quote) => emit('open', id, quote)" />
     <ReadingProgress v-if="position" :position="position" :source-id="sourceId" @heading="emit('heading', $event)" />
     <span v-else-if="paged" class="hold" aria-hidden="true" />
-    <PButton class="read" variant="ghost" icon="book" :aria-pressed="alone" aria-keyshortcuts="F" label="Read the page alone" title="Read the page alone (F)" @click="emit('alone')">
+    <PButton class="read" variant="ghost" icon="book" :aria-pressed="alone" aria-keyshortcuts="F" title="Read the page alone (F)" @click="emit('alone')">
       <span class="word">Read</span><kbd aria-hidden="true">F</kbd>
     </PButton>
     <PButton class="keyed" variant="ghost" label="Reading keys (?)" @click="emit('help')">?</PButton>

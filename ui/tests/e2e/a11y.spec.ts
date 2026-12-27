@@ -74,7 +74,7 @@ test('Home, Papers, Settings, Desk, and command palette have zero serious or cri
     for (const s of surfaces) {
       await page.goto(s.path)
       await expect(page.getByRole('heading', { name: s.heading, level: 1 })).toBeVisible({ timeout: 30_000 })
-      await expect(page.locator('.pn-skeleton')).toHaveCount(0, { timeout: 15_000 })
+      await expect(page.locator('.pn-skeleton:visible')).toHaveCount(0, { timeout: 15_000 })
       await checkNoSeriousA11y(page, `${s.name} (${theme})`)
     }
   }

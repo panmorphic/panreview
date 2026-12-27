@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test'
 
 // The smoke server serves the built UI (uv run --locked scripts/ui.py build first) and the real API
-// with a scripted review panel on a fresh home directory. SMOKE_PORT lets parallel checkouts coexist.
+// with a scripted review panel on a fresh home directory. SMOKE_PORT lets parallel checkouts coexist;
+// SMOKE_REUSE=1 uses a server already started there, for a machine where a closed port hangs.
 const port = process.env.SMOKE_PORT ?? '5099'
 
 export default defineConfig({
@@ -18,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: 'uv run --locked python tests/e2e/smoke_server.py',
     url: `http://127.0.0.1:${port}/api/v1/health`,
-    reuseExistingServer: false,
+    reuseExistingServer: process.env.SMOKE_REUSE === '1',
     timeout: 120_000,
     ignoreHTTPSErrors: true,
     stdout: 'pipe',
