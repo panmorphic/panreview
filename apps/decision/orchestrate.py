@@ -82,13 +82,12 @@ def build_spec(
     title: str,
     meta: dict[str, Any] | None = None,
 ) -> RunSpec:
-    if ctx.lineup is None:
-        raise ValidationFailed("a decision needs a lineup: pass --lineup or set PROTONEO_LINEUP")
+    lineup = ctx.seats
     plain = [o.model_dump() for o in options]
     return RunSpec(
         app=APP, title=title, sources=[source_id], criteria=criteria_for(options),
-        participants=cast_panel(program, options, ctx.lineup), protocol=protocol_for(program),
-        policy=POLICY, seed=seed, lineup=ctx.lineup.name, policy_params={"options": plain},
+        participants=cast_panel(program, options, lineup), protocol=protocol_for(program),
+        policy=POLICY, seed=seed, lineup=lineup.name, policy_params={"options": plain},
         meta={**(meta or {}), "program_id": program.program_id,
               "program": program.model_dump(mode="json"), "options": plain},
     )  # fmt: skip
@@ -141,9 +140,7 @@ async def finish_run(ctx: KernelContext, run_id: str) -> DecisionResult:
     path: Path | None = None
     status: str | None = None
     if record.run.status == "completed":
-        if ctx.lineup is None:
-            raise ValidationFailed("the ADR review needs a lineup for its writer")
-        template = adr_template(program_for_spec(record.spec), ctx.lineup)
+        template = adr_template(program_for_spec(record.spec), ctx.seats)
         spans = [s for sid in record.spec.sources for s in await ctx.sources.spans(sid)]
 
         def publish(row: EventRow) -> None:

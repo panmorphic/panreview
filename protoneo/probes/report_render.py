@@ -104,29 +104,34 @@ def _decisions(report: Report, template: ReportTemplate, spec: RunSpec) -> list[
     return [*lines, ""]
 
 
-def _ref(c: Citation) -> str:
-    return f"span `{c.span_id}`" if c.span_id else f"event `{c.event_id}`"
+def _passage(c: Citation, places: Mapping[str, str]) -> str:
+    quote = " ".join(c.quote.split())
+    place = places.get(c.span_id or "", "")
+    return (f'"{quote}"' if quote else "A passage") + (f" ({place})" if place else "")
 
 
-def _quote(c: Citation) -> str:
-    text = " ".join(c.quote.split())
-    return f': "{text}"' if text else ""
-
-
-def _section(s: ReportSection) -> list[str]:
+def _section(
+    s: ReportSection, places: Mapping[str, str], speakers: Mapping[str, str]
+) -> list[str]:
+    """The prose, then what it rests on as a reader can follow it: the document's words with
+    where they stand, and who on the panel raised it."""
     lines = [f"## {s.title}", ""]
     if s.body_md.strip():
         lines += [s.body_md.strip(), ""]
     verified = [c for c in s.citations if c.status == "verified"]
-    unverified = [c for c in s.citations if c.status != "verified"]
-    if verified:
-        lines += ["**Evidence**", ""]
-        lines += [f"{i}. {_ref(c)}{_quote(c)}" for i, c in enumerate(verified, start=1)]
-        lines.append("")
-    if unverified:
-        lines += ["**Unverified citations** (the quote was not found where it was cited)", ""]
-        lines += [f"- {_ref(c)}{_quote(c)} ({c.status})" for c in unverified]
-        lines.append("")
+    passages = dict.fromkeys(_passage(c, places) for c in verified if c.span_id)
+    unfound = dict.fromkeys(_passage(c, places) for c in s.citations if c.status != "verified")
+    raised = dict.fromkeys(
+        speakers[c.event_id] for c in verified if c.event_id and c.event_id in speakers
+    )
+    if passages:
+        lines += ["**Evidence in the text**", ""]
+        lines += [f"{i}. {text}" for i, text in enumerate(passages, start=1)] + [""]
+    if raised:
+        lines += [f"**Raised by:** {', '.join(raised)}", ""]
+    if unfound:
+        lines += ["**Unverified** (the quote was not found where it was cited)", ""]
+        lines += [f"- {text}" for text in unfound] + [""]
     return lines
 
 
@@ -151,13 +156,15 @@ def _provenance(report: Report, template: ReportTemplate, spec: RunSpec) -> list
 
 
 def render_report_markdown(
-    report: Report, template: ReportTemplate, spec: RunSpec, metrics: RunMetrics
+    report: Report, template: ReportTemplate, spec: RunSpec, metrics: RunMetrics,
+    places: Mapping[str, str], speakers: Mapping[str, str],
 ) -> str:
-    """The full Markdown body of ``report``."""
+    """The full Markdown body of ``report``. ``places`` says where each cited span stands and
+    ``speakers`` who spoke each ledger event."""
     lines = [f"# {template.title}", ""]
     lines += _decisions(report, template, spec)
     for s in report.sections:
-        lines += _section(s)
+        lines += _section(s, places, speakers)
     lines += [render_metrics_markdown(metrics, spec).rstrip(), ""]
     lines += _provenance(report, template, spec)
     return "\n".join(lines) + "\n"

@@ -22,7 +22,7 @@ from typing import Any
 
 import httpx
 
-from protoneo.core.errors import ProtoNeoError, ValidationFailed
+from protoneo.core.errors import Conflict, ProtoNeoError, ValidationFailed
 from protoneo.core.spec import LLMCacheMode, Span
 from protoneo.ensemble.runner import EnsembleRunner
 from protoneo.llm.access import GatewayHealth, ModelAccess
@@ -103,6 +103,16 @@ class KernelContext:
             return GatewayHealth(state="unavailable", detail=self.lineup_error)
         return self.models.health(self.lineup)
 
+    @property
+    def seats(self) -> Lineup:
+        """The lineup in use, for work that cannot start without a model."""
+        if self.lineup is None:
+            raise Conflict(
+                "no model is chosen: pick one in Settings, or pass --model ROUTE "
+                "(`protoneo models` lists them)"
+            )
+        return self.lineup
+
     async def close(self) -> None:
         """Stop reader answers (stored as interrupted), run tasks (their runs stay
         resumable), the parser pool and the store."""
@@ -124,14 +134,17 @@ async def open_kernel(
     parse_fn: ParseFn | None = None,
     manifests: Sequence[AppManifest] = (),
     llm_cache: LLMCacheMode | None = None,
+    ask_models: bool = True,
 ) -> KernelContext:
     """Open the kernel. ``lineup`` defaults to ``PROTONEO_LINEUP``, then the one Settings made
     active. ``model`` puts every seat on one route instead, for this context only. A given
     ``llm`` is used as is, without discovery. ``llm_cache`` defaults to
-    ``PROTONEO_LLM_CACHE``, then ``off``."""
+    ``PROTONEO_LLM_CACHE``, then ``off``. ``ask_models=False`` asks no model source what it
+    serves, for a command that calls none."""
     return await build_context(
         home or protoneo_home(), llm, policies=policies, lineup=lineup, model=model,
         db_path=db_path, parse_fn=parse_fn, manifests=manifests, llm_cache=llm_cache,
+        ask_models=ask_models,
     )  # fmt: skip
 
 
@@ -149,6 +162,7 @@ async def build_context(
     http_transport: httpx.AsyncBaseTransport | None = None,
     llm_cache: LLMCacheMode | None = None,
     default_llm_cache: LLMCacheMode = "off",
+    ask_models: bool = True,
 ) -> KernelContext:
     """Open the store with kernel migrations, then each app's, and wire the services.
 
@@ -174,7 +188,7 @@ async def build_context(
     gateway = llm
     node_gate: NodeGate | None = None
     if gateway is None:
-        if mode != "replay_strict":
+        if ask_models and mode != "replay_strict":
             await models.check(agents=_needs_agents(models, loaded, model))
         if model is not None:
             loaded = _one_model(models, model)

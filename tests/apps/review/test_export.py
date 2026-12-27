@@ -60,7 +60,7 @@ async def test_markdown_and_pdf_exports(
     assert cited
     appendix = text.split("## Cited passages", 1)[1]
     for span_id in cited:
-        assert f"**Span `{span_id}`**" in appendix
+        assert f"**{spans[span_id].locator.section_path[-1]}**, cited in" in appendix
         first = spans[span_id].text.strip().splitlines()[0]
         assert f"> {first}" in appendix
 

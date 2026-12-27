@@ -46,6 +46,7 @@ from protoneo.probes.report_bindings import (
     refresh_labels,
     render_selectors,
     resolve_bindings,
+    role_labels,
     set_path,
 )
 from protoneo.probes.report_render import render_report_markdown
@@ -64,6 +65,8 @@ from protoneo.probes.report_writer import (
     writer_batch_turn_id,
     writer_turn_id,
 )
+from protoneo.sources.render import span_place
+from protoneo.sources.segment import row_to_span
 from protoneo.sources.verify import event_verification
 from protoneo.store import EventRow, LedgerRow, ReportRow, Store, TurnRow, Tx
 from protoneo.tools.registry import ToolRegistry
@@ -447,7 +450,16 @@ class ReportBuilder:
             protected_fields=rev.protected, edited_by=rev.edited_by, created_at=now_iso(),
             error=rev.error,
         )  # fmt: skip
-        body = render_report_markdown(draft, rev.template, record.spec, record.metrics)
+        cited = {c.span_id for s in rev.sections for c in s.citations if c.span_id}
+        places = {
+            row.span_id: span_place(row_to_span(row)) for source_id in record.spec.sources
+            for row in await self._store.spans.list(source_id) if row.span_id in cited
+        }  # fmt: skip
+        labels = role_labels(record.spec)
+        speakers = {e.event_id: labels.get(e.speaker, e.speaker) for e in record.state.events}
+        body = render_report_markdown(
+            draft, rev.template, record.spec, record.metrics, places, speakers
+        )
         saved = {
             "template": rev.template.model_dump(mode="json"),
             "sections": [s.model_dump(mode="json") for s in rev.sections],

@@ -8,7 +8,7 @@ from typing import Any
 
 from protoneo.sdk import ParticipantSpec
 
-__all__ = ["compliance_rules", "panel_rules", "venue_rules"]
+__all__ = ["compliance_rules", "panel_rules", "related_rules", "venue_rules"]
 
 
 def panel_rules(participants: Sequence[ParticipantSpec]) -> str:
@@ -51,6 +51,27 @@ def venue_rules(venue: dict[str, Any]) -> str:
         if items:
             parts.append(lead + "\n" + "\n".join(f"- {i}" for i in items))
     return "\n\n".join(parts)
+
+
+def related_rules(related: dict[str, Any]) -> str:
+    """How to use the records a search for related work returned (``apps.review.literature``)."""
+    return (
+        "\n\n# Related work from a search\n"
+        f"Source {related.get('source_id')} is not part of the submission. It holds the "
+        f"{related.get('count')} works a search of {related.get('service')} returned for the "
+        "submission's topic, with titles and abstracts only. Every other source is the "
+        "submission.\n"
+        "- Weigh novelty and positioning against these records. When one already does what the "
+        "submission claims as new, raise a weakness that cites both the claim in the "
+        "submission and the record.\n"
+        "- Say only what a record's text states. An abstract does not show what a work left "
+        "out.\n"
+        "- A close work the submission does not cite is worth naming as one to discuss. A "
+        "distant one is not a fault.\n"
+        "- Finding nothing close proves nothing: the search is small. Do not call the "
+        "submission novel because of it.\n"
+        "- Never cite a record for what the submission says or does."
+    )
 
 
 _SHOWN_FINDINGS = 5

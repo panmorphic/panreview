@@ -22,7 +22,12 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from apps.review.policy import contracts as c
-from apps.review.policy.rules import compliance_rules, panel_rules, venue_rules
+from apps.review.policy.rules import (
+    compliance_rules,
+    panel_rules,
+    related_rules,
+    venue_rules,
+)
 from protoneo.sdk import (
     Citation,
     ContractViolation,
@@ -92,8 +97,10 @@ class ReviewPolicy(Policy):
     def system_rules(self, participant: ParticipantSpec, spec: RunSpec) -> str:
         venue = spec.policy_params.get("venue")
         compliance = spec.policy_params.get("compliance")
+        related = spec.policy_params.get("related_work")
         rules = self._shared + panel_rules(spec.participants)
         rules += venue_rules(venue) if isinstance(venue, dict) else ""
+        rules += related_rules(related) if isinstance(related, dict) else ""
         return rules + compliance_rules(compliance) if isinstance(compliance, dict) else rules
 
     def contract(

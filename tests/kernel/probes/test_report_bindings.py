@@ -197,7 +197,7 @@ async def test_structured_fields_come_from_the_ledger_not_the_writer(env: Env) -
         "| Technical: Yes (reports measurements), Skeptic: No (no measurements) |"
     ) in report.body
     assert "5/5" not in report.body.split("## Summary")[0]
-    assert "**Unverified citations**" in report.body and "the cache never fails" in report.body
+    assert "**Unverified** (" in report.body and "the cache never fails" in report.body
     assert "Machine-generated and advisory." in report.body
 
     prompt = next(m.content for m in env.llm.calls[0].messages if m.role == "user")

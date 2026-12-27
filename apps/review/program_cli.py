@@ -20,18 +20,16 @@ from apps.review.programs import Program
 from apps.review.programs.cfp import load_cfp
 from apps.review.programs.importer import import_program
 from apps.review.programs.store import ProgramStore
-from protoneo.sdk import Conflict, KernelContext, NotFound, ValidationFailed, open_kernel
+from protoneo.sdk import KernelContext, NotFound, model_arguments, open_kernel
 
 __all__ = ["program_main", "render_program"]
 
 
 def _parser() -> argparse.ArgumentParser:
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--lineup", default=None, help="lineup name (or PROTONEO_LINEUP)")
     parser = argparse.ArgumentParser(prog="protoneo review program")
     sub = parser.add_subparsers(dest="action", required=True)
     imp = sub.add_parser(
-        "import", parents=[common], help="import a draft program from a CFP and a review form"
+        "import", help="import a draft program from a CFP and a review form"
     )
     imp.add_argument("--cfp", default=None, help="call for papers: URL or file")
     imp.add_argument("--form", required=True, type=Path, help="Linklings offline review form")
@@ -39,28 +37,26 @@ def _parser() -> argparse.ArgumentParser:
     imp.add_argument("--base", default="adaptive_venue", help="program giving panel and protocol")
     imp.add_argument("--name", default=None, help="program name (default: from the CFP)")
     imp.add_argument("--seed", type=int, default=0, help="seed for the mapping call")
-    sub.add_parser("list", parents=[common], help="list programs")
-    show = sub.add_parser("show", parents=[common], help="show one program")
+    model_arguments(imp)
+    sub.add_parser("list", help="list programs")
+    show = sub.add_parser("show", help="show one program")
     show.add_argument("program_id")
     show.add_argument("--json", action="store_true", help="print the program as JSON")
-    confirm = sub.add_parser("confirm", parents=[common], help="confirm a draft program for use")
+    confirm = sub.add_parser("confirm", help="confirm a draft program for use")
     confirm.add_argument("program_id")
     return parser
 
 
 def program_main(argv: Sequence[str]) -> int:
-    args = _parser().parse_args(list(argv))
-    try:
-        return asyncio.run(_main(args))
-    except (NotFound, Conflict, ValidationFailed) as exc:
-        print(f"review program: {exc}", file=sys.stderr)
-        for err in getattr(exc, "errors", None) or []:
-            print(f"  - {err}", file=sys.stderr)
-        return 1
+    return asyncio.run(_main(_parser().parse_args(list(argv))))
 
 
 async def _main(args: argparse.Namespace) -> int:
-    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup)
+    imports = args.action == "import"
+    ctx = await open_kernel(
+        policies={}, manifests=[manifest], ask_models=imports,
+        lineup=args.lineup if imports else None, model=args.model if imports else None,
+    )  # fmt: skip
     try:
         store = ProgramStore(ctx)
         if args.action == "list":

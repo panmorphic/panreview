@@ -33,7 +33,6 @@ class FormCommand:
         parser.add_argument("--form", type=Path, required=True, help="the venue's offline file")
         parser.add_argument("--out", type=Path, required=True, help="filled file to write")
         parser.add_argument("--submission", help="submission ID, for a single ID only")
-        parser.add_argument("--lineup", default=None, help="lineup name (or PROTONEO_LINEUP)")
 
     def run(self, args: argparse.Namespace) -> int:
         if args.submission and len(args.ids) > 1:
@@ -57,7 +56,7 @@ async def _job_id(ctx: KernelContext, ref: str) -> str:
 async def _main(args: argparse.Namespace) -> int:
     with open(args.form, encoding="utf-8", newline="") as fh:
         text = fh.read()
-    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup)
+    ctx = await open_kernel(policies={}, manifests=[manifest], ask_models=False)
     sheets = Worksheets(ctx, section_reviser(ctx))
     failed = 0
     try:

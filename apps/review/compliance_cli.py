@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import sys
 from pathlib import Path
 
 from apps.review.batch import discover_inputs
@@ -21,7 +20,6 @@ from apps.review.manifest import manifest
 from apps.review.programs.store import ProgramStore
 from protoneo.sdk import (
     IngestOptions,
-    ProtoNeoError,
     ValidationFailed,
     open_kernel,
     vision_options,
@@ -41,11 +39,7 @@ class ComplianceCommand:
         parser.add_argument("--findings", type=int, default=5, help="findings shown per check")
 
     def run(self, args: argparse.Namespace) -> int:
-        try:
-            return asyncio.run(_main(args))
-        except ProtoNeoError as exc:
-            print(f"compliance: {exc}", file=sys.stderr)
-            return 1
+        return asyncio.run(_main(args))
 
 
 compliance_command = ComplianceCommand()

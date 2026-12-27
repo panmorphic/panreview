@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,7 @@ from apps.review.casting import cast_from_lineup, participant_id_for
 from apps.review.chair import GateId, chair_participant, with_gates
 from apps.review.intake.submissions import compute_compliance
 from apps.review.judge import judge_enabled
+from apps.review.literature import RelatedWork, look_up
 from apps.review.pinned import SNAPSHOT_KEY, run_lineup, snapshot
 from apps.review.programs import Program
 from apps.review.programs.cache import program_cache
@@ -94,13 +95,14 @@ async def build_spec(
     compliance: dict[str, Any] | None = None,
     chair: bool = False,
     gates: Sequence[GateId] = (),
+    related: RelatedWork | None = None,
 ) -> RunSpec:
     """The run spec for ``source_ids`` (the first is the main document) under ``program``,
     cast from the context's lineup. ``meta`` adds to the program id and snapshot.
     ``compliance`` is the intake result the panel reads in its rules. ``chair`` seats a
-    human chair and ``gates`` adds the holds they answer (D-31)."""
-    if ctx.lineup is None:
-        raise ValidationFailed("a review needs a lineup: pass --lineup or set PROTONEO_LINEUP")
+    human chair and ``gates`` adds the holds they answer (D-31). ``related`` adds the
+    records of a search for related work as the last source."""
+    lineup = ctx.seats
     if not source_ids:
         raise ValidationFailed("a review needs at least one source")
     if program.status != "confirmed":
@@ -112,24 +114,29 @@ async def build_spec(
     full_meta = {
         "role": "author", **(meta or {}), "program_id": program.program_id,
         "program": program.model_dump(mode="json"), "chair": chair,
-        SNAPSHOT_KEY: snapshot(ctx.lineup),
+        SNAPSHOT_KEY: snapshot(lineup),
     }  # fmt: skip
+    if related is not None:
+        full_meta["related_work"] = related.model_dump(mode="json")
     full_meta["provenance_notes"] = provenance_notes(program, full_meta)
-    participants = cast_from_lineup(program, ctx.lineup)
+    participants = cast_from_lineup(program, lineup)
     if chair:
         participants.append(chair_participant())
     return RunSpec(
-        app=APP, title=title, sources=list(source_ids), criteria=program.criteria,
+        app=APP, title=title, sources=[*source_ids, *([related.source_id] if related else [])],
+        criteria=program.criteria,
         participants=participants, protocol=with_gates(program.protocol, gates),
         policy=POLICY, seed=seed,
-        lineup=ctx.lineup.name, meta=full_meta,
-        policy_params=_policy_params(program, compliance),
+        lineup=lineup.name, meta=full_meta,
+        policy_params=_policy_params(program, compliance, related),
     )  # fmt: skip
 
 
-def _policy_params(program: Program, compliance: dict[str, Any] | None) -> dict[str, Any]:
-    """What ReviewPolicy renders into the panel's rules: the venue the program targets and
-    the intake compliance result."""
+def _policy_params(
+    program: Program, compliance: dict[str, Any] | None, related: RelatedWork | None
+) -> dict[str, Any]:
+    """What ReviewPolicy renders into the panel's rules: the venue the program targets, the
+    intake compliance result and what a search for related work returned."""
     params: dict[str, Any] = {}
     scoped = {participant_id_for(r.role_id): r.criteria for r in program.panel if r.criteria}
     if scoped:
@@ -138,6 +145,8 @@ def _policy_params(program: Program, compliance: dict[str, Any] | None) -> dict[
         params["venue"] = program.venue.model_dump(mode="json")
     if compliance is not None:
         params["compliance"] = compliance
+    if related is not None:
+        params["related_work"] = related.model_dump(mode="json")
     return params
 
 
@@ -155,6 +164,11 @@ def provenance_notes(program: Program, meta: dict[str, Any]) -> list[str]:
     notes.append(f"Requested for the {meta.get('role', 'author')} role")
     if meta.get("chair"):
         notes.append("Chaired by a human, whose interventions are in the record")
+    if related := meta.get("related_work"):
+        notes.append(
+            f"Related work: {related['count']} records from {related['service']} for "
+            + "; ".join(related["terms"])
+        )
     return notes
 
 
@@ -190,9 +204,11 @@ def _stored_program_id(spec: RunSpec) -> str:
 
 
 async def review_file(
-    ctx: KernelContext, path: Path, *, program_id: str, seed: int = 0
+    ctx: KernelContext, path: Path, *, program_id: str, seed: int = 0,
+    terms: Callable[[list[str]], Awaitable[list[str]]] | None = None,
 ) -> ReviewResult:
-    """Ingest ``path``, run the review to its end, and write its outputs."""
+    """Ingest ``path``, run the review to its end, and write its outputs. ``terms`` gives the
+    search terms for related work once the sources are read; without it nothing is searched."""
     program = await ProgramStore(ctx).get(program_id)
     options = IngestOptions(vlm=vision_options(ctx.lineup, ctx.llm))
     source = await ctx.sources.ingest_file(path, options)
@@ -200,9 +216,10 @@ async def review_file(
         raise ValidationFailed(f"ingest of {path.name} failed: {source.error}")
     sources = [source.source_id]
     compliance = await compute_compliance(ctx, program, sources)
+    related = await look_up(ctx, await terms(sources), sources) if terms else None
     spec = await build_spec(
         ctx, sources, program=program, seed=seed, meta={"input": path.name},
-        compliance=compliance.model_dump(mode="json"),
+        compliance=compliance.model_dump(mode="json"), related=related,
     )  # fmt: skip
     run = await ctx.runs.create(spec, app=APP)
     return await resume_run(ctx, run.run_id)
