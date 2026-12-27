@@ -130,12 +130,9 @@ watch(launchSources, async (ids) => {
 }, { immediate: true })
 const aiNote = computed(() => (launchSources.value.length ? aiSeatNote(aiReports.value, seatPlaces(casting.value).cloud.length) : null))
 const notes = computed(() => {
-  const failed = mode.value === 'upload' && ready.value ? failedChecks(submission.value!.compliance) : []
+  const failed = mode.value === 'upload' && ready.value ? failedChecks(submission.value!.compliance).length : 0
   const out: string[] = []
-  if (failed.length) {
-    const names = failed.length === 1 ? 'One compliance check' : `${failed.length} compliance checks`
-    out.push(`${names} failed. You can still start the review; the panel will see the submission as it is.`)
-  }
+  if (failed) out.push(`${failed === 1 ? 'One compliance check' : `${failed} compliance checks`} failed. You can still start the review; the panel will see the submission as it is.`)
   if (mode.value === 'upload' && ready.value && analysis.value?.status === 'failed') {
     out.push('The analysis of this submission failed. You can retry it or start without it; panelists then have no claims map or graph to query.')
   }

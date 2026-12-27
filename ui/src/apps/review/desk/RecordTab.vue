@@ -54,8 +54,7 @@ watch(asOf, async (at) => {
 
 function toggle(id: string): void {
   const next = new Set(open.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
+  if (!next.delete(id)) next.add(id)
   open.value = next
 }
 
@@ -64,10 +63,7 @@ const model = (name: string) => name.split('/').at(-1) ?? name
 const later = (e: LedgerEntry) => asOf.value !== null && e.seq > asOf.value.seq
 const mine = (e: LedgerEntry) => who.value.human?.(e.speaker) ?? false
 const served = (e: LedgerEntry) => (e.turnId ? (turns.value.get(e.turnId)?.modelServed ?? null) : null)
-const placeOf = (e: LedgerEntry) => {
-  const where = modelWhere(served(e))
-  return where ? PLACES[where] : null
-}
+const placeOf = (e: LedgerEntry) => PLACES[modelWhere(served(e))!] ?? null
 </script>
 
 <template>
