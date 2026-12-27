@@ -94,7 +94,6 @@ def test_loads_from_env_and_flattens_roles(
         (("models", "side", "node"), "gamma", "unknown node 'gamma'"),
         (("surprise",), 1, "surprise"),
         (("models", "fast", "capabilities", "telepathy"), True, "telepathy"),
-        (("models", "side", "route"), "copilot/gpt-6-luna", "copilot/ route kind is no longer"),
     ],
 )
 def test_load_rejects_inconsistent_lineups(
@@ -108,12 +107,6 @@ def test_load_rejects_inconsistent_lineups(
     with pytest.raises(ValidationFailed) as caught:
         Lineup.load("fake", home=_write(tmp_path, data))
     assert needle in str(caught.value.errors)
-
-
-def test_validate_against_rejects_unknown_routes(lineup: Lineup) -> None:
-    assert lineup.validate_against([FAST, DEEP, SIDE, "other/model"]) == []
-    problems = lineup.validate_against([FAST, SIDE])
-    assert problems == ["model 'deep' route 'alpha/deep-model@q5' is not served by the gateway"]
 
 
 def test_thinking_off_binding_sends_each_control_once(lineup: Lineup) -> None:
@@ -142,10 +135,10 @@ def test_thinking_on_binding_merges_model_entry(lineup: Lineup) -> None:
 
 
 def test_model_infos_override_gateway_defaults(lineup: Lineup) -> None:
-    gw = LiteLLMGateway.for_openai_compatible("http://gw/v1", None, model_info=lineup.model_infos())
+    gw = LiteLLMGateway("http://gw/v1", None, model_info=lineup.model_infos())
     deep, side = gw.capabilities(DEEP), gw.capabilities(SIDE)
     assert (deep.family, deep.context_window, deep.locality) == ("fam_b", 131328, "lan")
-    assert deep.vision and deep.reasoning and deep.tool_calling
+    assert deep.vision and deep.tool_calling
     assert side.tool_calling and not side.json_schema
 
 

@@ -3,8 +3,8 @@
 ``PROTONEO_CORS_ORIGINS`` is an explicit, comma-separated allow-list. An
 allowed origin gets credentialed CORS headers. ``*`` allows any origin but
 never with credentials. Every other origin gets no ``Access-Control-*``
-header at all: its preflight is refused, and headers an inner app adds (the
-legacy app echoes any origin) are stripped from the response.
+header at all: its preflight is refused, and headers an inner app adds are
+stripped from the response.
 """
 
 from __future__ import annotations

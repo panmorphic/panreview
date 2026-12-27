@@ -87,7 +87,7 @@ async def _interview(tmp: Path) -> None:
         decided = before.decisions[cid].value
         lineup = Lineup.load()
         base, key = lineup.endpoint()
-        gateway = LiteLLMGateway.for_openai_compatible(base, key, model_info=lineup.model_infos())
+        gateway = LiteLLMGateway(base, key, model_info=lineup.model_infos())
         await gateway.discover()
         sources = SourceService(store)
 

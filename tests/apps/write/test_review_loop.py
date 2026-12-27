@@ -62,7 +62,7 @@ async def test_review_write_verify_loop(tmp_path: Path, monkeypatch: pytest.Monk
     )
     write.service(ctx).runner = FakeRunner()
     write.service(ctx).preflight = FakePreflight()
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             source = await ctx.sources.ingest_file(target)

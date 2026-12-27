@@ -4,32 +4,38 @@
 with the route, node, family and context window each resolves to, and the
 per-node swap warnings of its phase order. A file that fails validation is
 listed with its error instead of being hidden. ``GET /lineups/choices`` lists
-the models a role can take: every route the gateway serves plus the
-subscription models. ``PUT /lineups/{name}`` binds roles to models and saves
+the models a role can take: what every model server serves and what every
+signed-in agent offers. ``POST /lineups`` puts every seat on one model, which is
+how a new user starts. ``PUT /lineups/{name}`` binds roles to models and saves
 the file (a dated ``.bak`` keeps the one it replaces); ``POST
 /lineups/{name}/activate`` makes a lineup active for new work without a restart.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import yaml
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from protoneo.api.v1.models import subscription_models
 from protoneo.api.v1.schemas import Page
 from protoneo.core.errors import NotFound, ProtoNeoError, ValidationFailed
-from protoneo.llm.lineup import SUBSCRIPTION_PREFIXES, Lineup
-from protoneo.llm.lineup_edit import RoleChoice, assign, phase_plan, save, write_active
-from protoneo.llm.types import ModelCapability, ModelInfo
+from protoneo.llm.access import ModelChoice
+from protoneo.llm.lineup import Lineup
+from protoneo.llm.lineup_edit import (
+    RoleChoice,
+    assign,
+    one_model,
+    phase_plan,
+    save,
+    write_active,
+)
 from protoneo.runtime.context import KernelContext
 
 __all__ = [
-    "LineupChoices", "LineupFiles", "LineupRole", "LineupSave", "LineupSummary", "ModelChoice",
+    "LineupChoices", "LineupCreate", "LineupFiles", "LineupRole", "LineupSave", "LineupSummary",
     "lineups_router",
 ]
 
@@ -42,6 +48,7 @@ class LineupRole(BaseModel):
     family: str = ""
     context_window: int | None = None
     node: str = ""
+    locality: str = "cloud"
 
 
 class LineupSummary(BaseModel):
@@ -54,19 +61,19 @@ class LineupSummary(BaseModel):
     """Phase orders that make a node swap more than it must (``Lineup.order_conflicts``)."""
 
 
-class ModelChoice(BaseModel):
-    route: str
-    kind: Literal["gateway", "subscription"]
-    node: str
-    family: str = ""
-    context_window: int | None = None
-    thinking: bool = False
-    """Whether the model reports a reasoning mode, so thinking can be turned on."""
-
-
 class LineupChoices(BaseModel):
     models: list[ModelChoice]
-    gateway_error: str | None = None
+    errors: list[str] = []
+    """What a source that gave no models said."""
+
+
+class LineupCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route: str = Field(min_length=1)
+    name: str = "default"
+    context_window: int | None = Field(default=None, ge=4096)
+    """How much text the model reads at once, where its server does not say or says too much."""
 
 
 class LineupSave(BaseModel):
@@ -86,13 +93,14 @@ def _summary(ctx: KernelContext, name: str) -> LineupSummary:
         errors = getattr(exc, "errors", [])
         detail = "; ".join([exc.detail, *errors]) if errors else exc.detail
         return LineupSummary(name=name, active=active, valid=False, error=detail)
-    roles = []
+    roles, infos = [], lineup.model_infos()
     for role in lineup.roles():
         binding = lineup.resolve(role)
         roles.append(LineupRole(
             role=role, model_key=binding.model_key, route=binding.route,
             thinking=binding.thinking, family=binding.family,
             context_window=binding.context_window, node=binding.node,
+            locality=infos[binding.route].locality,
         ))  # fmt: skip
     warnings = lineup.order_conflicts(phase_plan(lineup))
     return LineupSummary(name=name, active=active, valid=True, roles=roles, warnings=warnings)
@@ -139,14 +147,31 @@ def lineups_router(ctx: KernelContext) -> APIRouter:
         return files.page()
 
     @router.get("/lineups/choices")
-    async def list_choices() -> LineupChoices:
-        """Every route the gateway serves, asked again, plus the subscription models."""
-        return await _choices(ctx)
+    async def list_choices(fresh: bool = False) -> LineupChoices:
+        """Every model known now. ``fresh`` asks the servers and the agents again first."""
+        if fresh:
+            await ctx.models.check(agents=True)
+        errors = [s.error for s in ctx.models.servers.values() if s.error]
+        errors += [a.state.detail for a in ctx.models.agents.values()
+                   if a.state.state in ("signed_out", "failed") and a.state.detail]
+        return LineupChoices(models=ctx.models.choices(), errors=errors)
+
+    @router.post("/lineups", status_code=201)
+    async def create_lineup(body: LineupCreate) -> LineupSummary:
+        """Put every seat on one model, save it and make it active."""
+        if body.route not in {c.route for c in ctx.models.choices()}:
+            raise ValidationFailed(f"no model source serves {body.route!r}")
+        info = ctx.models.capabilities(body.route)
+        if body.context_window is not None:
+            info = info.model_copy(update={"max_context": body.context_window})
+        save(ctx.home, one_model(body.name, body.route, info))
+        _activate(ctx, body.name)
+        return _summary(ctx, body.name)
 
     @router.put("/lineups/{name}")
     async def save_lineup(name: str, body: LineupSave) -> LineupSummary:
         """Bind roles to models and save the file; ``activate`` also makes it active."""
-        data = assign(_base_data(ctx, name, body.base), name, body.roles, _info_for(ctx))
+        data = assign(_base_data(ctx, name, body.base), name, body.roles, ctx.models.capabilities)
         save(ctx.home, data)
         if body.activate:
             _activate(ctx, name)
@@ -177,47 +202,10 @@ def _base_data(ctx: KernelContext, name: str, base: str | None) -> dict[str, Any
     return data
 
 
-def _info_for(ctx: KernelContext) -> Callable[[str], ModelInfo | None]:
-    def info(route: str) -> ModelInfo | None:
-        if route.startswith(SUBSCRIPTION_PREFIXES):
-            return ctx.llm.capabilities(route)
-        if ctx.gateway is not None and route in ctx.gateway.served:
-            return ctx.gateway.capabilities(route)
-        return None
-
-    return info
-
-
 def _activate(ctx: KernelContext, name: str) -> None:
     lineup = Lineup.load(name, home=ctx.home)
-    gateway = ctx.gateway
-    if gateway is not None and gateway.served:
-        problems = lineup.validate_against(gateway.served)
-        if problems:
-            raise ValidationFailed(f"lineup {name!r} cannot run on this gateway", errors=problems)
+    problems = ctx.models.problems(lineup)
+    if problems:
+        raise ValidationFailed(f"lineup {name!r} cannot run now", errors=problems)
     ctx.lineups.use(lineup)
     write_active(ctx.home, name)
-
-
-async def _choices(ctx: KernelContext) -> LineupChoices:
-    models: list[ModelChoice] = []
-    error = None
-    gateway = ctx.gateway
-    if gateway is not None:
-        try:
-            await gateway.discover()
-        except Exception as exc:  # noqa: BLE001  # the list still shows subscriptions
-            error = f"the gateway did not answer: {type(exc).__name__}"
-        for route in sorted(gateway.served):
-            info = gateway.capabilities(route)
-            models.append(ModelChoice(
-                route=route, kind="gateway", node=route.split("/", 1)[0], family=info.family,
-                context_window=info.max_context or None,
-                thinking=ModelCapability.EXTENDED_THINKING in info.capabilities,
-            ))  # fmt: skip
-    for sub in await subscription_models(ctx):
-        models.append(ModelChoice(
-            route=sub.route, kind="subscription", node="cloud",
-            context_window=sub.context_window, thinking=bool(sub.reasoning_efforts),
-        ))  # fmt: skip
-    return LineupChoices(models=models, gateway_error=error)

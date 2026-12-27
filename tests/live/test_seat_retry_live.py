@@ -63,7 +63,7 @@ async def test_cut_off_seat_is_retried_and_the_run_completes(
     loaded = Lineup.load(lineup)
     base, key = loaded.endpoint()
     llm = StarveFirstTurn(
-        LiteLLMGateway.for_openai_compatible(base, key, model_info=loaded.model_infos())
+        LiteLLMGateway(base, key, model_info=loaded.model_infos())
     )
     out = io.StringIO()
     args = run_parser().parse_args([str(SPEC), "--lineup", lineup])

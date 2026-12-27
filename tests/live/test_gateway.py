@@ -149,7 +149,6 @@ async def _exercise(gw: LiteLLMGateway, route: str) -> Outcome:
     except json.JSONDecodeError:
         out.errors.append(f"not JSON: {shaped.content[:80]!r}")
     out.seconds = time.monotonic() - started
-    gw.record_capabilities(route, tool_calling=out.tools, json_schema=out.json_schema)
     return out
 
 
@@ -158,7 +157,7 @@ async def test_lineup_models_through_gateway() -> None:
     models = lineup["models"]
     keys = _role_order(lineup)
     declared = {models[k]["route"]: _declared(models[k]) for k in keys}
-    gw = LiteLLMGateway.for_openai_compatible(
+    gw = LiteLLMGateway(
         os.environ["LLM_BASE_URL"], os.environ.get("LLM_API_KEY"), model_info=declared
     )
     discovered = await gw.discover()

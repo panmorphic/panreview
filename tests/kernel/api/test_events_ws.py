@@ -22,7 +22,7 @@ BASE = "http://127.0.0.1:5002"
 async def gated(isolated_env: Path, kit: Any) -> AsyncIterator[tuple[FastAPI, KernelContext, Any]]:
     llm = kit.Gated(ScriptedLLM(default=kit.respond), lambda r: r.tags["kind"] == "synthesize")
     ctx = await build_context(isolated_env, llm, parse_fn=parse)
-    app = create_app(ctx, [], legacy=False, cors_origins=[])
+    app = create_app(ctx, [], cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             yield app, ctx, llm

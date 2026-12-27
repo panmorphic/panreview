@@ -26,7 +26,7 @@ async def _client(home: Path, lineup: str | None) -> AsyncIterator[httpx.AsyncCl
     ctx = await build_context(
         home, ScriptedLLM(), manifests=[ReviewApp().manifest()], lineup=lineup
     )
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)

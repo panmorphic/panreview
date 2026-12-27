@@ -4,7 +4,8 @@
 thinking on or off) and returns new data. A role reuses the file's model entry
 for that route and thinking state when there is one; otherwise it gets a new
 entry, copied from another entry on the same route or built from what the
-gateway reports for the route. ``save`` validates the data as a ``Lineup``,
+gateway reports for the route. ``one_model`` builds a whole lineup on a single
+model, which is how a new user starts. ``save`` validates the data as a ``Lineup``,
 keeps a dated ``.bak`` of the file it replaces, and writes YAML. The active
 lineup's name is kept in ``lineups/.active`` so a switch survives a restart.
 """
@@ -22,12 +23,13 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from protoneo.core.errors import ValidationFailed
-from protoneo.llm.lineup import SUBSCRIPTION_PREFIXES, Lineup
+from protoneo.llm.lineup import CLOUD_NODE, Lineup
 from protoneo.llm.types import ModelCapability, ModelInfo
 
 __all__ = [
     "RoleChoice",
     "assign",
+    "one_model",
     "phase_plan",
     "read_active",
     "save",
@@ -36,8 +38,13 @@ __all__ = [
 
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 THINKING_ON = {"reasoning_effort": "medium"}
-CLOUD_NODE = "cloud"
 _DEFAULT_CONTEXT = 32768
+_QUICK_ROLES = (
+    "panel.technical", "panel.novelty", "panel.clarity", "panel.methodology", "panel.skeptic",
+    "reader", "analysis", "fast_structured",
+)  # fmt: skip
+_CAREFUL_ROLES = ("synthesizer", "report_writer", "judge")
+"""They weigh what the others wrote, so they think first where the model can."""
 _PHASE_ROLES = {"synthesize": "synthesizer", "report": "report_writer"}
 INTAKE_ROLES = ("vision", "analysis", "fast_structured")
 """Roles that run on a source before any panel turn: figure descriptions, the source's
@@ -69,13 +76,14 @@ def _new_entry(
     data: dict[str, Any], route: str, thinking: bool, info: ModelInfo | None
 ) -> dict[str, Any]:
     nodes = data.setdefault("nodes", {})
-    if route.startswith(SUBSCRIPTION_PREFIXES):
+    where = info.locality if info is not None else "lan"
+    if where == "cloud":
         node = CLOUD_NODE
-        nodes.setdefault(node, {"resident_models": 8})
+        nodes.setdefault(node, {"resident_models": 8, "locality": "cloud"})
     else:
         node = route.split("/", 1)[0] if "/" in route else "gateway"
         # An unknown node is assumed to hold one model, the safe default for D-43.
-        nodes.setdefault(node, {"resident_models": 1})
+        nodes.setdefault(node, {"resident_models": 1, "locality": where})
     caps = info.capabilities if info is not None else set()
     entry: dict[str, Any] = {
         "route": route, "node": node,
@@ -138,6 +146,17 @@ def assign(
                 raise ValidationFailed(f"role {role!r} sits under a role that names a model")
         node[leaf] = key
     return out
+
+
+def one_model(name: str, route: str, info: ModelInfo) -> dict[str, Any]:
+    """A lineup with every seat on ``route``."""
+    thinks = ModelCapability.EXTENDED_THINKING in info.capabilities
+    roles = {role: RoleChoice(route=route) for role in _QUICK_ROLES}
+    roles |= {role: RoleChoice(route=route, thinking=thinks) for role in _CAREFUL_ROLES}
+    if info.vision:
+        roles["vision"] = RoleChoice(route=route)
+    data = {"phase_order": ["panel", "synthesize", "report", "judge"]}
+    return assign(data, name, roles, lambda _: info)
 
 
 def validate(data: Mapping[str, Any]) -> Lineup:

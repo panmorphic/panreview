@@ -19,7 +19,7 @@ PANEL = ("p_a", "p_b", "p_c", "p_syn")
 
 async def _server(home: Path, llm: LLMGateway) -> tuple[KernelContext, Any]:
     ctx = await build_context(home, llm, parse_fn=parse)
-    app = create_app(ctx, [], legacy=False, cors_origins=[])
+    app = create_app(ctx, [], cors_origins=[])
     return ctx, app
 
 

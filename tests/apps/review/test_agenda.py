@@ -39,7 +39,7 @@ async def test_agenda_comes_from_the_ledger_and_picks_scope_the_debate(
     ctx = await build_context(
         lineup_home, llm, manifests=[ReviewApp().manifest()], lineup="synthetic", parse_fn=parse,
     )  # fmt: skip
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             source = await ctx.sources.ingest_file(FIXTURE, IngestOptions())

@@ -1,3 +1,1 @@
-from .app import create_app
-
-__all__ = ["create_app"]
+"""The HTTP API: the app factory, the ``/api/v1`` routes and the server command."""

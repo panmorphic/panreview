@@ -55,7 +55,7 @@ async def test_launch_gate_run_and_report(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)
@@ -165,7 +165,7 @@ async def test_job_builds_its_role_report_and_another_on_request(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)
@@ -213,7 +213,7 @@ async def test_k_panel_job_runs_an_ensemble_and_reports_once(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)

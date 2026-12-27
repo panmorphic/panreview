@@ -43,7 +43,7 @@ async def test_interview_and_exports_through_the_api(
         await ctx.runs.run_until_done(job.run_id)
         await finish_run(ctx, job.run_id)
         before = (await ctx.runs.record(job.run_id)).decisions
-        app = create_app(ctx, [manifest], token=TOKEN, legacy=False)
+        app = create_app(ctx, [manifest], token=TOKEN)
         transport = httpx.ASGITransport(app=app)
         headers = {"Authorization": f"Bearer {TOKEN}"}
         async with httpx.AsyncClient(

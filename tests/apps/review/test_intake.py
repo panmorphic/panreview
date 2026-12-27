@@ -114,7 +114,7 @@ async def test_uploading_the_same_file_twice_reuses_the_source(lineup_home: Path
     review = ReviewApp()
     ctx = await build_context(lineup_home, ScriptedLLM(), manifests=[review.manifest()],
                               lineup="synthetic", parse_fn=parse)  # fmt: skip
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     data = FIXTURE.read_bytes()
     try:
         async with app.router.lifespan_context(app):

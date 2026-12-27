@@ -113,7 +113,7 @@ async def test_form_is_the_reviewers_until_export(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, _with_revision(review_responder), review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)
@@ -258,7 +258,7 @@ async def test_rulings_checks_and_approval(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, _with_holdout(review_responder), review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)
@@ -376,7 +376,7 @@ async def test_queue_details_match_the_reads_they_stand_in_for(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, _with_holdout(review_responder), review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)
@@ -445,7 +445,7 @@ async def test_queue_details_keep_the_jobs_whose_program_reads(
     monkeypatch.setenv("PROTONEO_HOME", str(lineup_home))
     review = ReviewApp()
     ctx = await _context(lineup_home, review_responder, review)
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     read = queue_details.program_for_run
 
     async def broken_other(ctx: KernelContext, spec: RunSpec) -> Any:

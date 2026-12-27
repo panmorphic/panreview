@@ -79,7 +79,7 @@ async def write_client(
     )
     write.service(ctx).runner = FakeRunner()  # type: ignore[assignment]
     write.service(ctx).preflight = FakePreflight()  # type: ignore[assignment]
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(
@@ -219,7 +219,7 @@ async def test_session_turn_stream_diff_and_resume(
     runner = FakeRunner()
     write.service(ctx).runner = runner  # type: ignore[assignment]
     write.service(ctx).preflight = FakePreflight()  # type: ignore[assignment]
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)

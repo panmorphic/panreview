@@ -185,18 +185,20 @@ async def _summary(ctx: KernelContext, run_id: str, seconds: float, out: TextIO)
 
 
 async def openapi_document() -> dict[str, Any]:
-    """The server's OpenAPI document for the kernel and every discovered v2 app."""
-    from protoneo.api.factory import create_app, split_manifests
+    """The server's OpenAPI document for the kernel and every discovered app."""
+    from protoneo.api.factory import create_app
     from protoneo.api.serve import discover_manifests
     from protoneo.llm.testing import ScriptedLLM
 
     os.environ.pop("PROTONEO_LINEUP", None)
-    v2, _ = split_manifests(discover_manifests([]))
+    manifests = discover_manifests([])
     with tempfile.TemporaryDirectory(prefix="protoneo-openapi-") as tmp:
         home = Path(tmp)
-        ctx = await build_context(home, ScriptedLLM(), manifests=v2, db_path=home / "openapi.db")
+        ctx = await build_context(
+            home, ScriptedLLM(), manifests=manifests, db_path=home / "openapi.db"
+        )
         try:
-            app = create_app(ctx, v2, token="openapi", legacy=False, cors_origins=[])
+            app = create_app(ctx, manifests, token="openapi", cors_origins=[])
             return app.openapi()
         finally:
             await ctx.close()

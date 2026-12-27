@@ -54,7 +54,7 @@ async def test_lifespan_runs_hooks_and_recovers_runs(
         return []
 
     ctx.runs.recover = recover  # type: ignore[method-assign]
-    application = create_app(ctx, [make_probe(calls)], legacy=False, cors_origins=[])
+    application = create_app(ctx, [make_probe(calls)], cors_origins=[])
     async with application.router.lifespan_context(application):
         assert calls == ["startup", "recover"]
     assert calls == ["startup", "recover", "shutdown"]
