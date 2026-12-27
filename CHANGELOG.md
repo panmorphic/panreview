@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 — 2026-12-27
 
 ProtoNeo is now **PanReview**: the package, the `panreview` command, the `PANREVIEW_*` variables, the config folder and the data folder all carry the new name. This version starts with an empty data folder and does not read data from ProtoNeo; `protoneo` stays installed beside it until you remove it.
 

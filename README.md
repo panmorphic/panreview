@@ -9,8 +9,8 @@ It runs on your own machine. The models are yours: a coding agent you are alread
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.9.2 or newer. It brings Python 3.12 along. The installation takes about 6 GB on Linux, most of it PyTorch, which reads PDFs.
 
 ```bash
-git clone https://github.com/panmorphic/panreview && cd panreview
-uv run --locked --no-dev panreview serve
+uv tool install --python 3.12 panreview
+panreview serve
 ```
 
 Open the address it prints. The setup page takes you through connecting a model, choosing it for the panel, and adding your first document.
@@ -65,12 +65,14 @@ port = 5002
 data_root = "~/Documents/panreview-data"
 ```
 
-`panreview serve --show-config` prints what is in effect. `PANREVIEW_HOME` or `--data-root` moves the data folder, and `LLM_BASE_URL` with `LLM_API_KEY` adds one model server without Settings. [`.env.example`](.env.example) lists the optional search keys. Listening beyond this machine needs `--allow-remote`.
+`panreview serve --show-config` prints what is in effect. `PANREVIEW_HOME` or `--data-root` moves the data folder, and `LLM_BASE_URL` with `LLM_API_KEY` adds one model server without Settings. [`.env.example`](https://github.com/panmorphic/panreview/blob/main/.env.example) lists the optional search keys. Listening beyond this machine needs `--allow-remote`.
 
 ## Develop
 
 ```bash
+git clone https://github.com/panmorphic/panreview && cd panreview
 uv sync --locked
+uv run panreview serve                                 # the app from this checkout
 uv run --locked scripts/check.py                       # everything CI checks
 uv run --locked scripts/ui.py dev                      # frontend with hot reload
 uv run --locked scripts/gen_api.py                     # API types, after changing an endpoint
@@ -83,6 +85,6 @@ Node comes with the scripts; you do not install it. `panreview/` holds the kerne
 
 ## License
 
-PanReview is source-available under the [Panmorphic License 1.0](LICENSE), the Apache License 2.0 with additional conditions. It is free for individuals, for organizations with fewer than 100 people and less than 1,000,000 US dollars in yearly revenue, and for noncommercial research and teaching. Other use needs a separate license, and nobody may sell it.
+PanReview is source-available under the [Panmorphic License 1.0](https://github.com/panmorphic/panreview/blob/main/LICENSE), the Apache License 2.0 with additional conditions. It is free for individuals, for organizations with fewer than 100 people and less than 1,000,000 US dollars in yearly revenue, and for noncommercial research and teaching. Other use needs a separate license, and nobody may sell it.
 
-Copyright 2026 Anthony Kougkas; see [NOTICE](NOTICE). To cite PanReview, use **Cite this repository** on [GitHub](https://github.com/panmorphic/panreview). Questions: contact@pancode.dev
+Copyright 2026 Anthony Kougkas; see [NOTICE](https://github.com/panmorphic/panreview/blob/main/NOTICE). To cite PanReview, use **Cite this repository** on [GitHub](https://github.com/panmorphic/panreview). Questions: contact@pancode.dev

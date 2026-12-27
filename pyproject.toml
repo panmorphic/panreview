@@ -1,6 +1,6 @@
 [project]
 name = "panreview"
-version = "0.3.1"
+version = "0.4.0"
 description = "Local-first multi-agent deliberation: panels of language models review documents, weigh decisions and revise manuscripts with auditable evidence."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

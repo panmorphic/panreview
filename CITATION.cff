@@ -18,8 +18,8 @@ contact:
     affiliation: Panmorphic
 repository-code: "https://github.com/panmorphic/panreview"
 license-url: "https://github.com/panmorphic/panreview/blob/main/LICENSE"
-version: "0.3.1"
-date-released: "2026-12-02"
+version: "0.4.0"
+date-released: "2026-12-27"
 keywords:
   - "deliberation"
   - "multi-agent"
