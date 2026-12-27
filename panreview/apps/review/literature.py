@@ -1,4 +1,4 @@
-"""Related work from public indexes and the web: the search terms, the search, and its record for the panel.
+"""Related work from public indexes and the web: the terms, the search, and its record.
 
 A search tells an outside service what an unpublished document is about, so it is off until
 the user turns it on in Settings, and only terms the user saw are sent. ``suggest`` asks the

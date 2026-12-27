@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The PanReview mark (spec 09): an N whose first stem is the panel's draft,
-// hatched in graphite, and whose stroke and second stem are yours, in ink.
+// The PanReview mark: a P whose stem is the panel's draft, hatched in graphite, and
+// whose bowl is yours, in ink.
 import { useId } from 'vue'
 
 const hatch = `pn-mark-hatch-${useId()}`
@@ -13,8 +13,8 @@ const hatch = `pn-mark-hatch-${useId()}`
         <rect class="draft" width="1.15" height="2.6" />
       </pattern>
     </defs>
-    <rect x="5" y="5" width="6" height="22" :fill="`url(#${hatch})`" />
-    <path class="ink" d="M5 5H11L21 18.75V5H27V27H21Z" />
+    <rect x="6" y="5" width="6" height="22" :fill="`url(#${hatch})`" />
+    <path class="ink" d="M12 5H18.5A8 8 0 0 1 18.5 21H12V15.5H18.5A2.5 2.5 0 0 0 18.5 10.5H12Z" />
   </svg>
 </template>
 
