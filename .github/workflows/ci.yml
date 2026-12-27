@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON_PREFERENCE: only-managed
+  UV_LINK_MODE: copy
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            scripts/*.py.lock
+            ui/package-lock.json
+
+      - name: Check all locks
+        run: |
+          uv lock --check
+          uv lock --check --script scripts/ui.py
+          uv lock --check --script scripts/build_package.py
+          uv lock --check --script scripts/check_install.py
+          uv lock --check --script scripts/check.py
+          uv lock --check --script scripts/check_sizes.py
+          uv lock --check --script scripts/gen_api.py
+
+      - name: Clean release build
+        run: uv run --locked scripts/build_package.py
+
+      - name: Sync development environment
+        run: uv sync --locked
+
+      - name: Repository checks
+        run: uv run --locked scripts/check.py
+
+      - name: Isolated wheel, sdist and tool installations
+        run: uv run --locked scripts/check_install.py --temp-dir "$RUNNER_TEMP"

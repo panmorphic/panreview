@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use ProtoNeo in your work, please cite it using the metadata below."
+type: software
+title: "ProtoNeo"
+abstract: >-
+  ProtoNeo is a local-first multi-agent deliberation runtime. Panels of language models review documents, weigh decision records and revise manuscripts, and tie their findings to quotes verified against the source.
+authors:
+  - family-names: Kougkas
+    given-names: Anthony
+    orcid: "https://orcid.org/0000-0003-3943-663X"
+    affiliation: Panmorphic
+  - name: Panmorphic
+    website: "https://github.com/panmorphic"
+contact:
+  - family-names: Kougkas
+    given-names: Anthony
+    orcid: "https://orcid.org/0000-0003-3943-663X"
+    affiliation: Panmorphic
+repository-code: "https://github.com/panmorphic/protoneo"
+license-url: "https://github.com/panmorphic/protoneo/blob/main/LICENSE"
+version: "0.3.1"
+date-released: "2026-12-02"
+keywords:
+  - "deliberation"
+  - "multi-agent"
+  - "llm"
+  - "peer review"
+  - "provenance"

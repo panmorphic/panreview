@@ -1,0 +1,281 @@
+/* The sidebar is the desk's index (spec 09, frame). Places are set in the
+   grotesk; each group is a small label with a rule running to the sheet. The
+   current place is a tab of the sheet itself: the same bone stock pulled out
+   onto the desk, joined to the page, with your ink tick at its edge. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  height: 100%;
+  padding: 0 0 12px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pn-space-2);
+  flex: none;
+  min-height: var(--pn-drive-h);
+  margin-bottom: -6px;
+  padding-right: 10px;
+}
+
+.brand {
+  --pn-mark-size: 24px;
+  --pn-wordmark-size: 21px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: var(--pn-radius);
+  color: var(--pn-text);
+  text-decoration: none;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.collapse {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--pn-radius);
+  background: none;
+  color: var(--pn-text-faint);
+  cursor: pointer;
+  transition:
+    background var(--pn-dur-1) var(--pn-ease),
+    color var(--pn-dur-1) var(--pn-ease);
+}
+
+.collapse:hover {
+  color: var(--pn-text);
+  background: var(--pn-desk-hover);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 6px 10px;
+  color: var(--pn-text-faint);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--pn-border-control);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+  margin-right: 10px;
+  padding: 0 10px;
+  border-radius: var(--pn-radius);
+  color: var(--pn-text-muted);
+  font: 450 var(--pn-text-sm) var(--pn-font);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--pn-dur-1) var(--pn-ease),
+    color var(--pn-dur-1) var(--pn-ease);
+}
+
+.item :deep(svg) {
+  flex: none;
+  color: var(--pn-text-faint);
+  transition: color var(--pn-dur-1) var(--pn-ease);
+}
+
+.item:hover {
+  color: var(--pn-text);
+  background: var(--pn-desk-hover);
+  text-decoration: none;
+}
+
+.item:hover :deep(svg) {
+  color: var(--pn-text);
+}
+
+.item:active {
+  background: color-mix(in oklab, var(--pn-desk-hover) 70%, var(--pn-text) 6%);
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The tab: it reaches the sheet's edge and covers its hairline there, so the
+   place you are and the page you read are one piece of paper. */
+.item.is-active {
+  margin-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: var(--pn-bg);
+  color: var(--pn-text);
+  font-weight: 600;
+  box-shadow:
+    inset 3px 0 0 var(--pn-ink),
+    -1px 0 0 var(--pn-shade-edge),
+    0 -1px 0 var(--pn-shade-edge),
+    0 1px 0 var(--pn-shade-edge),
+    -6px 4px 12px -10px var(--pn-shade-3);
+}
+
+.item.is-active :deep(svg) {
+  color: var(--pn-ink);
+}
+
+/* What waits for you here: a numeral in your ink, not a filled badge; the
+   drive bar holds the chrome's one filled ink object. */
+.badge {
+  margin-left: auto;
+  padding-right: 4px;
+  color: var(--pn-ink);
+  font: 600 16px / 1 var(--pn-font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pn-space-2);
+  padding: var(--pn-space-2) 10px 0 0;
+}
+
+/* The machine reports its own readiness, so it speaks in the stamp face. */
+.ready {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--pn-radius);
+  color: var(--pn-text-muted);
+  font: 400 11.5px / 1 var(--pn-font-mono);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ready:hover {
+  color: var(--pn-text);
+  background: var(--pn-desk-hover);
+  text-decoration: none;
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pn-text-faint);
+}
+
+.dot.is-ok {
+  background: var(--pn-ok);
+  box-shadow: 0 0 0 3px var(--pn-ok-soft);
+}
+
+.dot.is-warn {
+  background: var(--pn-warn);
+  box-shadow: 0 0 0 3px var(--pn-warn-soft);
+}
+
+.dot.is-bad {
+  background: var(--pn-danger);
+  box-shadow: 0 0 0 3px var(--pn-danger-soft);
+}
+
+@media (min-width: 901px) {
+  .rail {
+    align-items: stretch;
+    padding-left: 10px;
+  }
+
+  .rail .top,
+  .rail .foot {
+    flex-direction: column;
+  }
+
+  .rail .top {
+    justify-content: center;
+    margin-bottom: 0;
+    padding-top: var(--pn-space-2);
+  }
+
+  .rail .name,
+  .rail .heading {
+    display: none;
+  }
+
+  .rail .group + .group {
+    border-top: 1px solid var(--pn-border-control);
+    padding-top: var(--pn-space-3);
+  }
+
+  .rail .brand,
+  .rail .item,
+  .rail .ready {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .rail .item {
+    min-height: 38px;
+  }
+
+  .rail .badge {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    padding: 0;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 900px) {
+  .collapse {
+    display: none;
+  }
+
+  .side {
+    padding-right: 12px;
+  }
+
+  .top,
+  .foot {
+    padding-right: 0;
+  }
+
+  .item,
+  .item.is-active {
+    margin-right: 0;
+    border-radius: var(--pn-radius);
+  }
+}

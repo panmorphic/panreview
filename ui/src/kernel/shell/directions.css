@@ -1,0 +1,440 @@
+/* Brand round 3: the two directions proposed on /design, as token sets scoped
+   to their boards. Each board redeclares the aliases too (--pn-accent,
+   --pn-hatch, …), because an alias declared on :root resolves there. */
+
+/* A · Indelible. The copying pencil: graphite that turns to violet ink when
+   it is wetted, and cannot be erased after. Literata for the paper and for
+   you, Schibsted Grotesk for the interface and the machines, Martian Mono for
+   what the machines stamp on their work. Bone sheet, linen desk, cool lead. */
+.pn-dir--a {
+  --pn-font: 'Schibsted Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
+  --pn-font-source: 'Literata Variable', Georgia, serif;
+  --pn-font-display: 'Literata Variable', Georgia, serif;
+  --pn-font-mono: 'ProtoNeo Mono', ui-monospace, monospace;
+  --pn-desk: light-dark(oklch(0.918 0.014 78), oklch(0.155 0.01 55));
+  --pn-desk-hover: light-dark(oklch(0.89 0.016 78), oklch(0.21 0.012 58));
+  --pn-bg: light-dark(oklch(0.984 0.009 88), oklch(0.2 0.011 60));
+  --pn-surface: light-dark(oklch(0.994 0.005 88), oklch(0.225 0.011 62));
+  --pn-surface-muted: light-dark(oklch(0.958 0.009 84), oklch(0.25 0.011 62));
+  --pn-surface-raised: light-dark(oklch(1 0 0), oklch(0.27 0.011 62));
+  --pn-border: light-dark(oklch(0.9 0.01 80), oklch(0.31 0.012 62));
+  --pn-border-control: light-dark(oklch(0.8 0.012 80), oklch(0.4 0.012 65));
+  --pn-border-strong: light-dark(oklch(0.58 0.014 70), oklch(0.58 0.012 75));
+  --pn-text: light-dark(oklch(0.2 0.014 55), oklch(0.93 0.014 85));
+  --pn-text-muted: light-dark(oklch(0.42 0.014 60), oklch(0.78 0.014 80));
+  --pn-text-faint: light-dark(oklch(0.5 0.013 65), oklch(0.69 0.013 78));
+  --pn-ink: light-dark(oklch(0.45 0.18 297), oklch(0.79 0.11 300));
+  --pn-ink-deep: light-dark(oklch(0.37 0.16 295), oklch(0.87 0.075 300));
+  --pn-ink-soft: light-dark(oklch(0.95 0.028 300), oklch(0.27 0.06 300));
+  --pn-on-ink: light-dark(oklch(0.984 0.009 88), oklch(0.2 0.03 300));
+  --pn-ink-ground: light-dark(oklch(0.966 0.02 300), oklch(0.24 0.045 300));
+  --pn-ink-line: light-dark(oklch(0.8 0.07 300), oklch(0.45 0.09 300));
+  --pn-graphite: light-dark(oklch(0.53 0.012 255), oklch(0.65 0.012 255));
+  --pn-pencil-ground: light-dark(oklch(0.958 0.005 250), oklch(0.236 0.003 250));
+  --pn-pencil-line: light-dark(oklch(0.78 0.01 250), oklch(0.43 0.006 250));
+  --pn-signal: light-dark(oklch(0.5 0.17 32), oklch(0.76 0.14 32));
+  --dir-chrome: var(--pn-desk);
+  --dir-chrome-text: var(--pn-text-muted);
+}
+
+/* B · Iron gall. The ink of record: blue-black that darkens as it dries and
+   outlasts the page. Newsreader for the paper and for you, IBM Plex Sans and
+   Plex Mono for the machines. A slate desk under a cream sheet, in both themes. */
+.pn-dir--b {
+  --pn-font: 'IBM Plex Sans Variable', 'Helvetica Neue', Arial, sans-serif;
+  --pn-font-source: 'Newsreader Variable', Georgia, serif;
+  --pn-font-display: 'Newsreader Variable', Georgia, serif;
+  --pn-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --pn-desk: light-dark(oklch(0.25 0.014 250), oklch(0.13 0.01 250));
+  --pn-desk-hover: light-dark(oklch(0.31 0.016 250), oklch(0.2 0.012 250));
+  --pn-bg: light-dark(oklch(0.975 0.01 90), oklch(0.195 0.01 250));
+  --pn-surface: light-dark(oklch(0.99 0.006 90), oklch(0.22 0.01 250));
+  --pn-surface-muted: light-dark(oklch(0.952 0.01 88), oklch(0.245 0.01 250));
+  --pn-surface-raised: light-dark(oklch(1 0 0), oklch(0.265 0.01 250));
+  --pn-border: light-dark(oklch(0.9 0.01 85), oklch(0.31 0.01 250));
+  --pn-border-control: light-dark(oklch(0.8 0.01 85), oklch(0.4 0.012 250));
+  --pn-border-strong: light-dark(oklch(0.58 0.012 250), oklch(0.58 0.012 250));
+  --pn-text: light-dark(oklch(0.2 0.012 250), oklch(0.93 0.01 90));
+  --pn-text-muted: light-dark(oklch(0.42 0.012 250), oklch(0.78 0.01 90));
+  --pn-text-faint: light-dark(oklch(0.5 0.012 250), oklch(0.69 0.01 90));
+  --pn-ink: light-dark(oklch(0.38 0.075 242), oklch(0.82 0.065 232));
+  --pn-ink-deep: light-dark(oklch(0.31 0.07 242), oklch(0.89 0.05 232));
+  --pn-ink-soft: light-dark(oklch(0.95 0.018 240), oklch(0.27 0.04 240));
+  --pn-on-ink: light-dark(oklch(0.975 0.01 90), oklch(0.18 0.03 240));
+  --pn-ink-ground: light-dark(oklch(0.962 0.016 240), oklch(0.235 0.03 240));
+  --pn-ink-line: light-dark(oklch(0.78 0.05 240), oklch(0.45 0.06 240));
+  --pn-graphite: light-dark(oklch(0.55 0.01 80), oklch(0.64 0.01 80));
+  --pn-pencil-ground: light-dark(oklch(0.955 0.006 85), oklch(0.225 0.008 250));
+  --pn-pencil-line: light-dark(oklch(0.78 0.008 80), oklch(0.42 0.01 250));
+  --pn-signal: light-dark(oklch(0.5 0.17 30), oklch(0.76 0.14 30));
+  --dir-chrome: light-dark(oklch(0.25 0.014 250), oklch(0.13 0.01 250));
+  --dir-chrome-text: oklch(0.82 0.01 90);
+}
+
+/* The aliases, resolved on each board so the parts inside take its tokens. */
+.pn-dir--a,
+.pn-dir--b {
+  --pn-accent: var(--pn-ink);
+  --pn-accent-soft: var(--pn-ink-soft);
+  --pn-own-you: var(--pn-ink);
+  --pn-own-panel: var(--pn-graphite);
+  --pn-own-source: var(--pn-text);
+  --pn-pencil-text: var(--pn-text-muted);
+  --pn-focus-ring-color: var(--pn-ink);
+  --pn-focus-ring: 2px solid var(--pn-ink);
+  --pn-hatch: repeating-linear-gradient(135deg, var(--pn-graphite) 0 2px, transparent 2px 5px);
+  --pn-hatch-fine: repeating-linear-gradient(135deg, var(--pn-graphite) 0 1px, transparent 1px 3px);
+  --pn-hatch-soft: repeating-linear-gradient(135deg, var(--pn-border) 0 2px, transparent 2px 5px);
+  font-family: var(--pn-font);
+  color: var(--pn-text);
+}
+
+/* The board itself. */
+.pn-directions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pn-space-6);
+}
+
+.pn-directions .intro p {
+  margin-top: var(--pn-space-2);
+  max-width: var(--pn-measure);
+  color: var(--pn-text-muted);
+}
+
+.pn-directions .dir {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pn-space-5);
+  padding-top: var(--pn-space-5);
+  border-top: 2px solid var(--pn-text);
+}
+
+.pn-directions .dir-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--pn-space-5);
+  align-items: start;
+}
+
+.pn-directions .letter {
+  font: 600 72px / 0.8 var(--pn-font-display);
+  font-optical-sizing: auto;
+  color: var(--pn-ink);
+}
+
+.pn-directions .name {
+  font: 600 var(--pn-text-2xl) / 1.05 var(--pn-font-display);
+  letter-spacing: -0.02em;
+}
+
+.pn-directions .story {
+  margin-top: var(--pn-space-2);
+  max-width: 72ch;
+  color: var(--pn-text-muted);
+  font-size: var(--pn-text-md);
+}
+
+.pn-directions .panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: var(--pn-space-4);
+}
+
+.pn-directions .pane {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--pn-desk);
+  color: var(--pn-text);
+  box-shadow: 0 0 0 1px var(--pn-shade-edge);
+}
+
+.pn-directions .pane.light {
+  color-scheme: light;
+}
+
+.pn-directions .pane.dark {
+  color-scheme: dark;
+}
+
+.pn-directions .chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pn-space-3);
+  padding: 10px 14px;
+  background: var(--dir-chrome);
+  color: var(--dir-chrome-text);
+}
+
+.pn-directions .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  --pn-mark-size: 20px;
+  font: 500 15px / 1 var(--pn-font-display);
+}
+
+.pn-directions .brand b {
+  font-weight: 650;
+  color: var(--pn-ink);
+}
+
+.pn-directions .pn-dir--b .brand b {
+  color: oklch(0.86 0.06 232);
+}
+
+.pn-directions .drive {
+  display: flex;
+  gap: 6px;
+}
+
+.pn-directions .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.pn-directions .chip.waiting {
+  background: var(--pn-ink);
+  color: var(--pn-on-ink);
+  font-weight: 550;
+}
+
+.pn-directions .chip.waiting b {
+  font: 600 17px / 1 var(--pn-font-display);
+  font-variant-numeric: lining-nums;
+}
+
+.pn-directions .chip.machines {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 35%, transparent);
+}
+
+.pn-directions .body {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+}
+
+.pn-directions .nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 0 14px 12px;
+  font-size: 13px;
+  color: var(--pn-text-muted);
+}
+
+.pn-directions .nav span {
+  padding: 5px 8px;
+  border-radius: 6px 0 0 6px;
+}
+
+.pn-directions .nav .on {
+  background: var(--pn-bg);
+  color: var(--pn-text);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--pn-ink);
+}
+
+.pn-directions .pn-dir--b .nav {
+  background: var(--dir-chrome);
+  color: var(--dir-chrome-text);
+}
+
+.pn-directions .sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 10px 10px 34px 0;
+  padding: 18px 18px 20px;
+  border-radius: 8px;
+  background: var(--pn-bg);
+  box-shadow: var(--pn-shadow-sheet);
+}
+
+.pn-directions .kicker {
+  font: 500 11.5px / 1.2 var(--pn-font-mono);
+  color: var(--pn-text-faint);
+}
+
+.pn-directions .sheet-title {
+  margin-top: -6px;
+  font: 600 30px / 1.05 var(--pn-font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+.pn-directions .sheet .pn-decision {
+  padding: 12px 14px 12px 18px;
+}
+
+.pn-directions .sheet .pn-decision .title {
+  font-size: 17px;
+}
+
+.pn-directions .slip {
+  padding-block: 10px;
+  padding-right: 12px;
+  font-size: 13.5px;
+  color: var(--pn-text-muted);
+}
+
+.pn-directions .who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--pn-text);
+}
+
+.pn-directions .who span {
+  font: 400 11px / 1.6 var(--pn-font-mono);
+  color: var(--pn-text-faint);
+}
+
+.pn-directions .quote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 1.5px solid var(--pn-own-source);
+  font: italic 400 16px / 1.45 var(--pn-font-source);
+}
+
+.pn-directions .scheme {
+  position: absolute;
+  right: 14px;
+  bottom: 9px;
+  font: 400 11px / 1 var(--pn-font-mono);
+  color: var(--pn-text-faint);
+}
+
+/* The stamp sits on the desk, and B's desk is slate in both schemes. */
+.pn-directions .pn-dir--b .scheme {
+  color: var(--dir-chrome-text);
+}
+
+.pn-directions .foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--pn-space-6);
+  align-items: start;
+}
+
+.pn-directions .swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--pn-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--pn-text-xs);
+  color: var(--pn-text-muted);
+}
+
+.pn-directions .swatches li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 0;
+}
+
+.pn-directions .swatches li > span:last-child {
+  grid-column: 1 / -1;
+}
+
+.pn-directions .chip-l,
+.pn-directions .chip-d {
+  height: 40px;
+  box-shadow: inset 0 0 0 1px var(--pn-shade-edge);
+}
+
+.pn-directions .chip-l {
+  color-scheme: light;
+  border-radius: 4px 0 0 4px;
+}
+
+.pn-directions .chip-d {
+  color-scheme: dark;
+  border-radius: 0 4px 4px 0;
+}
+
+.pn-directions .faces {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pn-space-4);
+  margin: 0;
+}
+
+.pn-directions .faces dt {
+  font-size: var(--pn-text-xs);
+  color: var(--pn-text-faint);
+}
+
+.pn-directions .faces dt span {
+  color: var(--pn-text);
+  font-weight: 600;
+}
+
+.pn-directions .faces dd {
+  margin: 2px 0 0;
+}
+
+.pn-directions .faces .serif {
+  font: 500 var(--pn-text-xl) / 1.15 var(--pn-font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.pn-directions .faces .sans {
+  font: 400 var(--pn-text-md) / 1.5 var(--pn-font);
+}
+
+.pn-directions .faces .mono {
+  font: 400 var(--pn-text-xs) / 1.5 var(--pn-font-mono);
+  color: var(--pn-text-muted);
+}
+
+.pn-directions .verdict {
+  display: flex;
+  gap: var(--pn-space-3);
+  align-items: baseline;
+  max-width: 88ch;
+  padding: var(--pn-space-4) var(--pn-space-5);
+  border-radius: var(--pn-radius-md);
+  background: var(--pn-ink-ground);
+  box-shadow: inset 4px 0 0 var(--pn-ink);
+  color: var(--pn-text-muted);
+}
+
+.pn-directions .verdict b {
+  color: var(--pn-text);
+}
+
+@media (max-width: 720px) {
+  .pn-directions .foot {
+    grid-template-columns: 1fr;
+  }
+
+  .pn-directions .body {
+    grid-template-columns: 1fr;
+  }
+
+  .pn-directions .nav {
+    display: none;
+  }
+
+  .pn-directions .sheet {
+    margin: 10px 10px 34px;
+  }
+
+  .pn-directions .letter {
+    font-size: 48px;
+  }
+}

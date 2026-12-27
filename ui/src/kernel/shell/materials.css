@@ -1,0 +1,192 @@
+/* The three materials (spec 09, round 2: "the human drives").
+   Paper is the input: calm, verbatim, where your eyes live.
+   Pencil is the machine: provisional, hatched, always signed with where it came from.
+   Ink is you: solid, highest contrast, the only thing that decides.
+   Pencil turns to ink only when you accept it; that is the brand's one motion. */
+@layer tokens {
+  :root {
+    /* Tracing paper: the ground machine work lies on, a cool shade off the
+       warm sheet, the same lead tint as the pencil that writes on it. In the
+       dark it is near-neutral graphite: beside the umber it reads cool, where
+       any real blue would read as slate. */
+    --pn-pencil-ground: light-dark(oklch(0.958 0.005 250), oklch(0.236 0.003 250));
+    --pn-pencil-line: light-dark(oklch(0.78 0.01 250), oklch(0.43 0.006 250));
+    --pn-pencil-text: var(--pn-text-muted);
+    /* Your ground: where your controls and your words sit, washed in ink. */
+    --pn-ink-ground: light-dark(oklch(0.966 0.02 300), oklch(0.24 0.045 300));
+    --pn-ink-line: light-dark(oklch(0.8 0.07 300), oklch(0.45 0.09 300));
+    --pn-sign: 10px;
+    --pn-edge: 5px;
+    /* The drive bar's height; window-scrolled sticky parts sit under it (--pn-above). */
+    --pn-drive-h: 52px;
+  }
+
+  @media (max-width: 900px) {
+    :root {
+      --pn-drive-h: 56px;
+    }
+  }
+}
+
+@layer primitives {
+  /* Signs: the brand's three authorship glyphs, drawn from the mark. */
+  .pn-sign {
+    display: inline-block;
+    flex: none;
+    width: var(--pn-sign);
+    height: var(--pn-sign);
+    border-radius: 1.5px;
+    vertical-align: -0.05em;
+  }
+
+  .pn-sign--pencil {
+    background: var(--pn-hatch-fine);
+    box-shadow: inset 0 0 0 1px var(--pn-graphite);
+  }
+
+  .pn-sign--ink {
+    background: var(--pn-ink);
+  }
+
+  /* A sheet with its corner turned: set inline, two bare rules read as '||'.
+     Drawn on half pixels so its hairline stays one device pixel wide. */
+  .pn-sign--paper {
+    width: 9px;
+    height: 11px;
+    border-radius: 0;
+    background: var(--pn-own-source);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11'%3E%3Cpath d='M.5.5H5l3.5 3.5v6.5h-8z' fill='none' stroke='%23000'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  /* Pencil: a machine's slip. A hatched edge on tracing paper. */
+  .pn-pencil {
+    position: relative;
+    background: var(--pn-pencil-ground);
+    border-radius: var(--pn-radius-md);
+    padding-left: calc(var(--pn-edge) + var(--pn-space-4));
+  }
+
+  .pn-pencil::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--pn-edge);
+    border-radius: var(--pn-radius-md) 0 0 var(--pn-radius-md);
+    background: var(--pn-hatch);
+    transition: background-color var(--pn-dur-3) var(--pn-ease);
+  }
+
+  .pn-pencil.is-working::before {
+    background-size: 14px 14px;
+    animation: pn-march var(--pn-dur-march) linear infinite;
+  }
+
+  /* Inked: you took it. The edge fills with ink from the top. */
+  .pn-pencil.is-inked::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--pn-edge);
+    border-radius: var(--pn-radius-md) 0 0 var(--pn-radius-md);
+    background: var(--pn-ink);
+    transform-origin: top;
+    animation: pn-ink-in var(--pn-dur-3) var(--pn-ease-out) both;
+  }
+
+  .pn-pencil.is-inked {
+    background: var(--pn-surface);
+    box-shadow: inset 0 0 0 1px var(--pn-border);
+  }
+
+  /* Yours: your controls and your words. Raised, with an ink rule. */
+  .pn-yours {
+    position: relative;
+    background: var(--pn-surface-raised);
+    border-radius: var(--pn-radius-md);
+    box-shadow:
+      inset 0 0 0 1px var(--pn-border),
+      var(--pn-shadow-control);
+  }
+
+  /* A note in the margin: what the machines did, written beside your work rather
+     than boxed on it. No ground of its own; a double pencil rule sets it off, and
+     its heads are in the editor's italic (.pn-note-head). Run panels inside lose
+     their card (run.css). */
+  .pn-note {
+    --note-gutter: var(--pn-space-5);
+
+    padding-left: var(--note-gutter);
+    border-inline-start: 3px double var(--pn-pencil-line);
+  }
+
+  .pn-note-head {
+    font-family: var(--pn-font-display);
+    font-size: var(--pn-text-md);
+    font-style: italic;
+    font-weight: 460;
+    line-height: 1.25;
+    color: var(--pn-text-muted);
+  }
+
+  /* Paper: the input, a page lying on the desk. */
+  .pn-paper {
+    /* The page stays white in a dark room, so the tokens inside it read as light. */
+    color-scheme: light;
+    background: var(--pn-page-ground);
+    color: var(--pn-page-ink);
+    font-family: var(--pn-font-source);
+    box-shadow: var(--pn-shadow-page);
+  }
+
+  /* Waiting on you: an ink ring that breathes once a few seconds. */
+  .pn-waiting-ring {
+    animation: pn-wait 2.4s var(--pn-ease) infinite;
+  }
+
+  .pn-caret::after {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    background: var(--pn-graphite);
+    animation: pn-caret 1s steps(1) infinite;
+  }
+
+  @keyframes pn-march {
+    to {
+      background-position: 14px 0;
+    }
+  }
+
+  @keyframes pn-ink-in {
+    from {
+      transform: scaleY(0);
+    }
+
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  /* An outline, so the part keeps its own borders and inset rings while it calls. */
+  @keyframes pn-wait {
+    0% {
+      outline: 2px solid color-mix(in oklab, var(--pn-ink) 55%, transparent);
+      outline-offset: 0;
+    }
+
+    45%,
+    100% {
+      outline: 2px solid color-mix(in oklab, var(--pn-ink) 0%, transparent);
+      outline-offset: 6px;
+    }
+  }
+
+  @keyframes pn-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+}

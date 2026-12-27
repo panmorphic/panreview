@@ -1,0 +1,62 @@
+{
+  "name": "protoneo-ui",
+  "private": true,
+  "version": "0.3.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest",
+    "gen:api": "uv run --locked ../scripts/gen_api.py",
+    "e2e": "playwright test",
+    "api:types": "openapi-typescript",
+    "browsers": "playwright install"
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "5.3.0",
+    "@fontsource-variable/literata": "5.3.0",
+    "@fontsource-variable/newsreader": "5.3.0",
+    "@fontsource-variable/schibsted-grotesk": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@tanstack/vue-virtual": "3.13.52",
+    "@vueuse/core": "15.0.0",
+    "d3": "^7.9.0",
+    "katex": "0.19.1",
+    "lucide-vue-next": "1.0.0",
+    "markdown-it": "15.0.3",
+    "motion-v": "2.12.0",
+    "pdfjs-dist": "^5.7.284",
+    "pinia": "^3.0.4",
+    "reka-ui": "2.11.0",
+    "shiki": "4.6.0",
+    "vue": "^3.5.24",
+    "vue-router": "^4.6.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.63.0",
+    "@types/d3": "^7.4.3",
+    "@types/katex": "0.16.8",
+    "@types/markdown-it": "14.2.0",
+    "@types/node": "^24.13.6",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^10.11.1",
+    "jsdom": "^30.1.1",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.70.1",
+    "vite": "^7.2.4",
+    "vitest": "^4.1.11",
+    "vue-eslint-parser": "^10.4.1",
+    "vue-tsc": "^3.3.11"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}
