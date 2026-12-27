@@ -159,4 +159,4 @@ async def test_casting_without_lineup_is_a_conflict(
     async for c in _client(tmp_path, None):
         got = await c.get(f"{PREFIX}/programs/adaptive_venue/casting")
         assert got.status_code == 409
-        assert "lineup" in got.json()["detail"]
+        assert "no model is chosen" in got.json()["detail"]

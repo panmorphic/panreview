@@ -25,7 +25,7 @@ from apps.review.programs.store import ProgramStore
 from apps.review.reports import TEMPLATES, reports_for_role
 from apps.review.reports.author_report import WRITER_ROLE
 from apps.review.reports.reviewer_report import REVIEWER_REPORT
-from protoneo.sdk import Conflict, KernelContext, Lineup, NotFound, ValidationFailed
+from protoneo.sdk import KernelContext, Lineup, NotFound, ValidationFailed
 
 __all__ = [
     "CastingPreview",
@@ -120,7 +120,7 @@ def casting_preview(
     ctx: KernelContext, program: Program, role: str | None = None
 ) -> CastingPreview:
     """What a launch of ``program`` would run on, without creating anything."""
-    lineup = _lineup(ctx)
+    lineup = ctx.seats
     seats: list[SeatPreview] = []
     for role_spec in program.panel:
         try:
@@ -147,12 +147,6 @@ def casting_preview(
         min_model_families=program.min_model_families, warnings=warnings,
         after=_after_panel(ctx, lineup, program, role),
     )  # fmt: skip
-
-
-def _lineup(ctx: KernelContext) -> Lineup:
-    if ctx.lineup is None:
-        raise Conflict("no lineup is configured: set PROTONEO_LINEUP or start with --lineup")
-    return ctx.lineup
 
 
 def programs_router(ctx: KernelContext) -> APIRouter:

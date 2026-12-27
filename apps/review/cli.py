@@ -1,6 +1,6 @@
 """``protoneo review``: review one document on the kernel, resume a run, or rebuild outputs.
 
-    protoneo review <file> --program adaptive_venue --lineup <name> [--seed N]
+    protoneo review <file> [--model ROUTE | --lineup NAME] [--program ID] [--seed N]
     protoneo review --resume <run_id>
     protoneo review --report <run_id>
     protoneo review program import --cfp <url-or-file> --form <file> [--id ID] [--base ID]
@@ -27,12 +27,13 @@ from typing import Any
 from apps.review.batch_cli import batch_command, cohort_command
 from apps.review.compliance_cli import compliance_command
 from apps.review.form_cli import command as form_command
+from apps.review.literature import service_name, suggest
 from apps.review.manifest import manifest
 from apps.review.orchestrate import ReviewResult, finish_run, resume_run, review_file
 from apps.review.program_cli import program_main
 from apps.review.progress import Progress
 from apps.review.render import render_summary
-from protoneo.sdk import KernelContext, open_kernel
+from protoneo.sdk import KernelContext, model_arguments, open_kernel
 
 __all__ = ["ReviewCommand", "command"]
 
@@ -83,7 +84,16 @@ _SUBCOMMANDS: dict[str, Any] = {
 
 def _review_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--program", default="adaptive_venue", help="program id")
-    parser.add_argument("--lineup", default=None, help="lineup name (or PROTONEO_LINEUP)")
+    model_arguments(parser)
+    parser.add_argument(
+        "--related-work", action="store_true",
+        help="search a public index for related work; the terms, which describe your document's "
+        "topic, are printed and leave this machine",
+    )  # fmt: skip
+    parser.add_argument(
+        "--search", action="append", default=[], metavar="TERMS",
+        help="search for related work with these terms instead of suggested ones (repeatable)",
+    )  # fmt: skip
     parser.add_argument("--seed", type=int, default=0, help="run seed")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--resume", metavar="RUN_ID", help="continue an interrupted run")
@@ -92,7 +102,7 @@ def _review_options(parser: argparse.ArgumentParser) -> None:
 
 async def _main(args: argparse.Namespace) -> int:
     started = time.monotonic()
-    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup)
+    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup, model=args.model)
     progress = Progress(ctx)
     progress.start()
     _stop_on_signals()
@@ -120,7 +130,16 @@ async def _dispatch(
         return await finish_run(ctx, args.report)
     path = Path(args.file).expanduser().resolve()
     progress.say(f"ingesting {path.name}")
-    return await review_file(ctx, path, program_id=args.program, seed=args.seed)
+
+    async def terms(source_ids: list[str]) -> list[str]:
+        chosen: list[str] = args.search or await suggest(ctx, source_ids)
+        progress.say(f"searching {service_name()} for: {'; '.join(chosen)}")
+        return chosen
+
+    return await review_file(
+        ctx, path, program_id=args.program, seed=args.seed,
+        terms=terms if args.related_work or args.search else None,
+    )  # fmt: skip
 
 
 def _stop_on_signals() -> None:

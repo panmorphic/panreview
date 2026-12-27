@@ -5,6 +5,7 @@ from protoneo.core.errors import (
     Conflict,
     ContextBudgetExceeded,
     ContractViolation,
+    GatewayUnavailable,
     NotFound,
     ProtoNeoError,
     ValidationFailed,
@@ -49,6 +50,7 @@ from protoneo.probes.report_writer import strip_markers
 from protoneo.protocols.base import Protocol, Step, Stop
 from protoneo.protocols.moderated_debate import CHAIR_SCOPE
 from protoneo.protocols.state import RunState
+from protoneo.runtime.commands import model_arguments
 from protoneo.runtime.context import KernelContext, build_context, open_kernel
 from protoneo.runtime.export import Exporter, ExportResult
 from protoneo.runtime.manifest import AppManifest, UIPlugin
@@ -61,7 +63,7 @@ from protoneo.sources.anatomy import (
     unspace_numbers,
 )
 from protoneo.sources.parsers import IngestOptions
-from protoneo.sources.render import span_marker
+from protoneo.sources.render import span_marker, span_place
 from protoneo.sources.verify import (
     SpanLookup,
     event_verification,
@@ -95,6 +97,7 @@ __all__: list[str] = [
     "ExportResult",
     "Exporter",
     "FieldBinding",
+    "GatewayUnavailable",
     "GenericPolicy",
     "InferenceParams",
     "IngestOptions",
@@ -145,6 +148,7 @@ __all__: list[str] = [
     "build_context",
     "check_context_budget",
     "event_verification",
+    "model_arguments",
     "now_iso",
     "open_kernel",
     "reduce_ledger",
@@ -154,6 +158,7 @@ __all__: list[str] = [
     "render_source",
     "served_model_matches",
     "span_marker",
+    "span_place",
     "unsupported_numbers",
     "verify_citations",
     "verify_quote",

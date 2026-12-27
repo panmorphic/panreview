@@ -10,7 +10,7 @@ in the run's sources, so a reader can check each anchor without the viewer.
 from __future__ import annotations
 
 from apps.review.reports.author_report import AUTHOR_REPORT
-from protoneo.sdk import KernelContext, NotFound, Report, RunSpec, Span
+from protoneo.sdk import KernelContext, NotFound, Report, RunSpec, Span, span_place
 
 __all__ = ["MARKDOWN_MIME", "export_markdown", "load_report", "render_export"]
 
@@ -65,24 +65,10 @@ def _appendix(report: Report, spans: dict[str, Span]) -> str:
     lines = ["", "## Cited passages", ""]
     for span_id, titles in cited.items():
         span = spans.get(span_id)
-        where = f" ({_where(span)})" if span is not None and _where(span) else ""
-        lines += [f"**Span `{span_id}`**{where}, cited in {', '.join(titles)}", ""]
-        if span is None:
-            lines += ["_The span is not in the run's sources._", ""]
-        else:
-            lines += [_blockquote(span.text), ""]
+        if span is not None:
+            place = span_place(span) or f"Passage {span.seq}"
+            lines += [f"**{place}**, cited in {', '.join(titles)}", "", _blockquote(span.text), ""]
     return "\n".join(lines)
-
-
-def _where(span: Span) -> str:
-    loc = span.locator
-    parts = [" > ".join(loc.section_path)] if loc.section_path else []
-    if loc.page is not None:
-        parts.append(f"page {loc.page}")
-    if loc.file is not None:
-        lines = f":{loc.line_start}" if loc.line_start is not None else ""
-        parts.append(f"{loc.file}{lines}")
-    return ", ".join(parts)
 
 
 def _blockquote(text: str) -> str:

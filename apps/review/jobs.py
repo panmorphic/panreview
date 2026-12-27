@@ -24,6 +24,7 @@ from apps.review.intake.submissions import (
     main_first,
     new_submission_id,
 )
+from apps.review.literature import MAX_TERMS, look_up
 from apps.review.orchestrate import APP, build_spec, program_for_run
 from apps.review.programs import JobRole, Program, ReviewJob, Submission
 from apps.review.programs.store import ProgramStore
@@ -64,6 +65,9 @@ class LaunchRequest(BaseModel):
     callers (batches, the Write verify path) never do."""
     gates: list[GateId] = []
     """Where the run holds for the chair. Needs ``chair``."""
+    search_terms: list[str] = Field(default=[], max_length=MAX_TERMS)
+    """Terms to search a public index for related work with, exactly as sent. Empty searches
+    nothing. Needs literature lookup turned on in Settings."""
 
     @model_validator(mode="after")
     def _one_input(self) -> LaunchRequest:
@@ -125,10 +129,16 @@ async def launch(
     meta: dict[str, Any] = {
         **(extra_meta or {}), "role": req.role, "job_id": job_id, "submission_id": submission_id,
     }  # fmt: skip
+    related = None
+    if req.search_terms:
+        if not ctx.preferences.get().literature.enabled:
+            raise Conflict("literature lookup is off; turn it on in Settings first")
+        related = await look_up(ctx, req.search_terms, source_ids)
     title = req.title or (existing.title if existing else None)
     spec = await build_spec(
         ctx, source_ids, program=program, seed=req.seed, title=title, meta=meta,
         compliance=compliance.model_dump(mode="json"), chair=req.chair, gates=req.gates,
+        related=related,
     )  # fmt: skip
     if req.panels > 1:
         ensemble = await ctx.ensembles.create(EnsembleSpec(base=spec, k=req.panels), app=APP)

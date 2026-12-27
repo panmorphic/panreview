@@ -22,7 +22,7 @@ from apps.decision.manifest import manifest
 from apps.decision.orchestrate import DecisionResult, decide_file, finish_run, resume_run
 from apps.decision.policy import TAGS
 from apps.decision.program import parse_options
-from protoneo.sdk import KernelContext, ProtoNeoError, open_kernel
+from protoneo.sdk import KernelContext, model_arguments, open_kernel
 
 __all__ = ["DecideCommand", "command", "render_summary"]
 
@@ -40,7 +40,7 @@ class DecideCommand:
             help="an option the record considers; give two or more",
         )  # fmt: skip
         parser.add_argument("--program", default="adr", help="decision program id")
-        parser.add_argument("--lineup", default=None, help="lineup name (or PROTONEO_LINEUP)")
+        model_arguments(parser)
         parser.add_argument("--seed", type=int, default=0, help="run seed")
         group = parser.add_mutually_exclusive_group()
         group.add_argument("--resume", metavar="RUN_ID", help="continue an interrupted run")
@@ -50,11 +50,7 @@ class DecideCommand:
         if (args.file is None) == (args.resume is None and args.report is None):
             print("decide: give a file, or --resume RUN_ID, or --report RUN_ID", file=sys.stderr)
             return 2
-        try:
-            return asyncio.run(_main(args))
-        except ProtoNeoError as exc:
-            print(f"decide: {exc}", file=sys.stderr)
-            return 1
+        return asyncio.run(_main(args))
 
 
 command = DecideCommand()
@@ -63,7 +59,7 @@ command = DecideCommand()
 async def _main(args: argparse.Namespace) -> int:
     options = parse_options(args.option) if args.file else []
     started = time.monotonic()
-    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup)
+    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup, model=args.model)
     task = asyncio.current_task()
     if task is not None:
         asyncio.get_running_loop().add_signal_handler(signal.SIGINT, task.cancel)

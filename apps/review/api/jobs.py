@@ -2,6 +2,7 @@
 
     POST /jobs                 launch a review (201)
     GET  /jobs?limit=          jobs, newest first
+    POST /jobs/search-terms    terms to search for related work with, to show before a launch
     GET  /jobs/{id}            one job with its run status and reports
     POST /jobs/{id}/report     build a report of a completed run (202): the role's report
                                by default, or ``template_id``, another one the program lists
@@ -24,7 +25,7 @@ import json
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from apps.review.jobs import (
     JobStore,
@@ -33,6 +34,7 @@ from apps.review.jobs import (
     reports_expected,
 )
 from apps.review.judge import Judgment, judgments
+from apps.review.literature import service_name, suggest
 from apps.review.orchestrate import RunPrograms, program_for_run, role_reports
 from apps.review.pinned import pinned, run_lineup
 from apps.review.programs import JobRole, Program, ReviewJob
@@ -91,6 +93,16 @@ class ReportState(BaseModel):
 class BuildRequest(BaseModel):
     template_id: str | None = None
     """A report the program lists; the role's report when omitted."""
+
+
+class SearchTermsRequest(BaseModel):
+    source_ids: list[str] = Field(min_length=1)
+
+
+class SearchTerms(BaseModel):
+    service: str
+    """The public index they would be sent to."""
+    terms: list[str]
 
 
 class DecisionBrief(BaseModel):
@@ -419,6 +431,12 @@ def jobs_router(ctx: KernelContext, worker: ReportWorker) -> APIRouter:
     @router.get("/jobs")
     async def list_jobs(limit: int = Query(100, ge=1, le=1000)) -> list[JobView]:
         return await list_job_views(ctx, worker, limit)
+
+    @router.post("/jobs/search-terms")
+    async def search_terms(body: SearchTermsRequest) -> SearchTerms:
+        """Terms the lineup's model suggests for the document. Nothing is searched yet: the
+        user sees them, changes them and launches with the ones that stay."""
+        return SearchTerms(service=service_name(), terms=await suggest(ctx, body.source_ids))
 
     @router.get("/jobs/{job_id}")
     async def get_job(job_id: str) -> JobView:

@@ -51,7 +51,8 @@ NO_NUMBERS_RULE = (
 )
 
 _MARK = r"(?:s:\d+|e\d+|src_[0-9a-z]+:\d+)"
-_MARKER = rf"[\[⟦(]\s*{_MARK}(?:\s*[,;]\s*{_MARK})*\s*[\]⟧)]"
+_JOIN = r"(?:\s*[,;&]\s*(?:and\s+)?|\s+(?:and|or|vs\.?|versus|to)\s+)"
+_MARKER = rf"[\[⟦(]\s*(?:see\s+)?{_MARK}(?:{_JOIN}{_MARK})*\s*[\]⟧)]"
 _MARKERS = re.compile(rf"[ \t]*{_MARKER}(?:\s*[,;]\s*{_MARKER})*")
 _PLACEHOLDER = re.compile(r"\b(?:[Xx]{3,}|TODO|TBD|FIXME)\b|\?{2,}")
 _PANEL_LABEL = re.compile(r"\bPanelists? [A-Z]{1,2}\b")

@@ -228,6 +228,8 @@ class ModelAccess:
     def _choice(self, source: str, kind: str, route: str) -> ModelChoice:
         info = self.capabilities(route)
         agent = self.agents.get(source)
+        # An agent says nothing of its context, so what is assumed for it is not shown.
+        window = info.max_context if agent is None else None
         thinks = (
             bool(agent.state.efforts) if agent is not None
             else ModelCapability.EXTENDED_THINKING in info.capabilities
@@ -235,7 +237,7 @@ class ModelAccess:
         return ModelChoice(
             route=route, name=info.display_name or route, source=source,
             kind="agent" if kind == "agent" else "server", locality=info.locality,
-            family=info.family, context_window=info.max_context or None, thinking=thinks,
+            family=info.family, context_window=window or None, thinking=thinks,
         )  # fmt: skip
 
     def problems(self, lineup: Lineup) -> list[str]:

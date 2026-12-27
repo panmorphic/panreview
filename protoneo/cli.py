@@ -7,7 +7,8 @@ entry-point group. An entry point is either an object with ``name``,
 parser default. The kernel discovers commands through package metadata only,
 so it never imports an app by name.
 
-``protoneo serve`` (the local server), ``protoneo run`` (one spec, events printed),
+``protoneo serve`` (the local server), ``protoneo models`` (what can fill a seat),
+``protoneo run`` (one spec, events printed),
 ``protoneo openapi`` (the API document), ``protoneo data``, ``protoneo
 cassette`` (LLM cassette export and import) and ``protoneo ai-text`` (the AI-text
 estimate of a file, a stored source or stdin) are kernel built-ins. The bare
@@ -55,7 +56,13 @@ def run_command(argv: Sequence[str]) -> int | None:
     else:
         command(subparsers)
     args = parser.parse_args(list(argv))
-    return int(args.run(args))
+    from protoneo.core.errors import ProtoNeoError
+    from protoneo.runtime.commands import fail
+
+    try:
+        return int(args.run(args))
+    except ProtoNeoError as exc:
+        return fail(argv[0], exc)
 
 
 def serve_main(argv: Sequence[str]) -> int:
@@ -102,6 +109,23 @@ def run_main(argv: Sequence[str]) -> int:
         return asyncio.run(run_spec(args))
     except KeyboardInterrupt:
         return 130
+
+
+def models_main(argv: Sequence[str]) -> int:
+    """``protoneo models``: every model that can fill a seat, by where it comes from."""
+    argparse.ArgumentParser(prog="protoneo models", description=models_main.__doc__).parse_args(
+        list(argv)
+    )
+    _load_env()
+    import asyncio
+
+    from protoneo.core.errors import ProtoNeoError
+    from protoneo.runtime.commands import fail, list_models
+
+    try:
+        return asyncio.run(list_models())
+    except ProtoNeoError as exc:
+        return fail("models", exc)
 
 
 def openapi_main(argv: Sequence[str]) -> int:
@@ -284,8 +308,8 @@ def _ai_text_lines(report: Any) -> str:
 
 
 _BUILTINS = {
-    "serve": serve_main, "run": run_main, "openapi": openapi_main, "data": data_main,
-    "cassette": cassette_main, "ai-text": ai_text_main,
+    "serve": serve_main, "models": models_main, "run": run_main, "openapi": openapi_main,
+    "data": data_main, "cassette": cassette_main, "ai-text": ai_text_main,
 }  # fmt: skip
 
 

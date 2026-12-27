@@ -20,7 +20,7 @@ from pathlib import Path
 from apps.review.batch import create_batch, discover_inputs, run_batch
 from apps.review.cohort import build_cohort, render_cohort, to_csv
 from apps.review.manifest import manifest
-from protoneo.sdk import KernelContext, ProtoNeoError, open_kernel
+from protoneo.sdk import KernelContext, model_arguments, open_kernel
 
 __all__ = ["batch_command", "cohort_command"]
 
@@ -41,7 +41,7 @@ class BatchCommand:
         parser.add_argument("--seed", type=int, default=0)
         parser.add_argument("--concurrency", type=int, default=1)
         parser.add_argument("--label", default="")
-        parser.add_argument("--lineup", default=None, help="lineup name (or PROTONEO_LINEUP)")
+        model_arguments(parser)
         parser.add_argument("--csv", type=Path, help="write the cohort CSV here at the end")
 
     def run(self, args: argparse.Namespace) -> int:
@@ -59,7 +59,6 @@ class CohortCommand:
         parser.add_argument("batch_id")
         parser.add_argument("--csv", type=Path, help="write the cohort CSV here")
         parser.add_argument("--rank-by", help="ordered criterion to rank by")
-        parser.add_argument("--lineup", default=None)
 
     def run(self, args: argparse.Namespace) -> int:
         return asyncio.run(_cohort(args))
@@ -74,7 +73,7 @@ def _say(msg: str) -> None:
 
 
 async def _batch(args: argparse.Namespace) -> int:
-    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup)
+    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup, model=args.model)
     try:
         if args.resume:
             batch_id = args.resume
@@ -97,20 +96,14 @@ async def _batch(args: argparse.Namespace) -> int:
             return 130
         return await _print_cohort(ctx, batch_id, args.csv, None, failed=any(
             i.status != "completed" for i in items))  # fmt: skip
-    except ProtoNeoError as exc:
-        _say(f"batch: {exc}")
-        return 1
     finally:
         await ctx.close()
 
 
 async def _cohort(args: argparse.Namespace) -> int:
-    ctx = await open_kernel(policies={}, manifests=[manifest], lineup=args.lineup)
+    ctx = await open_kernel(policies={}, manifests=[manifest], ask_models=False)
     try:
         return await _print_cohort(ctx, args.batch_id, args.csv, args.rank_by, failed=False)
-    except ProtoNeoError as exc:
-        _say(f"cohort: {exc}")
-        return 1
     finally:
         await ctx.close()
 

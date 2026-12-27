@@ -37,6 +37,7 @@ from protoneo.llm.types import (
 __all__ = ["LiteLLMGateway", "ServedModelMismatch", "thinking_controls"]
 
 logger = logging.getLogger("protoneo.llm.gateway_litellm")
+litellm.suppress_debug_info = True  # it prints help links to stdout on its own
 
 DEFAULT_TIMEOUT_S = 600.0
 DEFAULT_ATTEMPTS = 3

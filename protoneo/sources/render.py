@@ -22,6 +22,7 @@ __all__ = [
     "render_pack",
     "resolve_span_ref",
     "span_marker",
+    "span_place",
 ]
 
 _REF_RE = re.compile(r"^(?:s(\d*):|s)?(\d+)$")
@@ -33,6 +34,17 @@ def span_marker(seq: int, source_index: int | None = None) -> str:
     """The marker for a span: ``⟦s:12⟧``, or ``⟦s2:12⟧`` for source 2 of several."""
     prefix = "s" if source_index is None else f"s{source_index}"
     return f"⟦{prefix}:{seq}⟧"
+
+
+def span_place(span: Span) -> str:
+    """Where a reader finds ``span``: its section, its page, its file and line."""
+    loc = span.locator
+    parts = [loc.section_path[-1]] if loc.section_path else []
+    if loc.page is not None:
+        parts.append(f"page {loc.page}")
+    if loc.file is not None:
+        parts.append(loc.file if loc.line_start is None else f"{loc.file}:{loc.line_start}")
+    return ", ".join(parts)
 
 
 def group_by_source(spans: Iterable[Span]) -> list[list[Span]]:
