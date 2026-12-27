@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Query
@@ -10,7 +11,6 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from apps.write.bridge import Weakness, build_task, weaknesses
-from apps.write.errors import StaleManuscript
 from apps.write.models import (
     BrowseResult,
     CreateSession,
@@ -25,11 +25,10 @@ from apps.write.models import (
     Verification,
     VerifyRequest,
     WriteEvent,
-    Writers,
 )
 from apps.write.service import WriteService
 from apps.write.verify import verify
-from apps.write.workspace import browse, file_sha256, validate_workspace
+from apps.write.workspace import browse, validate_workspace
 from protoneo.sdk import Conflict, KernelContext
 
 
@@ -41,7 +40,6 @@ class ReviewPreview(BaseModel):
     weaknesses: list[Weakness]
     source_match: bool | None
     review_source_ids: list[str]
-    active_file_sha256: str
 
 
 class PreviewRequest(BaseModel):
@@ -55,28 +53,18 @@ async def _preview(service: WriteService, body: PreviewRequest) -> ReviewPreview
     if session.origin_review_run_id and session.origin_review_run_id != body.run_id:
         raise Conflict("this session belongs to a different Review run")
     available = await weaknesses(service.ctx, body.run_id)
-    task = build_task(body.run_id, session.active_file, available, body.weakness_ids)
-    state = await service.ctx.runs.state(body.run_id)
-    source_ids = state.spec.sources
-    hashes = []
-    for source_id in source_ids:
-        source = await service.ctx.sources.get(source_id)
-        hashes.append(source.content_hash)
-    _, active_path = validate_workspace(session.workspace_path, session.active_file)
-    active_hash = await asyncio.to_thread(file_sha256, active_path)
-    source_match = active_hash in hashes if hashes else None
-    if source_match is False:
-        task += (
-            "\nThe selected local file does not byte-match any ingested Review source. "
-            "Confirm it is the corresponding editable manuscript before changing it."
-        )
+    task = build_task(session.active_file, available, body.weakness_ids)
+    source_ids = (await service.ctx.runs.state(body.run_id)).spec.sources
+    hashes = [(await service.ctx.sources.get(sid)).content_hash for sid in source_ids]
+    _, active = validate_workspace(session.workspace_path, session.active_file)
+    data = await asyncio.to_thread(active.read_bytes)
+    source_match = hashlib.sha256(data).hexdigest() in hashes if hashes else None
     return ReviewPreview(
         run_id=body.run_id, active_file=session.active_file,
         selected_weakness_ids=body.weakness_ids, task_prompt=task,
         weaknesses=[w for w in available if w.event_id in body.weakness_ids],
         source_match=source_match,
         review_source_ids=source_ids,
-        active_file_sha256=active_hash,
     )
 
 
@@ -111,14 +99,6 @@ def write_router(ctx: KernelContext, service: WriteService) -> APIRouter:
     async def list_turns(session_id: str) -> list[Turn]:
         return await service.store.turns(session_id)
 
-    @router.get("/sessions/{session_id}/writers")
-    async def list_writers(session_id: str) -> Writers:
-        """PanCode agents that may edit this session's manuscript, and the default for its turns."""
-        session = await service.store.session(session_id)
-        cwd, _ = validate_workspace(session.workspace_path, session.active_file)
-        found, default = await service.preflight.writers(cwd)
-        return Writers(writers=found, default=default)
-
     @router.get("/sessions/{session_id}/verifications")
     async def list_verifications(session_id: str) -> list[Verification]:
         return await service.store.verifications(session_id)
@@ -134,17 +114,14 @@ def write_router(ctx: KernelContext, service: WriteService) -> APIRouter:
     @router.post("/from-review", status_code=202)
     async def from_review(body: FromReview) -> Turn:
         data = await _preview(service, PreviewRequest.model_validate(body.model_dump()))
-        if data.active_file_sha256 != body.expected_file_sha256:
-            raise StaleManuscript("the selected file changed after handoff preview")
         await service.store.set_origin_review(body.session_id, body.run_id)
         return await service.submit(
-            body.session_id, data.task_prompt, body.weakness_ids,
-            expected_file_sha256=body.expected_file_sha256, writer=body.writer,
+            body.session_id, data.task_prompt, body.route, body.weakness_ids
         )
 
     @router.post("/turns", status_code=202)
     async def create_turn(body: CreateTurn) -> Turn:
-        return await service.submit(body.session_id, body.task, writer=body.writer)
+        return await service.submit(body.session_id, body.task, body.route)
 
     @router.get("/turns/{turn_id}")
     async def get_turn(turn_id: str) -> Turn:
@@ -189,7 +166,7 @@ def write_router(ctx: KernelContext, service: WriteService) -> APIRouter:
 
     @router.put("/turns/{turn_id}/verdict")
     async def set_verdict(turn_id: str, body: SetVerdict) -> Turn:
-        return await service.store.set_verdict(turn_id, body.verdict)
+        return await service.decide(turn_id, body.verdict)
 
     @router.post("/turns/{turn_id}/cancel")
     async def cancel(turn_id: str) -> Turn:

@@ -231,12 +231,26 @@ async def open_session(
     errors = asyncio.create_task(_tail(process.stderr, said))
     # History replayed by session/load is not news.
     live = False
+    streamed: dict[tuple[str, str], list[str]] = {}
+
+    def repeats(update: dict[str, Any]) -> bool:
+        """Whether a chunk only says its whole message again, as Claude's adapter ends some."""
+        kind, content = str(update.get("sessionUpdate")), update.get("content")
+        if not kind.endswith("_chunk") or not isinstance(content, dict):
+            return False
+        text = str(content.get("text") or "")
+        said = streamed.setdefault((kind, str(update.get("messageId"))), [])
+        if len(said) > 1 and text == "".join(said):
+            return True
+        said.append(text)
+        return False
 
     async def handle(method: str, params: Any, is_notification: bool) -> Any:
         body = params if isinstance(params, dict) else {}
         if method == "session/update":
-            if live:
-                on_update(body.get("update") or {})
+            update = body.get("update") or {}
+            if live and not repeats(update):
+                on_update(update)
             return None
         if method == "session/request_permission":
             chosen = on_permission(body)
@@ -260,7 +274,8 @@ async def open_session(
                 },
             })  # fmt: skip
             session = AcpSession(agent, connection, (hello or {}).get("agentCapabilities") or {})
-            await session.open(cwd, {**launch.session_meta, **(meta or {})}, resume)
+            await session.open(cwd, {**launch.setup.meta, **(meta or {})}, resume)
+            await session.choose_mode(launch.setup.modes)
         live = True
         try:
             yield session

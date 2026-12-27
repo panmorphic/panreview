@@ -89,7 +89,8 @@ class _Answer:
 
     def __init__(self, on_token: TokenCallback | None) -> None:
         self.on_token = on_token
-        self.text: list[str] = []
+        self.messages: dict[str, list[str]] = {}
+        self.window = 0
         self.tool: str | None = None
         self.stopped = asyncio.Event()
 
@@ -99,12 +100,20 @@ class _Answer:
             content = body.get("content") or {}
             text = content.get("text") if content.get("type") == "text" else None
             if text:
-                self.text.append(text)
+                self.messages.setdefault(str(body.get("messageId") or ""), []).append(text)
                 if self.on_token is not None:
                     self.on_token(text)
+        elif kind == "usage_update":
+            self.window = int(body.get("size") or 0)
         elif kind == "tool_call" and self.tool is None:
             self.tool = str(body.get("title") or body.get("kind") or "a tool")
             self.stopped.set()
+
+    @property
+    def text(self) -> str:
+        """The answer. An agent that names its messages sends its own warnings without a name."""
+        named = {k: v for k, v in self.messages.items() if k}
+        return "".join("".join(said) for said in (named or self.messages).values())
 
     def permission(self, body: dict[str, Any]) -> str | None:
         return refuse(body.get("options") or [])
@@ -137,6 +146,8 @@ class AcpGateway:
         self._sessions = asyncio.Semaphore(SESSIONS)
         self._asked: AgentState | None = None
         self._images = False
+        self._windows: dict[str, int] = {}
+        """Context size by route, as the agent reported it during a call."""
         self._asking = asyncio.Lock()
 
     def declare(self, model_info: Mapping[str, ModelInfo]) -> None:
@@ -157,7 +168,7 @@ class AcpGateway:
             try:
                 with tempfile.TemporaryDirectory(prefix="protoneo-agent-") as cwd:
                     async with open_session(
-                        self.agent, self.agent.launch(seat=True), Path(cwd),
+                        self.agent, self.agent.launch(self.agent.seat), Path(cwd),
                         on_update=lambda _: None, on_permission=lambda _: None,
                     ) as session:  # fmt: skip
                         self._asked = self._read(session)
@@ -181,6 +192,7 @@ class AcpGateway:
     def capabilities(self, model: str) -> ModelInfo:
         bare = model.removeprefix(self.agent.prefix)
         declared = self._declared.get(model)
+        window = self._windows.get(model) or (declared.max_context if declared else 0)
         named = self.state.models.get(bare)
         capabilities = {ModelCapability.STREAMING, ModelCapability.REASONING_CONTROL}
         if self._images:
@@ -188,16 +200,15 @@ class AcpGateway:
         return ModelInfo(
             model_id=model, provider=self.agent.id, family=model_family(bare),
             capabilities=capabilities,
-            max_context=(declared.max_context if declared else 0) or DEFAULT_CONTEXT,
-            display_name=named or bare, locality="cloud", tier=ModelTier.SUBSCRIPTION,
+            max_context=window or DEFAULT_CONTEXT,
+            display_name=named or bare, locality=self.agent.locality, tier=ModelTier.SUBSCRIPTION,
         )  # fmt: skip
 
     async def generate(
         self, req: LLMRequest, *, on_token: TokenCallback | None = None
     ) -> LLMResult:
         system, blocks = _split(req)
-        launch = self.agent.launch(seat=True)
-        meta = {"systemPrompt": system} if system and launch.system_prompt else {}
+        meta = {"systemPrompt": system} if system and self.agent.system_prompt else {}
         if system and not meta:
             blocks[0]["text"] = f"{system}\n\n{blocks[0]['text']}"
         effort = (req.inference.reasoning_effort or "").strip().lower()
@@ -206,17 +217,18 @@ class AcpGateway:
         async with self._sessions:
             with tempfile.TemporaryDirectory(prefix="protoneo-agent-") as cwd:
                 async with open_session(
-                    self.agent, launch, Path(cwd), meta=meta,
+                    self.agent, self.agent.launch(self.agent.seat), Path(cwd), meta=meta,
                     on_update=answer.update, on_permission=answer.permission,
                 ) as session:  # fmt: skip
-                    await session.choose_mode(self.agent.seat_modes)
                     await session.choose_model(req.model.removeprefix(self.agent.prefix))
                     await session.choose_effort("low" if effort in _OFF else effort)
                     body = await self._prompt(session, blocks, answer)
         reason = str(body.get("stopReason") or "end_turn")
         if reason not in ("end_turn", "max_tokens"):
             raise GatewayUnavailable(f"{self.agent.name} stopped without an answer: {reason}")
-        text = "".join(answer.text)
+        text = answer.text
+        if answer.window:
+            self._windows[req.model] = answer.window
         if not text.strip():
             raise ConnectionError(f"{self.agent.name} ended its turn without any text")
         return LLMResult(

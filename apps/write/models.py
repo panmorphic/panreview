@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 WriteStatus = Literal["pending", "running", "completed", "failed", "cancelled"]
 Verdict = Literal["kept", "set_aside"]
+Locality = Literal["local", "lan", "cloud"]
 
 
 class Session(BaseModel):
@@ -15,7 +16,6 @@ class Session(BaseModel):
     workspace_path: str
     active_file: str
     origin_review_run_id: str | None = None
-    agent_session_id: str | None = None
     created_at: str
     updated_at: str
 
@@ -25,14 +25,13 @@ class Turn(BaseModel):
     session_id: str
     task_prompt: str
     weakness_ids: list[str] = []
-    agent_target_id: str = ""
-    agent_model_id: str = ""
-    model_locality: str = ""
-    writer: str | None = None
-    expected_file_sha256: str | None = None
+    route: str
+    """The agent and its model, such as ``claude/sonnet``."""
+    agent: str
+    """The agent's name."""
+    model_locality: Locality
     status: WriteStatus
     agent_session_id: str | None = None
-    exit_code: int | None = None
     outcome: str | None = None
     diff_text: str = ""
     changed_files: list[str] = []
@@ -66,7 +65,8 @@ class SessionSummary(Session):
 
 
 class SetVerdict(BaseModel):
-    """Your word on a proposed edit; ``null`` takes it back."""
+    """Your word on a proposed edit. ``kept`` puts it in your files, and anything else takes a
+    kept edit out of them again."""
 
     verdict: Verdict | None
 
@@ -97,19 +97,15 @@ class CreateSession(BaseModel):
 class CreateTurn(BaseModel):
     session_id: str
     task: str = Field(min_length=1, max_length=16000)
-    # A workspace-editing PanCode agent, or "main" for PanCode's main agent;
-    # omitted uses PanWrite's writer when installed, else the main agent.
-    writer: str | None = Field(default=None, max_length=128)
+    route: str = Field(min_length=3, max_length=200)
+    """The coding agent and model that does it, such as ``claude/sonnet``."""
 
 
 class FromReview(BaseModel):
     session_id: str
     run_id: str
     weakness_ids: list[str] = Field(min_length=1, max_length=20)
-    expected_file_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    # A workspace-editing PanCode agent, or "main" for PanCode's main agent;
-    # omitted uses PanWrite's writer when installed, else the main agent.
-    writer: str | None = Field(default=None, max_length=128)
+    route: str = Field(min_length=3, max_length=200)
 
 
 class DiffView(BaseModel):
@@ -137,14 +133,3 @@ class BrowseResult(BaseModel):
 
 class VerifyRequest(BaseModel):
     program_id: Literal["self_check", "advisor_feedback"] = "self_check"
-
-
-class WriterView(BaseModel):
-    id: str
-    name: str
-    description: str
-
-
-class Writers(BaseModel):
-    writers: list[WriterView]
-    default: str

@@ -17,8 +17,8 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel
 
-from protoneo.core.errors import GatewayUnavailable
-from protoneo.llm.agents import custom_agent, known_agents
+from protoneo.core.errors import GatewayUnavailable, ValidationFailed
+from protoneo.llm.agents import Agent, custom_agent, known_agents
 from protoneo.llm.errors import sanitize_error_message
 from protoneo.llm.gateway import LLMGateway, TokenCallback
 from protoneo.llm.gateway_acp import AcpGateway, AgentState
@@ -153,7 +153,7 @@ class ModelAccess:
         agents.update({e.id: custom_agent(e) for e in preferences.agents if e.enabled})
         asked = self.agents
         self.agents = {
-            id: asked[id] if id in asked and asked[id].agent.start() == agent.start()
+            id: asked[id] if id in asked and _starts(asked[id].agent) == _starts(agent)
             else AcpGateway(agent, declared=self._declared)
             for id, agent in agents.items()
         }  # fmt: skip
@@ -204,6 +204,16 @@ class ModelAccess:
         if isinstance(source, Server):
             return await source.generate(req, on_token)
         return await source.generate(req, on_token=on_token)
+
+    def agent(self, route: str) -> tuple[Agent, str]:
+        """The coding agent of ``route`` and its model, for work that needs an agent's hands."""
+        head, _, model = route.partition("/")
+        gateway = self.agents.get(head)
+        if gateway is None or not model:
+            raise ValidationFailed(f"{route!r} is not a coding agent's model")
+        if why := gateway.agent.missing():
+            raise GatewayUnavailable(why)
+        return gateway.agent, model
 
     # What there is
 
@@ -279,6 +289,10 @@ class ModelAccess:
         if self.servers and len(down) == len(self.servers) and not _any_agent(states):
             return GatewayHealth(state="unavailable", detail=down[0], errors=down)
         return GatewayHealth()
+
+
+def _starts(agent: Agent) -> tuple[object, ...]:
+    return agent.name, agent.locality, agent.start(), dict(agent.env)
 
 
 def _any_agent(states: list[AgentState]) -> bool:

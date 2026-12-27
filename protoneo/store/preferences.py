@@ -13,6 +13,7 @@ import re
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -79,6 +80,8 @@ class AgentCommand(_Named):
     command: list[str] = Field(min_length=1, max_length=32)
     env: dict[str, str] = {}
     """Set for the agent only; ``$NAME`` as the whole value reads this process's variable."""
+    locality: Literal["local", "lan", "cloud"] = "cloud"
+    """Where its models run. Text goes to a ``cloud`` agent only after the user is told so."""
 
 
 class DocumentReading(_Strict):
