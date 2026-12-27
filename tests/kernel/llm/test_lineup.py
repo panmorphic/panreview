@@ -11,6 +11,7 @@ import yaml
 from panreview.core.errors import NotFound, ValidationFailed
 from panreview.llm.gateway_litellm import LiteLLMGateway, thinking_controls
 from panreview.llm.lineup import Lineup
+from panreview.llm.lineup_edit import save
 from panreview.llm.types import ModelCapability
 
 FAST = "alpha/fast-model"
@@ -121,6 +122,18 @@ def test_load_rejects_inconsistent_lineups(
     with pytest.raises(ValidationFailed) as caught:
         Lineup.load("fake", home=_write(tmp_path, data))
     assert needle in str(caught.value.errors)
+
+
+@pytest.mark.parametrize("name", ["../outside", "/outside", "a/b", ".hidden", "fake\n"])
+def test_a_name_never_leaves_the_lineups_folder(tmp_path: Path, name: str) -> None:
+    home = _write(tmp_path, _data())
+    (tmp_path / "outside.yaml").write_text(yaml.safe_dump(_data()))
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(ValidationFailed):
+        Lineup.load(name, home=home)
+    with pytest.raises(ValidationFailed):
+        save(home, _data() | {"name": name})
+    assert sorted(tmp_path.rglob("*")) == before
 
 
 def test_thinking_off_binding_sends_each_control_once(lineup: Lineup) -> None:

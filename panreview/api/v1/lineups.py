@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from panreview.api.v1.schemas import Page
 from panreview.core.errors import NotFound, PanReviewError, ValidationFailed
 from panreview.llm.access import ModelChoice
-from panreview.llm.lineup import Lineup
+from panreview.llm.lineup import Lineup, lineup_path
 from panreview.llm.lineup_edit import (
     RoleChoice,
     assign,
@@ -196,12 +196,11 @@ def lineups_router(ctx: KernelContext) -> APIRouter:
 
 
 def _base_data(ctx: KernelContext, name: str, base: str | None) -> dict[str, Any]:
-    folder = ctx.home / "lineups"
-    chosen = base or (name if (folder / f"{name}.yaml").is_file() else None)
+    chosen = base or (name if lineup_path(ctx.home, name).is_file() else None)
     chosen = chosen or (ctx.lineup.name if ctx.lineup is not None else None)
     if chosen is None:
         raise ValidationFailed("no lineup to start from: name a base lineup")
-    path = folder / f"{chosen}.yaml"
+    path = lineup_path(ctx.home, chosen)
     if not path.is_file():
         raise NotFound(f"no lineup file at {path}")
     data = yaml.safe_load(path.read_text(encoding="utf-8"))

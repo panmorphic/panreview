@@ -23,7 +23,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from panreview.core.errors import ValidationFailed
-from panreview.llm.lineup import CLOUD_NODE, Lineup
+from panreview.llm.lineup import CLOUD_NODE, Lineup, lineup_path
 from panreview.llm.types import ModelCapability, ModelInfo
 
 __all__ = [
@@ -36,7 +36,6 @@ __all__ = [
     "write_active",
 ]
 
-NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 THINKING_ON = {"reasoning_effort": "medium"}
 _DEFAULT_CONTEXT = 32768
 _QUICK_ROLES = (
@@ -131,8 +130,6 @@ def assign(
     info_for: Callable[[str], ModelInfo | None],
 ) -> dict[str, Any]:
     """``data`` named ``name`` with each role in ``roles`` bound to its choice."""
-    if not NAME.match(name):
-        raise ValidationFailed(f"lineup name {name!r} must be letters, digits, '.', '_' or '-'")
     out = copy.deepcopy(dict(data))
     out["name"] = name
     tree = out.setdefault("roles", {})
@@ -171,9 +168,9 @@ def save(home: Path, data: Mapping[str, Any], *, today: date | None = None) -> L
     """Validate ``data`` and write it as ``lineups/<name>.yaml``, keeping a dated ``.bak``
     of the file it replaces (``<name>.<YYYY-MM-DD>.yaml.bak``, then ``-2``, ``-3``)."""
     lineup = validate(data)
-    folder = home / "lineups"
+    path = lineup_path(home, lineup.name)
+    folder = path.parent
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{lineup.name}.yaml"
     if path.is_file():
         stamp = (today or date.today()).isoformat()
         bak, n = folder / f"{lineup.name}.{stamp}.yaml.bak", 2
@@ -205,9 +202,9 @@ def read_active(home: Path) -> str | None:
     marker = home / "lineups" / ".active"
     try:
         name = marker.read_text(encoding="utf-8").strip()
-    except OSError:
+        return name if lineup_path(home, name).is_file() else None
+    except (OSError, ValidationFailed):
         return None
-    return name if NAME.match(name) and (home / "lineups" / f"{name}.yaml").is_file() else None
 
 
 def write_active(home: Path, name: str) -> None:
