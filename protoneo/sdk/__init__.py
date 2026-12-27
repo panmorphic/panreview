@@ -32,6 +32,7 @@ from protoneo.ledger.reducer import reduce as reduce_ledger
 from protoneo.ledger.state import LedgerState
 from protoneo.ledger.types import LedgerEvent, LedgerEventDraft
 from protoneo.ledger.views import LedgerView
+from protoneo.llm.acp import open_session
 from protoneo.llm.lineup import Lineup, ModelBinding
 from protoneo.llm.model_identity import served_model_matches
 from protoneo.llm.types import ChatMessage, JsonSchemaFormat, LLMRequest, LLMResult
@@ -151,6 +152,7 @@ __all__: list[str] = [
     "model_arguments",
     "now_iso",
     "open_kernel",
+    "open_session",
     "reduce_ledger",
     "render_metrics_markdown",
     "strip_markers",

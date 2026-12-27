@@ -1,4 +1,4 @@
-"""Reingest an edited manuscript and launch a linked Review job."""
+"""Read the manuscript as an edit would leave it and launch a linked Review job."""
 
 from __future__ import annotations
 
@@ -24,9 +24,11 @@ _MAX_ARCHIVE_FILES = 500
 _MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 
 
-def _archive_latex_project(workspace: Path, target: Path, destination: Path) -> None:
-    """Keep the selected TeX file and its local project files together for reingest."""
-    members: list[tuple[Path, str]] = []
+def _archive_latex_project(
+    workspace: Path, active: str, destination: Path, edited: dict[str, str | None]
+) -> None:
+    """The project's files with ``edited`` text in place of what the workspace holds."""
+    members: dict[str, Path] = {}
     total_bytes = 0
     for root, dirs, names in os.walk(workspace):
         dirs[:] = sorted(
@@ -42,21 +44,25 @@ def _archive_latex_project(workspace: Path, target: Path, destination: Path) -> 
             ):
                 continue
             total_bytes += path.stat().st_size
-            members.append((path, path.relative_to(workspace).as_posix()))
+            members[path.relative_to(workspace).as_posix()] = path
             if len(members) > _MAX_ARCHIVE_FILES or total_bytes > _MAX_ARCHIVE_BYTES:
                 raise ValidationFailed("LaTeX project exceeds the verification archive limit")
-    if not any(path == target for path, _ in members):
+    if active not in members:
         raise ValidationFailed("selected LaTeX manuscript is not in the verification archive")
     with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
-        for path, name in members:
-            archive.write(path, name)
+        for name, path in members.items():
+            if name not in edited:
+                archive.write(path, name)
+        for name, text in edited.items():
+            if text is not None:
+                archive.writestr(name, text)
 
 
 async def verify(
     ctx: KernelContext, turn_id: str, program_id: str = "self_check"
 ) -> Verification:
     if "review" not in ctx.apps:
-        raise Conflict("ProtoNeo Review must be installed for verification")
+        raise Conflict("the Review app is needed to check an edit")
     if program_id not in ("self_check", "advisor_feedback"):
         raise ValidationFailed("verification program must be self_check or advisor_feedback")
     store = WriteStore(ctx)
@@ -73,13 +79,16 @@ async def verify(
     if any(item.turn_id == turn_id for item in await store.verifications(turn.session_id)):
         raise Conflict("this Write turn already has a verification review")
     workspace, target = validate_workspace(session.workspace_path, session.active_file)
-    if target.suffix.lower() == ".tex":
-        with TemporaryDirectory(prefix="protoneo-verify-", dir=ctx.home) as temp:
-            archive = Path(temp) / "manuscript.zip"
-            _archive_latex_project(workspace, target, archive)
-            source = await ctx.sources.ingest_file(archive)
-    else:
-        source = await ctx.sources.ingest_file(target)
+    # The edit as proposed, kept or not: a check can come before the verdict.
+    edited = {name: new for name, (_, new) in (await store.edits(turn_id)).items()}
+    with TemporaryDirectory(prefix="verify-", dir=ctx.home) as temp:
+        if target.suffix.lower() == ".tex":
+            copy = Path(temp) / "manuscript.zip"
+            _archive_latex_project(workspace, session.active_file, copy, edited)
+        else:
+            copy = Path(temp) / target.name
+            copy.write_text(edited[session.active_file] or "", encoding="utf-8", newline="")
+        source = await ctx.sources.ingest_file(copy)
     if source.status != "ready":
         raise Conflict(f"edited manuscript could not be ingested: {source.error or source.status}")
     job = await launch(ctx, LaunchRequest(

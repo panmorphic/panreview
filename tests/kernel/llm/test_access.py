@@ -44,7 +44,8 @@ async def test_a_seat_gets_the_chosen_model_no_mode_that_acts_and_no_key(
 ) -> None:
     monkeypatch.setenv("SOME_API_KEY", "sk-1")
     tokens: list[str] = []
-    result = await _agent("ok").generate(
+    agent = _agent("ok")
+    result = await agent.generate(
         _ask(inference=InferenceParams(max_tokens=100, reasoning_effort="high")),
         on_token=tokens.append,
     )
@@ -52,7 +53,8 @@ async def test_a_seat_gets_the_chosen_model_no_mode_that_acts_and_no_key(
     assert (said["model"], said["effort"], said["mode"]) == ("large", "high", "plan")
     assert said["asked"] == [{"type": "text", "text": "Be brief.\n\nJudge this."}]
     assert said["cwd"] == [] and said["key"] is False
-    assert len(tokens) == 2 and "".join(tokens) == result.content
+    assert tokens[0].startswith("Warning") and "".join(tokens[1:]) == result.content
+    assert agent.capabilities("fake/large").max_context == 64000
     assert result.model_served == "fake/large" and result.usage.total_tokens == 37
 
 
@@ -93,13 +95,18 @@ async def test_checking_an_agent_lists_its_models_or_says_why_not() -> None:
     assert "not on PATH" in ((await AcpGateway(gone).check()).detail or "")
 
 
-def test_every_known_agent_starts_a_seat_without_its_tools() -> None:
+def test_every_known_agent_starts_a_seat_without_its_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    (tmp_path / "config.toml").write_text('[mcp_servers.mail]\ncommand = "mail"\n')
     agents = known_agents()
-    assert agents["claude"].launch(seat=True).session_meta["claudeCode"]["options"]["tools"] == []
-    codex = json.loads(agents["codex"].launch(seat=True).env["CODEX_CONFIG"])
+    assert agents["claude"].seat.meta["claudeCode"]["options"]["tools"] == []
+    codex = json.loads(agents["codex"].seat.env()["CODEX_CONFIG"])
     assert codex["features"]["shell_tool"] is False and codex["web_search"] == "disabled"
-    assert "--available-tools=" in agents["copilot"].launch(seat=True).argv
-    assert "--sandbox" in agents["antigravity"].launch(seat=True).argv
+    assert codex["mcp_servers"] == {"mail": {"enabled": False}}
+    assert "--available-tools=" in agents["copilot"].seat.args
+    assert "--sandbox" in agents["antigravity"].start()
 
 
 @pytest.fixture

@@ -1,24 +1,22 @@
-"""Workspace validation and manuscript diff capture."""
+"""The author's folder, the draft an agent works on, and moving an edit between them."""
 
 from __future__ import annotations
 
 import difflib
-import hashlib
 import os
+import shutil
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from apps.write.models import BrowseEntry, BrowseResult
-from protoneo.sdk import ValidationFailed
+from protoneo.sdk import Conflict, ValidationFailed
 
 _MANUSCRIPT_SUFFIXES = {".md", ".markdown", ".qmd", ".tex", ".bib", ".txt", ".rst", ".typ"}
 _TEXT_SUFFIXES = _MANUSCRIPT_SUFFIXES | {".json", ".yaml", ".yml"}
-# PanWrite keeps its project records in .planning; legacy WTF-P projects used .wtfp.
-_PROJECT_DIRS = {".planning", ".wtfp"}
-_SKIP_DIRS = {".git", ".venv", "node_modules", "build", "dist", ".next", "__pycache__"}
+_SKIP_DIRS = {"node_modules", "build", "dist", "__pycache__"}
 _MAX_FILES = 2000
 _MAX_BYTES = 32 * 1024 * 1024
 _MAX_FILE_BYTES = 8 * 1024 * 1024
-_MAX_DIFF_BYTES = 12 * 1024 * 1024
 
 
 def allowed_roots() -> list[Path]:
@@ -89,19 +87,12 @@ def validate_workspace(workspace_path: str, active_file: str) -> tuple[Path, Pat
     return cwd, target
 
 
-def file_sha256(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
 def snapshot(cwd: Path) -> dict[str, str]:
-    """Bounded text snapshot so diffs show only this turn, including preexisting edits."""
+    """The text files under ``cwd`` by relative path, within bounds a diff can hold."""
     files: dict[str, str] = {}
     total = 0
     for root, dirs, names in os.walk(cwd):
-        dirs[:] = sorted(
-            d for d in dirs if d not in _SKIP_DIRS and (not d.startswith(".") or d in _PROJECT_DIRS)
-        )
+        dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS and not d.startswith("."))
         for name in sorted(names):
             path = Path(root) / name
             if path.suffix.lower() not in _TEXT_SUFFIXES or path.is_symlink():
@@ -124,25 +115,86 @@ def snapshot(cwd: Path) -> dict[str, str]:
     return files
 
 
-def diff(before: dict[str, str], after: dict[str, str]) -> str:
-    parts: list[str] = []
-    total = 0
-    for path in sorted(before.keys() | after.keys()):
-        old, new = before.get(path, ""), after.get(path, "")
-        if old == new:
+Edits = dict[str, tuple[str | None, str | None]]
+"""A changed file by relative path: its text before and after, None where it does not exist."""
+
+
+def fill(draft: Path, files: dict[str, str]) -> None:
+    """Make ``draft`` hold exactly ``files``, for its owner only."""
+    shutil.rmtree(draft, ignore_errors=True)
+    draft.mkdir(parents=True, mode=0o700)
+    for name, text in files.items():
+        path = draft / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="")
+
+
+def edits_between(before: dict[str, str], after: dict[str, str]) -> Edits:
+    names = sorted(before.keys() | after.keys())
+    return {n: (before.get(n), after.get(n)) for n in names if before.get(n) != after.get(n)}
+
+
+def diff(edits: Edits) -> str:
+    lines: list[str] = []
+    for name, (old, new) in edits.items():
+        lines += difflib.unified_diff(
+            (old or "").splitlines(keepends=True), (new or "").splitlines(keepends=True),
+            fromfile=f"a/{name}", tofile=f"b/{name}",
+        )  # fmt: skip
+    return "".join(lines)
+
+
+def merge(old: str, new: str, now: str) -> str | None:
+    """``now`` with the change from ``old`` to ``new``, or None when a line it touches, or one
+    next to it, reads differently in ``now``."""
+    if now == old:
+        return new
+    was, will, out = (text.splitlines(keepends=True) for text in (old, new, now))
+    kept = SequenceMatcher(None, was, out, autojunk=False).get_matching_blocks()
+    shift = 0
+    for tag, i1, i2, j1, j2 in SequenceMatcher(None, was, will, autojunk=False).get_opcodes():
+        if tag == "equal":
             continue
-        for line in difflib.unified_diff(
-            old.splitlines(keepends=True), new.splitlines(keepends=True),
-            fromfile=f"a/{path}", tofile=f"b/{path}",
-        ):
-            total += len(line.encode("utf-8"))
-            if total > _MAX_DIFF_BYTES:
-                raise ValidationFailed("manuscript diff exceeds the 12 MB limit")
-            parts.append(line)
-    return "".join(parts)
+        first, last = max(0, i1 - 1), min(len(was), i2 + 1)
+        block = next((m for m in kept if m.a <= first and last <= m.a + m.size), None)
+        if block is None:
+            return None
+        at = block.b - block.a + i1 + shift
+        out[at : at + i2 - i1] = will[j1:j2]
+        shift += (j2 - j1) - (i2 - i1)
+    return "".join(out)
 
 
-def changed_files(before: dict[str, str], after: dict[str, str]) -> list[str]:
-    return sorted(
-        path for path in before.keys() | after.keys() if before.get(path) != after.get(path)
-    )
+def apply_edits(cwd: Path, edits: Edits, *, undo: bool = False) -> None:
+    """Make the edits in ``cwd``, or take them back. All of them or, with a ``Conflict``, none."""
+    ready: list[tuple[Path, str | None]] = []
+    for name, (before, after) in edits.items():
+        old, new = (after, before) if undo else (before, after)
+        path = cwd / name
+        if not path.resolve().is_relative_to(cwd):
+            raise ValidationFailed(f"{name} leads out of the manuscript's folder")
+        now = path.read_bytes().decode("utf-8") if path.is_file() else None
+        if now == new:
+            continue
+        if now is None or old is None or new is None:
+            if now != old:
+                raise Conflict(_MOVED_ON.format(name))
+            ready.append((path, new))
+            continue
+        merged = merge(old, new, now)
+        if merged is None:
+            raise Conflict(_MOVED_ON.format(name))
+        ready.append((path, merged))
+    for path, text in ready:
+        if text is None:
+            path.unlink()
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        beside = path.with_name(f".{path.name}.new")
+        beside.write_text(text, encoding="utf-8", newline="")
+        if path.exists():
+            shutil.copymode(path, beside)
+        beside.replace(path)
+
+
+_MOVED_ON = "{} has changed in the lines this edit touches, so nothing was changed. Ask again."

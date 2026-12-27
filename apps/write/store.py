@@ -8,6 +8,7 @@ import uuid
 from typing import Any
 
 from apps.write.models import (
+    Locality,
     Session,
     SessionSummary,
     Turn,
@@ -17,10 +18,24 @@ from apps.write.models import (
     WriteEvent,
     WriteStatus,
 )
-from apps.write.preflight import AgentSelection
+from apps.write.workspace import Edits, diff
 from protoneo.sdk import Conflict, KernelContext, NotFound, now_iso
 
 LIVE = ("pending", "running")
+
+
+def _edits(row: Any) -> Edits:
+    return {name: (old, new) for name, (old, new) in json.loads(row["edits"]).items()}
+
+
+def _turn(row: Any) -> Turn:
+    data = dict(row)
+    edits = _edits(data)
+    del data["edits"], data["changed"]
+    return Turn.model_validate({
+        **data, "weakness_ids": json.loads(data["weakness_ids"]),
+        "changed_files": list(edits), "diff_text": diff(edits),
+    })
 
 
 def new_id(prefix: str) -> str:
@@ -42,9 +57,9 @@ class WriteStore:
         )
         async with self.ctx.store.tx() as tx:
             await self.tables.execute(
-                tx, "INSERT INTO app_write_sessions VALUES (?,?,?,?,?,?,?)",
+                tx, "INSERT INTO app_write_sessions VALUES (?,?,?,?,?,?)",
                 (session.session_id, session.workspace_path, session.active_file,
-                 session.origin_review_run_id, None, now, now),
+                 session.origin_review_run_id, now, now),
             )
         return session
 
@@ -66,7 +81,7 @@ class WriteStore:
         """The newest sessions with where their turns stand, in two reads."""
         sessions = await self.sessions(limit)
         rows = await self.tables.fetchall(
-            "SELECT turn_id,session_id,status,changed_files,verdict,error,created_at,completed_at "
+            "SELECT turn_id,session_id,status,changed,verdict,error,created_at,completed_at "
             "FROM app_write_turns WHERE session_id IN (SELECT session_id FROM "
             "app_write_sessions ORDER BY created_at DESC LIMIT ?) ORDER BY created_at, turn_id",
             (limit,),
@@ -75,7 +90,7 @@ class WriteStore:
         for row in rows:
             briefs.setdefault(row["session_id"], []).append(TurnBrief(
                 turn_id=row["turn_id"], status=row["status"],
-                changed=len(json.loads(row["changed_files"])), verdict=row["verdict"],
+                changed=row["changed"], verdict=row["verdict"],
                 error=row["error"], created_at=row["created_at"],
                 completed_at=row["completed_at"],
             ))
@@ -91,12 +106,22 @@ class WriteStore:
             ))
         return out
 
-    async def set_agent_session(self, session_id: str, agent_id: str) -> None:
+    async def set_agent_session(self, turn_id: str, agent_session_id: str) -> None:
+        """Recorded as the agent opens it, so a stopped turn can still be continued."""
         async with self.ctx.store.tx() as tx:
             await self.tables.execute(
-                tx, "UPDATE app_write_sessions SET agent_session_id = ?, updated_at = ? "
-                "WHERE session_id = ?", (agent_id, now_iso(), session_id),
+                tx, "UPDATE app_write_turns SET agent_session_id = ? WHERE turn_id = ?",
+                (agent_session_id, turn_id),
             )
+
+    async def last_agent_session(self, session_id: str, agent: str) -> str | None:
+        """The agent's own session behind this one, which its next turn continues."""
+        row = await self.tables.fetchone(
+            "SELECT agent_session_id FROM app_write_turns WHERE session_id = ? AND agent = ? "
+            "AND agent_session_id IS NOT NULL ORDER BY created_at DESC LIMIT 1",
+            (session_id, agent),
+        )
+        return str(row["agent_session_id"]) if row is not None else None
 
     async def set_origin_review(self, session_id: str, run_id: str) -> None:
         async with self.ctx.store.tx() as tx:
@@ -109,75 +134,66 @@ class WriteStore:
             raise Conflict("this session belongs to a different Review run")
 
     async def create_turn(
-        self, session_id: str, task_prompt: str, weakness_ids: list[str],
-        selection: AgentSelection, expected_file_sha256: str | None,
-    ) -> Turn:
+        self, session_id: str, task_prompt: str, weakness_ids: list[str], *,
+        route: str, agent: str, locality: Locality,
+    ) -> Turn:  # fmt: skip
         turn = Turn(
             turn_id=new_id("wt"), session_id=session_id, task_prompt=task_prompt,
             weakness_ids=weakness_ids, status="pending", created_at=now_iso(),
-            agent_target_id=selection.target_id, agent_model_id=selection.model_id,
-            model_locality=selection.locality, writer=selection.writer,
-            expected_file_sha256=expected_file_sha256,
-        )
+            route=route, agent=agent, model_locality=locality,
+        )  # fmt: skip
         try:
             async with self.ctx.store.tx() as tx:
                 await self.tables.execute(
-                    tx, "INSERT INTO app_write_turns "
-                    "(turn_id,session_id,task_prompt,weakness_ids,status,created_at,"
-                    "agent_target_id,agent_model_id,model_locality,writer,expected_file_sha256) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    tx, "INSERT INTO app_write_turns (turn_id,session_id,task_prompt,"
+                    "weakness_ids,status,created_at,route,agent,model_locality) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)",
                     (turn.turn_id, session_id, task_prompt, json.dumps(weakness_ids),
-                     "pending", turn.created_at, selection.target_id,
-                     selection.model_id, selection.locality, selection.writer,
-                     expected_file_sha256),
-                )
+                     "pending", turn.created_at, route, agent, locality),
+                )  # fmt: skip
         except sqlite3.IntegrityError as exc:
-            raise Conflict("a Write turn is already active in this session") from exc
+            raise Conflict("a turn is already at work in this session") from exc
         return turn
 
-    async def turn(self, turn_id: str) -> Turn:
+    async def _row(self, turn_id: str) -> Any:
         row = await self.tables.fetchone(
             "SELECT * FROM app_write_turns WHERE turn_id = ?", (turn_id,)
         )
         if row is None:
             raise NotFound(f"no write turn {turn_id!r}")
-        data = dict(row)
-        data["weakness_ids"] = json.loads(data["weakness_ids"])
-        data["changed_files"] = json.loads(data["changed_files"])
-        return Turn.model_validate(data)
+        return row
+
+    async def turn(self, turn_id: str) -> Turn:
+        return _turn(await self._row(turn_id))
+
+    async def edits(self, turn_id: str) -> Edits:
+        return _edits(await self._row(turn_id))
 
     async def turns(self, session_id: str) -> list[Turn]:
         await self.session(session_id)
         rows = await self.tables.fetchall(
-            "SELECT turn_id FROM app_write_turns WHERE session_id = ? "
-            "ORDER BY created_at DESC", (session_id,)
+            "SELECT * FROM app_write_turns WHERE session_id = ? ORDER BY created_at DESC",
+            (session_id,),
         )
-        return [await self.turn(row["turn_id"]) for row in rows]
+        return [_turn(row) for row in rows]
 
     async def update_turn(
-        self, turn_id: str, status: WriteStatus, *, exit_code: int | None = None,
-        outcome: str | None = None, agent_session_id: str | None = None,
-        diff_text: str = "", changed_files: list[str] | None = None,
-        error: str | None = None,
-    ) -> bool:
-        completed = now_iso() if status in ("completed", "failed", "cancelled") else None
+        self, turn_id: str, status: WriteStatus, *, outcome: str | None = None,
+        edits: Edits | None = None, error: str | None = None,
+    ) -> bool:  # fmt: skip
+        """Move an unsettled turn on. False when it was settled already."""
+        completed = None if status in LIVE else now_iso()
         async with self.ctx.store.tx() as tx:
             changed = await self.tables.execute(
-                tx, "UPDATE app_write_turns SET status=?,exit_code=?,outcome=?,"
-                "agent_session_id=?,diff_text=?,changed_files=?,error=?,completed_at=? "
+                tx, "UPDATE app_write_turns SET status=?,outcome=?,edits=?,changed=?,error=?,"
+                "completed_at=? "
                 "WHERE turn_id=? AND status IN ('pending','running')",
-                (status, exit_code, outcome, agent_session_id, diff_text,
-                 json.dumps(changed_files or []), error, completed, turn_id),
-            )
+                (status, outcome, json.dumps(edits or {}, ensure_ascii=False),
+                 len(edits or {}), error, completed, turn_id),
+            )  # fmt: skip
         return changed == 1
 
     async def set_verdict(self, turn_id: str, verdict: Verdict | None) -> Turn:
-        """Keep or set aside the edit a settled turn proposed; ``None`` takes it back."""
-        turn = await self.turn(turn_id)
-        if turn.status in LIVE:
-            raise Conflict("the writer is still on this turn")
-        if not turn.changed_files:
-            raise Conflict("this turn changed no file, so there is no edit to keep or set aside")
         async with self.ctx.store.tx() as tx:
             await self.tables.execute(
                 tx, "UPDATE app_write_turns SET verdict=?, verdict_at=? WHERE turn_id=?",
@@ -192,14 +208,6 @@ class WriteStore:
                 (turn_id, json.dumps(body, ensure_ascii=False), now_iso()),
             )
 
-    async def set_process_pid(self, turn_id: str, pid: int) -> bool:
-        async with self.ctx.store.tx() as tx:
-            changed = await self.tables.execute(
-                tx, "UPDATE app_write_turns SET process_pid=? WHERE turn_id=? "
-                "AND status IN ('pending','running')", (pid, turn_id),
-            )
-        return changed == 1
-
     async def events(self, turn_id: str, after: int = 0) -> list[WriteEvent]:
         rows = await self.tables.fetchall(
             "SELECT * FROM app_write_events WHERE turn_id=? AND event_id>? "
@@ -210,31 +218,16 @@ class WriteStore:
             body=json.loads(row["body"]), created_at=row["created_at"],
         ) for row in rows]
 
-    async def recover(self) -> list[tuple[str, str]]:
-        """Each unfinished turn and its workspace, which together name its processes' marker."""
+    async def fail_interrupted(self) -> None:
+        """Settle the turns a stopped server left open. Their agents ended with it."""
         rows = await self.tables.fetchall(
-            "SELECT t.turn_id,s.workspace_path FROM app_write_turns t "
-            "JOIN app_write_sessions s ON s.session_id=t.session_id "
-            "WHERE t.status IN ('pending','running')"
+            "SELECT turn_id FROM app_write_turns WHERE status IN ('pending','running')"
         )
-        return [(str(row["turn_id"]), str(row["workspace_path"])) for row in rows]
-
-    async def fail_interrupted(self, turn_id: str) -> bool:
-        async with self.ctx.store.tx() as tx:
-            changed = await self.tables.execute(
-                tx, "UPDATE app_write_turns SET status='failed',outcome='interrupted',"
-                "error='server restarted during this turn',completed_at=? "
-                "WHERE turn_id=? AND status IN ('pending','running')",
-                (now_iso(), turn_id),
+        for row in rows:
+            await self.update_turn(
+                row["turn_id"], "failed", error="the server stopped during this turn"
             )
-            if changed:
-                await self.tables.execute(
-                    tx, "INSERT INTO app_write_events (turn_id,body,created_at) VALUES (?,?,?)",
-                    (turn_id, json.dumps({
-                        "type": "write_status", "status": "failed", "outcome": "interrupted",
-                    }), now_iso()),
-                )
-        return changed == 1
+            await self.event(row["turn_id"], {"type": "write_status", "status": "failed"})
 
     async def add_verification(
         self, session_id: str, turn_id: str, source_id: str,
