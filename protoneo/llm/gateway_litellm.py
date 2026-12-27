@@ -1,11 +1,9 @@
 """The LiteLLM adapter for the gateway contract (architecture section 13).
 
 ``LiteLLMGateway`` talks to one OpenAI-compatible endpoint, normally a LiteLLM
-proxy whose model names are ``node/model`` routes. It calls
-``litellm.acompletion`` directly instead of going through the legacy
-``LLMClient`` so that it needs no settings file. It keeps the legacy client's
-behaviors: retries on transient errors, served-model integrity (rule 11),
-thinking-tag stripping and the ``reasoning_effort`` control LM Studio honors.
+proxy whose model names are ``node/model`` routes. It retries transient errors,
+checks the served model (rule 11), strips thinking tags and sends the
+``reasoning_effort`` control LM Studio honors.
 """
 
 from __future__ import annotations
@@ -13,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
@@ -25,7 +24,6 @@ from protoneo.llm import gateway_discovery
 from protoneo.llm.errors import sanitize_error_message
 from protoneo.llm.gateway import TokenCallback
 from protoneo.llm.model_identity import model_family, served_model_matches
-from protoneo.llm.structured import strip_thinking_output
 from protoneo.llm.types import (
     ChatMessage,
     LLMRequest,
@@ -44,6 +42,7 @@ DEFAULT_TIMEOUT_S = 600.0
 DEFAULT_ATTEMPTS = 3
 DEFAULT_RETRY_DELAY_S = 2.0
 _THINKING_OFF = frozenset({"", "none", "off"})
+_THINKING = re.compile(r"<(think|thinking)\b[^>]*>[\s\S]*?(?:</\1>|$)", re.IGNORECASE)
 _RETRYABLE = (
     llm_errors.RateLimitError,
     llm_errors.ServiceUnavailableError,
@@ -58,6 +57,11 @@ _RETRYABLE = (
 
 class ServedModelMismatch(ValueError):
     """The endpoint answered with a model other than the one requested (rule 11)."""
+
+
+def strip_thinking_output(content: str) -> str:
+    """The text without visible thinking blocks, one that was cut off included."""
+    return _THINKING.sub("", content).strip()
 
 
 def thinking_controls(inference: InferenceParams) -> dict[str, Any]:
@@ -223,16 +227,13 @@ class LiteLLMGateway:
         self.attempts = attempts
         self.retry_delay_s = retry_delay_s
 
-    @classmethod
-    def for_openai_compatible(
-        cls,
-        base_url: str,
-        api_key: str | None,
-        *,
-        model_info: Mapping[str, ModelInfo] | None = None,
-        **options: Any,
-    ) -> LiteLLMGateway:
-        return cls(base_url, api_key, model_info=model_info, **options)
+    @property
+    def has_key(self) -> bool:
+        return self._api_key != "none"
+
+    def same_endpoint(self, other: LiteLLMGateway) -> bool:
+        """Whether both talk to one server with one key."""
+        return (self.api_base, self._api_key) == (other.api_base, other._api_key)
 
     # Capabilities
 
@@ -273,12 +274,6 @@ class LiteLLMGateway:
             locality="cloud",
             tier=ModelTier.CLOUD_API,
         )
-
-    def record_capabilities(self, model: str, **flags: bool) -> ModelInfo:
-        """Record measured support for ``tool_calling``, ``json_schema`` or ``vision``."""
-        info = gateway_discovery.with_flags(self.capabilities(model), flags)
-        self._models[model] = info
-        return info
 
     # Generation
 

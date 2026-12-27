@@ -3,8 +3,7 @@
 Binds loopback by default. A non-loopback address needs ``--allow-remote``.
 One ``KernelContext`` is built on the server's event loop, apps are
 discovered from ``--app``, ``PROTONEO_APPS`` or the ``protoneo.apps``
-entry points (v2 and legacy manifests alike), and the access URL with the
-token is printed once.
+entry points, and the access URL with the token is printed once.
 """
 
 from __future__ import annotations
@@ -26,8 +25,6 @@ from protoneo.core.errors import ProtoNeoError
 if TYPE_CHECKING:
     import uvicorn
 
-    from protoneo.llm.gateway_claude_sdk import ClaudeSdkGateway
-    from protoneo.runtime.context import KernelContext
 
 __all__ = ["add_serve_arguments", "discover_manifests", "is_loopback", "serve"]
 
@@ -168,44 +165,28 @@ def _server(config: uvicorn.Config) -> uvicorn.Server:
     return Server(config)
 
 
-async def _ask_logins(ctx: KernelContext) -> None:
-    """Ask the Claude CLI for its login, and for its models when logged in, as the server
-    starts. The CLI takes a moment to answer; asked here, the first page finds the
-    answer waiting instead of waiting for it.
-    """
-
-    async def ask(cli: ClaudeSdkGateway) -> None:
-        if (await cli.status()).logged_in:
-            await cli.models()
-
-    await asyncio.gather(ask(ctx.claude_sdk), return_exceptions=True)
-
-
 async def _serve(args: argparse.Namespace) -> None:
     import uvicorn
 
     from protoneo.api.auth import load_or_create_token
-    from protoneo.api.factory import create_app, split_manifests
+    from protoneo.api.factory import create_app
     from protoneo.runtime.context import build_context
     from protoneo.store.paths import protoneo_home
 
     home = protoneo_home()
     manifests = discover_manifests(args.app)
-    v2, _ = split_manifests(manifests)
     # Served runs capture their LLM cassette unless PROTONEO_LLM_CACHE says otherwise (rule 14).
     ctx = await build_context(
-        home, None, manifests=v2, lineup=args.lineup, degraded_ok=True,
+        home, None, manifests=manifests, lineup=args.lineup, degraded_ok=True,
         default_llm_cache="capture",
     )  # fmt: skip
-    asking = asyncio.create_task(_ask_logins(ctx))
     try:
         token = load_or_create_token(home)
-        app = create_app(ctx, manifests, token=token)
+        app = create_app(ctx, manifests, token=token, ui=True)
         shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
         shown = f"[{shown}]" if ":" in shown else shown
         print(f"ProtoNeo: http://{shown}:{args.port}/?token={token}", flush=True)
         config = uvicorn.Config(app, host=args.host, port=args.port, lifespan="on")
         await _server(config).serve()
     finally:
-        asking.cancel()
         await ctx.close()

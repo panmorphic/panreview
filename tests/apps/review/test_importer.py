@@ -158,7 +158,7 @@ async def kernel(
     ctx = await build_context(
         lineup_home, llm, manifests=[ReviewApp().manifest()], lineup="synthetic"
     )
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(

@@ -1,21 +1,18 @@
 """Parsers: files and text to segments.
 
-PDF, DOCX, PPTX and HTML go through Docling with the pipeline options the
-legacy parser builds (``protoneo.knowledge.parser``), always without a VLM:
-figures are described afterwards through the gateway (``protoneo.sources.vision``,
-D-29). The converted DoclingDocument is segmented item by item so spans keep page
-and bbox provenance. Markdown and plain text are segmented directly. LaTeX
-sources (a ``.tex`` file, or a ``.zip`` that holds a LaTeX main file) go
-through ``protoneo.sources.latex`` and get ``(file, line)`` locators.
+PDF, DOCX, PPTX and HTML go through Docling, always without a VLM: figures are
+described afterwards through the gateway (``protoneo.sources.vision``, D-29).
+The converted DoclingDocument is segmented item by item so spans keep page and
+bbox provenance. Markdown and plain text are segmented directly. LaTeX sources
+(a ``.tex`` file, or a ``.zip`` that holds a LaTeX main file) go through
+``protoneo.sources.latex`` and get ``(file, line)`` locators.
 
 ``parse`` is a plain top-level function over picklable values so it can run
-in a worker process. The import of the legacy parser module is allowed by an
-import-linter ``ignore_imports`` entry until S6.04 relocates those helpers.
+in a worker process.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -79,7 +76,7 @@ class IngestOptions(BaseModel):
 
     ``fast`` skips figure description. ``vlm`` is what ``vision_options`` returns
     (``route``, ``prompt_version``, ``inference``); without it figures are not
-    described. ``docling`` overrides pipeline options (``do_ocr``, ``table_mode``, ...).
+    described. ``docling`` sets Docling pipeline options such as ``do_ocr``.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -157,20 +154,28 @@ def parser_identity(fmt: SourceFormat) -> tuple[str, str]:
 
 
 def _read_text(path: str) -> str:
-    from protoneo.knowledge.parser import read_text
+    """The file's text, read as UTF-8 or else in the encoding its bytes suggest."""
+    from charset_normalizer import from_bytes
 
-    return read_text(path)
+    data = Path(path).read_bytes()
+    try:
+        return data.decode()
+    except UnicodeDecodeError:
+        guess = from_bytes(data).best()
+        return str(guess) if guess else data.decode(errors="replace")
 
 
 def _convert_docling(path: str, options: IngestOptions) -> Any:
-    """Run Docling with the legacy pipeline options and no VLM. Returns the document."""
+    """Run Docling with page images on, which crops need, and no VLM."""
     from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
     from docling.document_converter import DocumentConverter, PdfFormatOption
 
-    from protoneo.knowledge import parser as legacy
-
-    build: Callable[..., Any] = legacy._build_docling_pipeline_options
-    pipeline = build(None, dict(options.docling or {}))
+    chosen = {
+        "images_scale": 2.0, "generate_page_images": True, "generate_picture_images": True,
+        "do_ocr": False, **(options.docling or {}),
+    }  # fmt: skip
+    pipeline = PdfPipelineOptions(**chosen)
     converter = DocumentConverter(
         format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline)}
     )

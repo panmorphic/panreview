@@ -586,7 +586,7 @@ async def test_reader_exchanges_replay_offline_from_a_cassette(
 
 
 async def _ask_offline(ctx: KernelContext, question: str) -> list[dict[str, Any]]:
-    app = create_app(ctx, [], legacy=False, cors_origins=[])
+    app = create_app(ctx, [], cors_origins=[])
     async with app.router.lifespan_context(app):
         headers = {"Authorization": f"Bearer {app.state.token}"}
         transport = httpx.ASGITransport(app=app)

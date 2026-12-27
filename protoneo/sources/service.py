@@ -83,14 +83,17 @@ class SourceService:
         parse_fn: ParseFn | None = None,
         describe: Describer | None = None,
         on_event: EventCallback | None = None,
+        reading: Callable[[], dict[str, bool] | None] | None = None,
         workspace_id: str = "ws_local",
     ) -> None:
+        """``reading`` gives the Docling options chosen in Settings, asked at each ingest."""
         self._store = store
         self._aids = SourceAidsService(store)
         self._ai_text = AiTextService(store)
         self._parse_fn = parse_fn
         self._describe = describe
         self._on_event = on_event
+        self._reading = reading or (lambda: None)
         self._workspace_id = workspace_id
         self._pool: ProcessPoolExecutor | None = None
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
@@ -136,6 +139,8 @@ class SourceService:
         if fmt not in DOCLING_FORMATS:
             # Only Docling cuts crops, so vision settings must not split this source's identity.
             opts = opts.model_copy(update={"vlm": None})
+        elif opts.docling is None:
+            opts = opts.model_copy(update={"docling": self._reading()})
         return data, ParseRequest(fmt=fmt, filename=path.name, options=opts, path=str(path))
 
     async def ingest_text(

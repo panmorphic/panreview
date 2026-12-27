@@ -62,7 +62,7 @@ def reporting_manifest() -> AppManifest:
 @pytest.fixture
 async def bare(ctx: KernelContext) -> AsyncIterator[httpx.AsyncClient]:
     """The server with only the kernel: no app manifest at all."""
-    app = create_app(ctx, [], legacy=False, cors_origins=[])
+    app = create_app(ctx, [], cors_origins=[])
     async with app.router.lifespan_context(app):
         headers = {"Authorization": f"Bearer {app.state.token}"}
         transport = httpx.ASGITransport(app=app)
@@ -199,7 +199,7 @@ async def test_live_runs_are_the_first_page_of_each_status(
 
 
 async def test_reports_build_edit_and_app_exporters(ctx: KernelContext, kit: Any) -> None:
-    app: FastAPI = create_app(ctx, [reporting_manifest()], legacy=False, cors_origins=[])
+    app: FastAPI = create_app(ctx, [reporting_manifest()], cors_origins=[])
     headers = {"Authorization": f"Bearer {app.state.token}"}
     async with (
         app.router.lifespan_context(app),
@@ -246,7 +246,7 @@ def _two_sections(ctx: KernelContext, spec: Any) -> list[ReportTemplate]:
 
 @asynccontextmanager
 async def _served(ctx: KernelContext, manifest: AppManifest) -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(ctx, [manifest], legacy=False, cors_origins=[])
+    app = create_app(ctx, [manifest], cors_origins=[])
     headers = {"Authorization": f"Bearer {app.state.token}"}
     async with (
         app.router.lifespan_context(app),

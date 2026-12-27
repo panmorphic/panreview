@@ -45,7 +45,7 @@ async def _call(gw: LiteLLMGateway, binding: ModelBinding) -> tuple[str, str, fl
 async def test_lineup_routes_and_bindings_on_gateway() -> None:
     lineup = _lineup()
     base_url, api_key = lineup.endpoint()
-    gw = LiteLLMGateway.for_openai_compatible(base_url, api_key, model_info=lineup.model_infos())
+    gw = LiteLLMGateway(base_url, api_key, model_info=lineup.model_infos())
     discovered = await gw.discover()
     problems = lineup.validate_against(discovered)
     print(f"\nlineup {lineup.name}: {len(lineup.models)} routes, problems={problems}")

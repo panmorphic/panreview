@@ -14,7 +14,6 @@ from protoneo.llm.gateway import LLMGateway
 from protoneo.llm.gateway_discovery import info_from_model_info, overlay
 from protoneo.llm.gateway_litellm import LiteLLMGateway, ServedModelMismatch
 from protoneo.llm.model_identity import classify_locality, model_family, served_model_matches
-from protoneo.llm.policies import PhasePolicyLabel, policy_for_label, policy_for_phase
 from protoneo.llm.types import (
     ChatMessage,
     JsonSchemaFormat,
@@ -31,7 +30,7 @@ SCHEMA = JsonSchemaFormat(name="answer", json_schema={"type": "object"})
 
 def _gateway(*caps: ModelCapability) -> LiteLLMGateway:
     info = ModelInfo(model_id=ROUTE, provider="node", capabilities=set(caps), locality="lan")
-    return LiteLLMGateway.for_openai_compatible(
+    return LiteLLMGateway(
         "http://192.168.1.10:4000/v1", "k", model_info={ROUTE: info}, retry_delay_s=0
     )
 
@@ -219,15 +218,3 @@ def test_discovery_entry_and_explicit_overlay() -> None:
     explicit = ModelInfo(model_id=info.model_id, provider="edge", max_context=500)
     merged = overlay(info, explicit)
     assert merged.context_window == 500 and merged.tool_calling and merged.locality == "lan"
-
-
-def test_policy_labels_are_generic_with_legacy_aliases() -> None:
-    assert {label.value for label in PhasePolicyLabel} == {
-        "fast_structured", "vision_extract", "deep_reasoning", "synthesis", "tool_using"
-    }
-    deep = policy_for_label("deep_review")
-    assert deep is not None and deep.label is PhasePolicyLabel.DEEP_REASONING
-    synth = policy_for_label("meta_synthesis")
-    assert synth is not None and synth.label is PhasePolicyLabel.SYNTHESIS
-    assert policy_for_phase("pc_chair").label is PhasePolicyLabel.SYNTHESIS
-    assert policy_for_label("unknown") is None

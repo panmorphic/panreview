@@ -9,8 +9,9 @@ such as ``panel.technical``.
 ``resolve(role)`` returns a ``ModelBinding`` whose ``inference`` feeds
 ``gateway_litellm.thinking_controls`` directly. ``model_infos()`` gives the
 gateway the declared capabilities so they override discovery.
-Roles may bind ``codex/<model>`` routes, which the ChatGPT subscription
-adapter serves: they count as ``cloud`` and are not expected in discovery.
+A model on the ``cloud`` node, or on a known agent's route such as
+``claude/<model>``, runs elsewhere: its provider schedules it, so no node here
+is held for it.
 ``order_conflicts`` is the pure check the runtime calls at run creation so a
 single-resident node never reloads a model it already swapped out.
 """
@@ -23,19 +24,19 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from protoneo.core.errors import NotFound, ValidationFailed
 from protoneo.core.spec import InferenceParams
 from protoneo.llm.node_gate import NodeSlot
-from protoneo.llm.types import ModelCapability, ModelInfo, ModelTier
+from protoneo.llm.types import Locality, ModelCapability, ModelInfo, ModelTier
 from protoneo.store.paths import protoneo_home
 
-__all__ = ["Lineup", "LineupModel", "LineupNode", "ModelBinding"]
+__all__ = ["AGENT_PREFIXES", "CLOUD_NODE", "Lineup", "LineupModel", "LineupNode", "ModelBinding"]
 
 DEFAULT_MAX_TOKENS = 8192
-SUBSCRIPTION_PREFIXES = ("codex/", "claude/")
-REMOVED_PREFIXES = {"copilot/": "GitHub Copilot routes were removed (D-42)"}
+CLOUD_NODE = "cloud"
+AGENT_PREFIXES = ("claude/", "codex/", "copilot/", "antigravity/")
 _OFF_EFFORTS = frozenset({"", "none", "off"})
 _CAPABILITY_FLAGS: dict[str, ModelCapability] = {
     "tools": ModelCapability.FUNCTION_CALLING,
@@ -63,6 +64,7 @@ class LineupNode(BaseModel):
 
     resident_models: int = Field(ge=1)
     swap_s: float | None = None
+    locality: Locality = "lan"
 
 
 class DeclaredCapabilities(_Strict):
@@ -88,16 +90,9 @@ class LineupModel(_Strict):
     max_tokens: int | None = Field(default=None, ge=1)
     server_args: Any = None
 
-    @field_validator("route")
-    @classmethod
-    def _supported_kind(cls, route: str) -> str:
-        for prefix, why in REMOVED_PREFIXES.items():
-            if route.startswith(prefix):
-                raise ValueError(
-                    f"route {route!r}: the {prefix} route kind is no longer supported; {why}. "
-                    "Use a codex/, claude/ or gateway route."
-                )
-        return route
+    @property
+    def cloud(self) -> bool:
+        return self.node == CLOUD_NODE or self.route.startswith(AGENT_PREFIXES)
 
 
 class ModelBinding(_Strict):
@@ -112,11 +107,6 @@ class ModelBinding(_Strict):
     capabilities: frozenset[ModelCapability]
     inference: InferenceParams
     thinking: bool
-
-
-def _subscription(route: str) -> bool:
-    """Routes a subscription adapter serves, not the LiteLLM gateway."""
-    return route.startswith(SUBSCRIPTION_PREFIXES)
 
 
 def _deep_merge(base: Mapping[str, Any], top: Mapping[str, Any]) -> dict[str, Any]:
@@ -274,12 +264,8 @@ class Lineup(BaseModel):
     # Gateway
 
     def model_infos(self) -> dict[str, ModelInfo]:
-        """Declared ``ModelInfo`` per route, for ``LiteLLMGateway(model_info=...)``.
-
-        Lineup nodes are LAN hosts by declaration, so locality is
-        ``lan`` and it overrides what discovery infers from the api_base.
-        Subscription routes are ``cloud``.
-        """
+        """Declared ``ModelInfo`` per route. A node's locality is what the file says, because
+        a gateway in front of it can hide the address that would tell."""
         return {
             model.route: ModelInfo(
                 model_id=model.route,
@@ -287,24 +273,12 @@ class Lineup(BaseModel):
                 family=model.family,
                 max_context=model.context_window,
                 capabilities=set(model.capabilities.as_set()),
-                locality="cloud" if _subscription(model.route) else "lan",
-                tier=ModelTier.SUBSCRIPTION if _subscription(model.route) else ModelTier.LOCAL,
-                runtime_location="cloud" if _subscription(model.route) else "lan",
+                locality="cloud" if model.cloud else self.nodes[model.node].locality,
+                tier=ModelTier.CLOUD_API if model.cloud else ModelTier.LOCAL,
                 display_name=key,
             )
             for key, model in self.models.items()
         }
-
-    def validate_against(self, available_routes: Collection[str]) -> list[str]:
-        """Problems that stop this lineup from running on a gateway listing these routes."""
-        available = set(available_routes)
-        problems = self._role_problems(self.roles())
-        problems += [
-            f"model {key!r} route {model.route!r} is not served by the gateway"
-            for key, model in self.models.items()
-            if model.route not in available and not _subscription(model.route)
-        ]
-        return problems
 
     # Phase ordering
 
@@ -315,11 +289,11 @@ class Lineup(BaseModel):
 
     def node_slots(self) -> dict[str, NodeSlot]:
         """Per gateway route, its node and that node's resident model count (D-43).
-        Subscription routes are left out: their providers schedule them."""
+        Cloud models are left out: their providers schedule them."""
         return {
             m.route: NodeSlot(m.node, self.node_residency(m.node))
             for m in self.models.values()
-            if not _subscription(m.route)
+            if not m.cloud
         }
 
     def _node_of(self) -> dict[str, str]:

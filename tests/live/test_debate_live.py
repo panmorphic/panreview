@@ -144,7 +144,7 @@ async def _turns(challenged: bool, lineup: Lineup, llm: LiteLLMGateway) -> list[
 async def test_clarity_respond_turns_make_no_invalid_concessions() -> None:
     lineup = _lineup()
     base_url, api_key = lineup.endpoint()
-    llm = LiteLLMGateway.for_openai_compatible(base_url, api_key, model_info=lineup.model_infos())
+    llm = LiteLLMGateway(base_url, api_key, model_info=lineup.model_infos())
     rows = await _turns(True, lineup, llm) + await _turns(False, lineup, llm)
     for row in rows:
         print(json.dumps(row))

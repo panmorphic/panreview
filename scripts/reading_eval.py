@@ -259,7 +259,7 @@ async def evaluation_client(
         return
     ctx = await build_context(home, default_llm_cache="capture")
     try:
-        app = create_app(ctx, [], legacy=False)
+        app = create_app(ctx, [])
         # No lifespan: do not recover runs, resume queues or start app workers.
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),

@@ -29,7 +29,7 @@ async def test_a_choice_is_stored_listed_and_taken_back(tmp_path: Path) -> None:
     ctx = await build_context(
         tmp_path, ScriptedLLM(), manifests=[manifest], db_path=tmp_path / "test.db"
     )
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             async with ctx.store.tx() as tx:

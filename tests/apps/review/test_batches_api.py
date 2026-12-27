@@ -34,7 +34,7 @@ async def test_batch_upload_groups_packets_and_runs_them(
         lineup_home, ScriptedLLM(default=review_responder), manifests=[review.manifest()],
         lineup="synthetic", parse_fn=parse,
     )  # fmt: skip
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     paper = FIXTURE.read_bytes()
     files = [
         ("files", ("packets/p1/p1.md", paper, "text/markdown")),

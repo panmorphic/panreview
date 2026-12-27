@@ -53,7 +53,7 @@ async def test_missing_agent_is_named_problem(
     folder = manuscript(tmp_path, monkeypatch)
     ctx, service = await context(tmp_path)
     service.preflight = AgentPreflight(str(tmp_path / "absent-agent"))
-    app = create_app(ctx, [], token="t", legacy=False, cors_origins=[])
+    app = create_app(ctx, [], token="t", cors_origins=[])
     try:
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(

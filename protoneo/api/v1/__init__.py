@@ -16,15 +16,14 @@ from fastapi import APIRouter, Depends
 from protoneo.api.auth import require_token
 from protoneo.api.v1.aids import aids_router
 from protoneo.api.v1.batch import batch_router
+from protoneo.api.v1.connections import connections_router
 from protoneo.api.v1.console import console_router
 from protoneo.api.v1.ensembles import ensembles_router
 from protoneo.api.v1.events import events_router
 from protoneo.api.v1.jobs import Jobs
 from protoneo.api.v1.ledger import ledger_router
 from protoneo.api.v1.lineups import lineups_router
-from protoneo.api.v1.models import models_router
 from protoneo.api.v1.probes import probes_router
-from protoneo.api.v1.providers import providers_router
 from protoneo.api.v1.readiness import readiness_router
 from protoneo.api.v1.reading import reading_router
 from protoneo.api.v1.reports import reports_router
@@ -56,9 +55,8 @@ def v1_router(ctx: KernelContext, jobs: Jobs | None = None) -> APIRouter:
     router.include_router(probes_router(ctx))
     router.include_router(reading_router(ctx))
     router.include_router(events_router(ctx))
-    router.include_router(settings_router(ctx.http_transport))
-    router.include_router(models_router(ctx))
-    router.include_router(providers_router(ctx))
+    router.include_router(settings_router(ctx))
+    router.include_router(connections_router(ctx))
     router.include_router(lineups_router(ctx))
     router.include_router(readiness_router(ctx))
     router.include_router(batch_router())

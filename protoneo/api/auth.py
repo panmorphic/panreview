@@ -112,10 +112,9 @@ def _is_api(path: str) -> bool:
 
 
 class AuthMiddleware:
-    """Guards every ``/api`` path (the legacy routes included) and runs the token exchange.
+    """Guards every ``/api`` path and runs the token exchange.
 
-    ``/api/v1`` routes also carry ``require_token`` so the guard shows in OpenAPI;
-    this layer covers the mounted legacy app, whose routes cannot take it.
+    ``/api/v1`` routes also carry ``require_token`` so the guard shows in OpenAPI.
     """
 
     def __init__(self, app: ASGIApp, *, token: str) -> None:

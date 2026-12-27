@@ -231,6 +231,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for var in ("PROTONEO_LINEUP", "PROTONEO_CORS_ORIGINS", "PROTONEO_DB", "PROTONEO_APPS"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("PROTONEO_HOME", str(tmp_path))
+    monkeypatch.setattr("protoneo.llm.access.LOCAL_SERVERS", ())
     return tmp_path
 
 
@@ -257,7 +258,7 @@ def hooks() -> list[str]:
 
 @pytest.fixture
 async def app(ctx: KernelContext, hooks: list[str]) -> AsyncIterator[FastAPI]:
-    application = create_app(ctx, [probe_manifest(hooks)], legacy=False, cors_origins=[])
+    application = create_app(ctx, [probe_manifest(hooks)], cors_origins=[])
     async with application.router.lifespan_context(application):
         yield application
 

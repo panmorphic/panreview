@@ -1,10 +1,10 @@
 """KernelContext: the one construction point for kernel services (architecture §15.2).
 
-``open_kernel`` opens the store, loads the lineup, builds and checks the LLM
-gateway, and wires the services. The gateway dispatches ``codex/`` routes to
-the ChatGPT subscription adapter and the rest to the LiteLLM gateway. With
-``degraded_ok`` (the server) an unreachable or mismatched gateway does not
-abort startup: ``gateway_health`` records why and the server keeps serving.
+``open_kernel`` opens the store, loads the lineup, asks the model servers what
+they serve, and wires the services. ``ctx.models`` holds every model source and
+says whether the lineup's seats can be filled. With ``degraded_ok`` (the server)
+a source that does not answer does not abort startup, and Settings can mend it
+while the server runs.
 The CLI and the API server each build one context and pass it down; nothing
 reads a module global (rule 3). Tests inject ``llm`` (a ``ScriptedLLM``) and
 ``parse_fn`` so no network or worker process is involved.
@@ -18,26 +18,19 @@ from collections.abc import Mapping, Sequence
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import httpx
-from pydantic import BaseModel
 
 from protoneo.core.errors import ProtoNeoError, ValidationFailed
 from protoneo.core.spec import LLMCacheMode, Span
 from protoneo.ensemble.runner import EnsembleRunner
-from protoneo.llm.active import ActiveLineup, Declares
-from protoneo.llm.auth_store import AuthStore
+from protoneo.llm.access import GatewayHealth, ModelAccess
+from protoneo.llm.active import ActiveLineup
 from protoneo.llm.cache import CachedGateway, parse_cache_mode
-from protoneo.llm.codex_login import LoginFlows
-from protoneo.llm.codex_oauth import CodexAuth
-from protoneo.llm.errors import sanitize_error_message
 from protoneo.llm.gateway import LLMGateway
-from protoneo.llm.gateway_claude_sdk import CLAUDE_PREFIX, ClaudeSdkGateway
-from protoneo.llm.gateway_codex import CODEX_PREFIX, CodexGateway
-from protoneo.llm.gateway_composite import CompositeGateway, UnavailableGateway
-from protoneo.llm.gateway_litellm import LiteLLMGateway
 from protoneo.llm.lineup import Lineup
+from protoneo.llm.lineup_edit import one_model, read_active
 from protoneo.llm.node_gate import NodeGate
 from protoneo.llm.vision import image_describer
 from protoneo.policy.base import Policy
@@ -55,19 +48,12 @@ from protoneo.sources.service import ParseFn, SourceService
 from protoneo.store import Store
 from protoneo.store.paths import db_path as default_db_path
 from protoneo.store.paths import protoneo_home
+from protoneo.store.preferences import PreferencesFile
 from protoneo.tools.registry import ToolRegistry, default_tool_registry
 
 __all__ = ["GatewayHealth", "KernelContext", "build_context", "open_kernel"]
 
 log = logging.getLogger(__name__)
-
-
-class GatewayHealth(BaseModel):
-    """How the model gateway came up. ``ok`` unless startup had to degrade."""
-
-    state: Literal["ok", "degraded", "unavailable"] = "ok"
-    detail: str | None = None
-    errors: list[str] = []
 
 
 @dataclass(frozen=True)
@@ -86,15 +72,13 @@ class KernelContext:
     reports: ReportBuilder
     interviews: InterviewProbe
     ensembles: EnsembleRunner
-    gateway_health: GatewayHealth
-    subscriptions: CodexAuth
-    logins: LoginFlows
-    codex: CodexGateway
-    claude_sdk: ClaudeSdkGateway
+    models: ModelAccess
+    """Every model source. ``llm`` calls it unless a gateway was injected."""
+    preferences: PreferencesFile
+    lineup_error: str | None
+    """Why the lineup named at startup could not be loaded."""
     node_gate: NodeGate | None
     """The per-node model gate inside ``llm`` (D-43); None when a gateway was injected."""
-    gateway: LiteLLMGateway | None
-    """The lineup's OpenAI-compatible gateway, for listing the routes it serves."""
     http_transport: httpx.AsyncBaseTransport | None
     notes: NoteBook
     reader: Reader
@@ -112,6 +96,13 @@ class KernelContext:
     def lineup(self) -> Lineup | None:
         return self.lineups.current
 
+    @property
+    def gateway_health(self) -> GatewayHealth:
+        """Whether seats can be filled, from what the sources said last."""
+        if self.lineup is None and self.lineup_error is not None:
+            return GatewayHealth(state="unavailable", detail=self.lineup_error)
+        return self.models.health(self.lineup)
+
     async def close(self) -> None:
         """Stop reader answers (stored as interrupted), run tasks (their runs stay
         resumable), the parser pool and the store."""
@@ -119,7 +110,6 @@ class KernelContext:
             stack.push_async_callback(self.store.close)
             stack.push_async_callback(self.sources.close)
             stack.push_async_callback(self.runs.close)
-            stack.push_async_callback(self.logins.close)
             stack.push_async_callback(self.reader.close)
 
 
@@ -127,6 +117,7 @@ async def open_kernel(
     *,
     policies: Mapping[str, Policy],
     lineup: str | None = None,
+    model: str | None = None,
     db_path: Path | None = None,
     home: Path | None = None,
     llm: LLMGateway | None = None,
@@ -134,12 +125,13 @@ async def open_kernel(
     manifests: Sequence[AppManifest] = (),
     llm_cache: LLMCacheMode | None = None,
 ) -> KernelContext:
-    """Open the kernel. ``lineup`` defaults to ``PROTONEO_LINEUP``; without one the
-    gateway is ``LLM_BASE_URL``. A given ``llm`` is used as is, without discovery.
-    ``llm_cache`` defaults to ``PROTONEO_LLM_CACHE``, then ``off``."""
+    """Open the kernel. ``lineup`` defaults to ``PROTONEO_LINEUP``, then the one Settings made
+    active. ``model`` puts every seat on one route instead, for this context only. A given
+    ``llm`` is used as is, without discovery. ``llm_cache`` defaults to
+    ``PROTONEO_LLM_CACHE``, then ``off``."""
     return await build_context(
-        home or protoneo_home(), llm, policies=policies, lineup=lineup, db_path=db_path,
-        parse_fn=parse_fn, manifests=manifests, llm_cache=llm_cache,
+        home or protoneo_home(), llm, policies=policies, lineup=lineup, model=model,
+        db_path=db_path, parse_fn=parse_fn, manifests=manifests, llm_cache=llm_cache,
     )  # fmt: skip
 
 
@@ -150,6 +142,7 @@ async def build_context(
     manifests: Sequence[AppManifest] = (),
     policies: Mapping[str, Policy] | None = None,
     lineup: str | None = None,
+    model: str | None = None,
     db_path: Path | None = None,
     parse_fn: ParseFn | None = None,
     degraded_ok: bool = False,
@@ -163,34 +156,32 @@ async def build_context(
     ``policies`` are registered before the manifests' own policies. The kernel
     ``GenericPolicy`` is always registered as ``generic`` unless ``policies``
     names another one, so a run works with no app installed. ``degraded_ok``
-    turns gateway startup failures into ``gateway_health`` instead of errors.
-    ``http_transport`` replaces the network for subscription login and calls.
+    leaves a lineup that cannot run to ``gateway_health`` instead of raising.
+    ``http_transport`` replaces the network where an app fetches a page.
     ``llm_cache`` (default ``PROTONEO_LLM_CACHE``, then ``default_llm_cache``)
     wraps the gateway in a ``CachedGateway``. ``protoneo serve`` passes
     ``capture`` as the default so every served run keeps its cassette. Under
     ``replay_strict`` no gateway is contacted, so a replay runs offline with
     the lineup's declared models.
     """
-    auth = CodexAuth(AuthStore(home), transport=http_transport)
-    codex = CodexGateway(auth, transport=http_transport)
-    loaded, health = _load_lineup(home, lineup, degraded_ok)
-    declared = loaded.model_infos() if loaded is not None else {}
-    claude_sdk = ClaudeSdkGateway(declared=declared)
+    preferences = PreferencesFile(home)
+    loaded, lineup_error = (None, None) if model else _load_lineup(home, lineup, degraded_ok)
     mode = parse_cache_mode(llm_cache or os.environ.get("PROTONEO_LLM_CACHE") or default_llm_cache)
+    models = ModelAccess(
+        preferences.get(), loaded,
+        closed="replay_strict makes no model calls" if mode == "replay_strict" else None,
+    )  # fmt: skip
     gateway = llm
     node_gate: NodeGate | None = None
-    declares: tuple[Declares, ...] = ()
-    served: LiteLLMGateway | None = None
     if gateway is None:
-        if mode == "replay_strict":
-            default: LLMGateway = UnavailableGateway("replay_strict makes no model calls", declared)
-        else:
-            health, default = await _default_gateway(loaded, health, degraded_ok)
-        composite = CompositeGateway(default, {CODEX_PREFIX: codex, CLAUDE_PREFIX: claude_sdk})
+        if mode != "replay_strict":
+            await models.check(agents=_needs_agents(models, loaded, model))
+        if model is not None:
+            loaded = _one_model(models, model)
+        elif loaded is not None and not degraded_ok and (errors := models.problems(loaded)):
+            raise ValidationFailed(f"lineup {loaded.name!r} cannot run", errors=errors)
         # Inside the cache, so a cached answer never waits for a node (D-43).
-        node_gate = NodeGate(composite, loaded.node_slots() if loaded is not None else {})
-        declares = (default, claude_sdk) if isinstance(default, Declares) else (claude_sdk,)
-        served = default if isinstance(default, LiteLLMGateway) else None
+        node_gate = NodeGate(models, loaded.node_slots() if loaded is not None else {})
         gateway = node_gate
     path = db_path or default_db_path({**os.environ, "PROTONEO_HOME": str(home)})
     store = await Store.open(path)
@@ -200,8 +191,7 @@ async def build_context(
         registered = {GenericPolicy.name: GenericPolicy(), **(policies or {})}
         ctx = _wire(
             home, store, gateway, loaded, registered, parse_fn,
-            _Extras(health, auth, codex, claude_sdk, http_transport, mode, node_gate, declares,
-                    served),
+            _Extras(models, preferences, lineup_error, http_transport, mode, node_gate),
         )  # fmt: skip
         if node_gate is not None:
             node_gate.on_wait = gate_reporter(ctx.events)
@@ -217,88 +207,42 @@ async def build_context(
 
 def _load_lineup(
     home: Path, lineup: str | None, degraded_ok: bool
-) -> tuple[Lineup | None, GatewayHealth]:
-    chosen = lineup or os.environ.get("PROTONEO_LINEUP") or None
+) -> tuple[Lineup | None, str | None]:
+    chosen = lineup or os.environ.get("PROTONEO_LINEUP") or read_active(home)
     try:
-        return (Lineup.load(chosen, home=home) if chosen else None), GatewayHealth()
+        return (Lineup.load(chosen, home=home) if chosen else None), None
     except ProtoNeoError as exc:
         if not degraded_ok:
             raise
-        return None, _unhealthy("unavailable", exc)
+        log.warning("lineup %s: %s", chosen, exc.detail)
+        return None, exc.detail
 
 
-async def _default_gateway(
-    loaded: Lineup | None, health: GatewayHealth, degraded_ok: bool
-) -> tuple[GatewayHealth, LLMGateway]:
-    if health.state != "ok":
-        return health, UnavailableGateway(health.detail or "no lineup")
-    try:
-        gateway, problems = await _gateway(loaded)
-    except Exception as exc:
-        if not degraded_ok:
-            raise
-        infos = loaded.model_infos() if loaded is not None else {}
-        return _unhealthy("unavailable", exc), UnavailableGateway(str(exc), infos)
-    if not problems:
-        return GatewayHealth(), gateway
-    assert loaded is not None
-    error = ValidationFailed(
-        f"lineup {loaded.name!r} does not match the gateway at {gateway.api_base}",
-        errors=problems,
-    )
-    if not degraded_ok:
-        raise error
-    return _unhealthy("degraded", error), gateway
+def _needs_agents(models: ModelAccess, lineup: Lineup | None, model: str | None) -> bool:
+    """Whether an agent must be asked now: asking starts it, so only when a seat needs one."""
+    routes = [model] if model else [m.route for m in lineup.models.values()] if lineup else []
+    return any(route.split("/", 1)[0] in models.agents for route in routes)
 
 
-def _unhealthy(state: Literal["degraded", "unavailable"], exc: Exception) -> GatewayHealth:
-    detail = exc.detail if isinstance(exc, ProtoNeoError) else sanitize_error_message(exc)
-    errors = list(getattr(exc, "errors", []) or [])
-    log.warning("model gateway %s: %s%s", state, detail, "".join(f"\n  - {e}" for e in errors))
-    return GatewayHealth(state=state, detail=detail, errors=errors)
-
-
-async def _gateway(lineup: Lineup | None) -> tuple[LiteLLMGateway, list[str]]:
-    """The LiteLLM gateway and the lineup problems discovery found.
-
-    A missing URL raises. An unreachable gateway raises from discovery; the
-    caller decides whether that stops startup.
-    """
-    if lineup is None:
-        base = os.environ.get("LLM_BASE_URL")
-        if not base:
-            raise ValidationFailed("no gateway: set LLM_BASE_URL or name a lineup")
-        gateway = LiteLLMGateway.for_openai_compatible(base, os.environ.get("LLM_API_KEY"))
-        await _discover(gateway)
-        return gateway, []
-    base, key = lineup.endpoint()
-    gateway = LiteLLMGateway.for_openai_compatible(base, key, model_info=lineup.model_infos())
-    found = await _discover(gateway)
-    return gateway, lineup.validate_against(found)
-
-
-async def _discover(gateway: LiteLLMGateway) -> frozenset[str]:
-    """The routes the endpoint serves. Lineup-declared routes it does not list are missing."""
-    try:
-        await gateway.discover()
-        return gateway.served
-    except Exception as exc:
-        raise ConnectionError(
-            f"the gateway at {gateway.api_base} is unreachable: {sanitize_error_message(exc)}"
-        ) from exc
+def _one_model(models: ModelAccess, route: str) -> Lineup:
+    known = {choice.route for choice in models.choices()}
+    if models.closed is None and route not in known:
+        raise ValidationFailed(
+            f"no model source serves {route!r}", errors=[f"available: {r}" for r in sorted(known)]
+        )
+    lineup = Lineup.model_validate(one_model("one-model", route, models.capabilities(route)))
+    models.declare(lineup.model_infos())
+    return lineup
 
 
 @dataclass(frozen=True)
 class _Extras:
-    health: GatewayHealth
-    auth: CodexAuth
-    codex: CodexGateway
-    claude_sdk: ClaudeSdkGateway
+    models: ModelAccess
+    preferences: PreferencesFile
+    lineup_error: str | None
     transport: httpx.AsyncBaseTransport | None
     llm_cache: LLMCacheMode
     node_gate: NodeGate | None
-    declares: tuple[Declares, ...] = ()
-    gateway: LiteLLMGateway | None = None
 
 
 def _wire(
@@ -310,7 +254,10 @@ def _wire(
     parse_fn: ParseFn | None,
     extras: _Extras,
 ) -> KernelContext:
-    sources = SourceService(store, parse_fn=parse_fn, describe=image_describer(llm))
+    sources = SourceService(
+        store, parse_fn=parse_fn, describe=image_describer(llm),
+        reading=lambda: extras.preferences.get().documents.docling(),
+    )  # fmt: skip
 
     async def spans_for(source_ids: list[str]) -> list[Span]:
         return [span for sid in source_ids for span in await sources.spans(sid)]
@@ -321,7 +268,7 @@ def _wire(
             raise ValidationFailed(f"the transcript {title!r} did not ingest: {row.error}")
         return await sources.spans(row.source_id)
 
-    lineups = ActiveLineup(lineup, gateways=extras.declares, node_gate=extras.node_gate)
+    lineups = ActiveLineup(lineup, gateways=[extras.models], node_gate=extras.node_gate)
     events, tokens = EventService(store), TokenHub()
     protocols, tools = default_registry(), default_tool_registry()
     runs = RunService(
@@ -334,9 +281,8 @@ def _wire(
         reports=ReportBuilder(store, llm, tools), policies=policies,
         ensembles=EnsembleRunner(store, runs, lineups),
         interviews=InterviewProbe(store, llm, tools, policies, spans_for, events=events),
-        gateway_health=extras.health, subscriptions=extras.auth,
-        logins=LoginFlows(extras.auth), codex=extras.codex, claude_sdk=extras.claude_sdk,
-        http_transport=extras.transport, node_gate=extras.node_gate, gateway=extras.gateway,
+        models=extras.models, preferences=extras.preferences, lineup_error=extras.lineup_error,
+        http_transport=extras.transport, node_gate=extras.node_gate,
         llm_cache=extras.llm_cache, notes=NoteBook(store, sources),
         reader=Reader(store, sources, llm, lineups),
     )  # fmt: skip
